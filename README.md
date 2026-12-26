@@ -5,7 +5,7 @@ Boot 4, Spring Cloud, enterprise data access and reliable event-driven design. T
 is the companion source for a 25-article MYCPLUS series. It documents and then implements one
 evolving application, not 25 disconnected examples.
 
-**Current milestone:** Article 01, project foundation and requirements.  
+**Current milestone:** Article 01, project foundation and requirements. Tagged `article-01`.  
 **State at this milestone:** documentation only. There is no build, application code,
 database, container or CI workflow yet.  
 **Start here:** [Requirements overview](docs/requirements.md), then
@@ -122,8 +122,14 @@ records the commit SHA, PR, Release URL, verification date and article URL in th
 is not part of the tagged snapshot.
 
 The [Article 01 source manifest](docs/articles/01-project-foundation/source-manifest.md) records
-the current base commit, planned tag and verification plan. Unknown facts are `null` until
-they are observed.
+the base commit, tagged merge commit, PR, Release, verification date, URL probes and clean
+checkout result. The pre-tag version is in the tagged tree; the post-tag facts are on `main`.
+
+### Verified snapshots
+
+| Article | Snapshot | Comparison | Release | Verified |
+|---:|---|---|---|---|
+| 01 | [tree/article-01](https://github.com/mycplus/java-enterprise-microservices/tree/article-01) | [initial commit...article-01](https://github.com/mycplus/java-enterprise-microservices/compare/b3db6c8f50bdef37cc7ecf72e6239e65f3d9a4fe...article-01) | [article-01](https://github.com/mycplus/java-enterprise-microservices/releases/tag/article-01) | 2026-12-26 |
 
 ## Verification at this milestone
 
@@ -131,6 +137,10 @@ Article 01 is documentation only. Application build and tests are **not applicab
 documentation checks cover required files, relative links and anchors, requirement coverage,
 ledger consistency, tag and branch uniqueness, and the absence of code or workflow files.
 The commands and actual results are in the Article 01 source manifest and editorial evidence.
+
+Tag `article-01` points to merge commit `789c62d0b249f8502faa389b79423f5f485445e2`. A clean
+clone was checked out at the tag and passed the same 77-link and requirements-coverage checks.
+The snapshot, comparison, ZIP and Release URLs returned HTTP 200 on 2026-12-26.
 
 No feature described in the [requirements overview](docs/requirements.md) is implemented at
 this milestone. Later articles provide the executable evidence.

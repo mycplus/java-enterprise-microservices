@@ -52,8 +52,10 @@ The schema is YAML version 1. Each item under `milestones` uses the following fi
 | `tag` | Immutable milestone tag, `article-01` to `article-25` |
 | `previous_ref`, `compare_base` | Planned comparison baseline. For Article 01 this is the initial repository commit |
 | `commit_sha` | Full merge commit SHA recorded after the tag exists |
+| `merge_date` | UTC date and time of the accepted merge |
 | `pull_request_number`, `pull_request_url` | Merged article pull request |
 | `github_release_url` | Release created from the tag |
+| `release_verified_at` | Date the tag, Release and URLs were verified |
 | `article_url` | Canonical published MYCPLUS URL, or `null` before publication |
 | `changed_modules` | Paths actually changed by the milestone, recorded after verification |
 | `planned_modules` | Expected scope from the roadmap; not evidence |
@@ -94,7 +96,7 @@ the checks that were actually run.
 
 | Article | Manifest | State |
 |---|---|---|
-| 01 | [01-project-foundation/source-manifest.md](01-project-foundation/source-manifest.md) | Draft on the article branch; post-tag facts pending |
+| 01 | [01-project-foundation/source-manifest.md](01-project-foundation/source-manifest.md) | Tagged at `article-01`; post-tag metadata recorded on `main` |
 | 02 to 25 | Not created | Planned; each manifest is created when its article starts |
 
 The [central ledger](article-milestones.yml) is the authoritative index.
