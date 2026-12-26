@@ -22,3 +22,42 @@
 # virtual machine crash logs, see http://www.java.com/en/download/help/error_hotspot.xml
 hs_err_pid*
 replay_pid*
+
+# Maven build output
+target/
+**/target/
+.mvn/timing.properties
+# The Maven Wrapper jar is intentionally committed when present.
+!.mvn/wrapper/maven-wrapper.jar
+
+# Gradle is not used, but IDE and local Gradle output should not leak into commits.
+.gradle/
+
+# IDE and editor state
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+*.swp
+*.swo
+*~
+
+# Local environment and secrets. Commit only sanitised examples.
+.env
+.env.*
+!.env.example
+!.env.*.example
+*.pem
+*.key
+
+# Local runtime data, logs and generated evidence
+logs/
+tmp/
+data/
+local-data/
+
+# Operating system metadata
+.DS_Store
+Thumbs.db
+Desktop.ini
