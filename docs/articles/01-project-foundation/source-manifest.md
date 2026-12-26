@@ -4,9 +4,10 @@
 **Canonical slug:** `enterprise-java-microservices-project-overview`  
 **Branch:** `article/01-project-foundation`  
 **Base commit (`main` before this branch):** `b3db6c8f50bdef37cc7ecf72e6239e65f3d9a4fe`  
-**Planned tag:** `article-01`  
-**Document state:** Source-manifest draft on the article branch. Post-tag facts are recorded
-after the tag and Release exist.  
+**Tagged snapshot:** `article-01` (annotated tag)  
+**Document state:** Post-tag metadata completed 2026-12-26 on `main`. The tagged tree contains
+the earlier source-manifest draft, which cannot contain its own SHA or Release URL. This file
+records the observed facts; the post-tag commit is not part of the tag.  
 **Prepared:** 2026-12-26
 
 ## 1. Snapshot facts
@@ -17,20 +18,23 @@ after the tag and Release exist.
 | Default branch | `main` |
 | Base `main` SHA | `b3db6c8f50bdef37cc7ecf72e6239e65f3d9a4fe` |
 | Article branch | `article/01-project-foundation` |
-| Tag | `article-01` (planned) |
-| Tagged merge commit | Pending. Recorded after merge. |
-| Pull request | Pending. Recorded after merge. |
-| GitHub Release | Pending. Recorded after tag verification. |
-| Snapshot URL | Pending. Recorded after tag push. |
-| Comparison URL | Pending. Baseline is the initial commit `b3db6c8f50bdef37cc7ecf72e6239e65f3d9a4fe`, labelled as the initial repository state. |
-| ZIP URL | Pending. Recorded after tag push. |
+| Tag | `article-01` (annotated, immutable) |
+| Tagged merge commit | `789c62d0b249f8502faa389b79423f5f485445e2` |
+| Merge date | 2026-12-26 13:53:10 UTC |
+| Pull request | [#1](https://github.com/mycplus/java-enterprise-microservices/pull/1) |
+| GitHub Release | [article-01](https://github.com/mycplus/java-enterprise-microservices/releases/tag/article-01) |
+| Snapshot URL | [tree/article-01](https://github.com/mycplus/java-enterprise-microservices/tree/article-01) |
+| Comparison URL | [initial commit...article-01](https://github.com/mycplus/java-enterprise-microservices/compare/b3db6c8f50bdef37cc7ecf72e6239e65f3d9a4fe...article-01); baseline is the initial repository state |
+| ZIP URL | [article-01.zip](https://github.com/mycplus/java-enterprise-microservices/archive/refs/tags/article-01.zip) |
+| Tagged tree SHA | `b48df9a5fe98681955b8540c6b21a7a4195c7831` |
 | Canonical article URL | Pending. The article is not published. |
-| Verification date | Pending. |
+| Verification date | 2026-12-26 |
 | Test status | `NOT_APPLICABLE_DOCS` for application build and tests. Documentation checks are recorded in section 4. |
 
-This manifest is part of the tagged snapshot. It cannot contain the SHA of the commit that
-creates the tag or the Release URL created from the tag. Those facts are added in a post-tag
-documentation commit, which is deliberately not part of `article-01`.
+The annotated tag object `28e4c057e224d2372f68c7b33449b62d277c5a1f` points to merge commit
+`789c62d0b249f8502faa389b79423f5f485445e2`, which is reachable from `main`. The tagged tree
+cannot contain its own commit SHA or the Release URL created from the tag. Those facts were
+added in a post-tag documentation commit, which is deliberately not part of `article-01`.
 
 ## 2. Snapshot scope
 
@@ -99,7 +103,8 @@ Checks:
 Actual results on the article branch (2026-12-26):
 
 - Ledger parse and uniqueness: **PASS**. 25 milestones; article IDs, branches, tags and
-  source-manifest paths are unique; Article 01 observed Git fields are `null` before the tag.
+  source-manifest paths are unique. The pre-tag draft in the tagged tree keeps Article 01
+  observed Git fields as `null`; the post-tag ledger on `main` records the observed facts.
 - Requirement coverage: **PASS**. FR-01 to FR-21, BR-01 to BR-20 and NFR-01 to NFR-14 all
   appear in both `docs/requirements.md` and `docs/traceability.md`.
 - Relative links and anchors: **PASS**. 77 relative links and anchors checked, 0 broken.
@@ -113,7 +118,7 @@ Actual results on the article branch (2026-12-26):
 
 ## 5. Clean-checkout verification
 
-Pending. After the tag is pushed:
+Verified 2026-12-26 from a fresh clone of the public repository:
 
 ```text
 git clone https://github.com/mycplus/java-enterprise-microservices.git
@@ -122,16 +127,25 @@ git switch --detach article-01
 git switch -c my-experiment
 ```
 
-Expected result: clone succeeds, detached tag checkout succeeds, a new local branch succeeds,
-the file set matches this manifest and all relative documentation links resolve. Build and
-application tests remain not applicable.
+Actual result: **PASS**. The detached checkout reported HEAD
+`789c62d0b249f8502faa389b79423f5f485445e2`; creating `my-experiment` succeeded; the file set
+matched the manifest (16 milestone files plus `LICENSE`); the documentation validator passed on
+the clone with 12 Markdown files and 77 relative links and anchors. Build and application tests
+remain not applicable. The temporary clone was removed after verification.
 
 ## 6. Post-tag metadata
 
-This section is completed by the post-tag documentation pull request. It records the observed
-commit SHA, PR number and URL, tag verification, Release URL, snapshot, comparison and ZIP
-probes, canonical article URL when available and the final documentation-check results. That
-commit is not part of `article-01`.
+Recorded by the post-tag documentation pull request on `main` on 2026-12-26:
+
+- annotated tag `article-01` created on merge commit `789c62d0b249f8502faa389b79423f5f485445e2`;
+- pull request [#1](https://github.com/mycplus/java-enterprise-microservices/pull/1) merged at 2026-12-26 13:53:10 UTC;
+- GitHub Release published at 2026-12-26 13:54:00 UTC;
+- snapshot, comparison, ZIP and Release URLs returned HTTP 200 on 2026-12-26;
+- tag object, peeled commit, reachability from `main` and tree equality with the merged article branch verified;
+- the Article 01 ledger entry and this manifest updated with the observed facts;
+- the canonical article URL remains `null` until publication.
+
+This commit is not part of `article-01`. The tag remains on the original merge commit.
 
 ## 7. Limitations
 
@@ -140,3 +154,6 @@ commit is not part of `article-01`.
   publication.
 - The technology pins named in the article are design targets. No project build validates them
   yet; compatibility is tested starting at Article 04.
+- The editorial article, figures, hero and independent review are produced from this tag after
+  the Release. They are not in the tagged snapshot. The canonical article URL is added after
+  publication.

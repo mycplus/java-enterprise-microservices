@@ -10,7 +10,7 @@ repository_initial_commit: "b3db6c8f50bdef37cc7ecf72e6239e65f3d9a4fe"
 authority: "docs/articles/README.md"
 notes:
   - "Observed facts only. null means not yet recorded; planned modules and future tag references are plans, not evidence."
-  - "Article 01 is updated in a post-tag documentation PR. A tag cannot contain its own commit SHA or Release URL."
+  - "Article 01 post-tag metadata is recorded on main after the article-01 tag; that metadata commit is not part of the tagged tree."
   - "Tags are immutable. Corrections use a new versioned tag and are recorded under corrections."
   - "lifecycle_status follows the series status model. test_status describes verification actually recorded for the article."
 milestones:
@@ -26,20 +26,40 @@ milestones:
   tag: article-01
   previous_ref: b3db6c8f50bdef37cc7ecf72e6239e65f3d9a4fe
   compare_base: b3db6c8f50bdef37cc7ecf72e6239e65f3d9a4fe
-  commit_sha: null
-  pull_request_number: null
-  pull_request_url: null
-  github_release_url: null
+  commit_sha: 789c62d0b249f8502faa389b79423f5f485445e2
+  merge_date: '2026-12-26T13:53:10Z'
+  pull_request_number: 1
+  pull_request_url: https://github.com/mycplus/java-enterprise-microservices/pull/1
+  github_release_url: https://github.com/mycplus/java-enterprise-microservices/releases/tag/article-01
+  release_verified_at: '2026-12-26'
   article_url: null
-  changed_modules: null
+  changed_modules:
+  - .editorconfig
+  - .gitattributes
+  - .github/pull_request_template.md
+  - .gitignore
+  - CONTRIBUTING.md
+  - README.md
+  - docs/adr/0000-template.md
+  - docs/adr/0001-record-architecture-decisions.md
+  - docs/adr/0002-v1-scope-and-component-boundary.md
+  - docs/adr/README.md
+  - docs/architecture/overview.md
+  - docs/articles/01-project-foundation/source-manifest.md
+  - docs/articles/README.md
+  - docs/articles/article-milestones.yml
+  - docs/requirements.md
+  - docs/traceability.md
   planned_modules:
   - README.md
   - CONTRIBUTING.md
   - docs/
   - .github/pull_request_template.md
-  lifecycle_status: ENGINEERING
+  lifecycle_status: MERGED
   test_status: NOT_APPLICABLE_DOCS
-  verification_summary: 'Documentation-only. Required files, 77 relative links and anchors, 25-milestone ledger, requirements coverage, and docs-only boundary checks passed; no application build or test exists.'
+  verification_summary: Documentation-only. 77 relative links/anchors, requirements coverage, ledger and docs-only
+    checks passed; clean checkout at article-01 verified; four release URLs returned HTTP 200 on 2026-12-26. No
+    application build or test exists.
   publication_status: NOT_PUBLISHED
   prerequisites: []
   source_manifest: docs/articles/01-project-foundation/source-manifest.md
@@ -57,9 +77,11 @@ milestones:
   previous_ref: article-01
   compare_base: article-01
   commit_sha: null
+  merge_date: null
   pull_request_number: null
   pull_request_url: null
   github_release_url: null
+  release_verified_at: null
   article_url: null
   changed_modules: null
   planned_modules:
@@ -86,9 +108,11 @@ milestones:
   previous_ref: article-02
   compare_base: article-02
   commit_sha: null
+  merge_date: null
   pull_request_number: null
   pull_request_url: null
   github_release_url: null
+  release_verified_at: null
   article_url: null
   changed_modules: null
   planned_modules:
@@ -116,9 +140,11 @@ milestones:
   previous_ref: article-03
   compare_base: article-03
   commit_sha: null
+  merge_date: null
   pull_request_number: null
   pull_request_url: null
   github_release_url: null
+  release_verified_at: null
   article_url: null
   changed_modules: null
   planned_modules:
@@ -149,9 +175,11 @@ milestones:
   previous_ref: article-04
   compare_base: article-04
   commit_sha: null
+  merge_date: null
   pull_request_number: null
   pull_request_url: null
   github_release_url: null
+  release_verified_at: null
   article_url: null
   changed_modules: null
   planned_modules:
@@ -178,9 +206,11 @@ milestones:
   previous_ref: article-05
   compare_base: article-05
   commit_sha: null
+  merge_date: null
   pull_request_number: null
   pull_request_url: null
   github_release_url: null
+  release_verified_at: null
   article_url: null
   changed_modules: null
   planned_modules:
@@ -208,9 +238,11 @@ milestones:
   previous_ref: article-06
   compare_base: article-06
   commit_sha: null
+  merge_date: null
   pull_request_number: null
   pull_request_url: null
   github_release_url: null
+  release_verified_at: null
   article_url: null
   changed_modules: null
   planned_modules:
@@ -239,9 +271,11 @@ milestones:
   previous_ref: article-07
   compare_base: article-07
   commit_sha: null
+  merge_date: null
   pull_request_number: null
   pull_request_url: null
   github_release_url: null
+  release_verified_at: null
   article_url: null
   changed_modules: null
   planned_modules:
@@ -270,9 +304,11 @@ milestones:
   previous_ref: article-08
   compare_base: article-08
   commit_sha: null
+  merge_date: null
   pull_request_number: null
   pull_request_url: null
   github_release_url: null
+  release_verified_at: null
   article_url: null
   changed_modules: null
   planned_modules:
@@ -299,9 +335,11 @@ milestones:
   previous_ref: article-09
   compare_base: article-09
   commit_sha: null
+  merge_date: null
   pull_request_number: null
   pull_request_url: null
   github_release_url: null
+  release_verified_at: null
   article_url: null
   changed_modules: null
   planned_modules:
@@ -331,9 +369,11 @@ milestones:
   previous_ref: article-10
   compare_base: article-10
   commit_sha: null
+  merge_date: null
   pull_request_number: null
   pull_request_url: null
   github_release_url: null
+  release_verified_at: null
   article_url: null
   changed_modules: null
   planned_modules:
@@ -362,9 +402,11 @@ milestones:
   previous_ref: article-11
   compare_base: article-11
   commit_sha: null
+  merge_date: null
   pull_request_number: null
   pull_request_url: null
   github_release_url: null
+  release_verified_at: null
   article_url: null
   changed_modules: null
   planned_modules:
@@ -382,8 +424,7 @@ milestones:
   source_manifest: docs/articles/12-kafka-event-driven/source-manifest.md
   corrections: []
 - article_id: '13'
-  title: 'Asynchronous Processing in Spring Boot: CompletableFuture, Executors, Scheduling and Background
-    Jobs'
+  title: 'Asynchronous Processing in Spring Boot: CompletableFuture, Executors, Scheduling and Background Jobs'
   phase: 4
   priority: P1
   delivery_milestone: M5
@@ -395,9 +436,11 @@ milestones:
   previous_ref: article-12
   compare_base: article-12
   commit_sha: null
+  merge_date: null
   pull_request_number: null
   pull_request_url: null
   github_release_url: null
+  release_verified_at: null
   article_url: null
   changed_modules: null
   planned_modules:
@@ -426,9 +469,11 @@ milestones:
   previous_ref: article-13
   compare_base: article-13
   commit_sha: null
+  merge_date: null
   pull_request_number: null
   pull_request_url: null
   github_release_url: null
+  release_verified_at: null
   article_url: null
   changed_modules: null
   planned_modules:
@@ -459,9 +504,11 @@ milestones:
   previous_ref: article-14
   compare_base: article-14
   commit_sha: null
+  merge_date: null
   pull_request_number: null
   pull_request_url: null
   github_release_url: null
+  release_verified_at: null
   article_url: null
   changed_modules: null
   planned_modules:
@@ -490,9 +537,11 @@ milestones:
   previous_ref: article-15
   compare_base: article-15
   commit_sha: null
+  merge_date: null
   pull_request_number: null
   pull_request_url: null
   github_release_url: null
+  release_verified_at: null
   article_url: null
   changed_modules: null
   planned_modules:
@@ -529,9 +578,11 @@ milestones:
   previous_ref: article-16
   compare_base: article-16
   commit_sha: null
+  merge_date: null
   pull_request_number: null
   pull_request_url: null
   github_release_url: null
+  release_verified_at: null
   article_url: null
   changed_modules: null
   planned_modules:
@@ -566,9 +617,11 @@ milestones:
   previous_ref: article-17
   compare_base: article-17
   commit_sha: null
+  merge_date: null
   pull_request_number: null
   pull_request_url: null
   github_release_url: null
+  release_verified_at: null
   article_url: null
   changed_modules: null
   planned_modules:
@@ -598,9 +651,11 @@ milestones:
   previous_ref: article-18
   compare_base: article-18
   commit_sha: null
+  merge_date: null
   pull_request_number: null
   pull_request_url: null
   github_release_url: null
+  release_verified_at: null
   article_url: null
   changed_modules: null
   planned_modules:
@@ -634,9 +689,11 @@ milestones:
   previous_ref: article-19
   compare_base: article-19
   commit_sha: null
+  merge_date: null
   pull_request_number: null
   pull_request_url: null
   github_release_url: null
+  release_verified_at: null
   article_url: null
   changed_modules: null
   planned_modules:
@@ -665,9 +722,11 @@ milestones:
   previous_ref: article-20
   compare_base: article-20
   commit_sha: null
+  merge_date: null
   pull_request_number: null
   pull_request_url: null
   github_release_url: null
+  release_verified_at: null
   article_url: null
   changed_modules: null
   planned_modules:
@@ -696,9 +755,11 @@ milestones:
   previous_ref: article-21
   compare_base: article-21
   commit_sha: null
+  merge_date: null
   pull_request_number: null
   pull_request_url: null
   github_release_url: null
+  release_verified_at: null
   article_url: null
   changed_modules: null
   planned_modules:
@@ -729,9 +790,11 @@ milestones:
   previous_ref: article-22
   compare_base: article-22
   commit_sha: null
+  merge_date: null
   pull_request_number: null
   pull_request_url: null
   github_release_url: null
+  release_verified_at: null
   article_url: null
   changed_modules: null
   planned_modules:
@@ -748,8 +811,7 @@ milestones:
   source_manifest: docs/articles/23-kubernetes-deployment/source-manifest.md
   corrections: []
 - article_id: '24'
-  title: 'Building CI/CD Pipelines for Java Microservices: Automated Testing, Docker Builds and Kubernetes
-    Deployment'
+  title: 'Building CI/CD Pipelines for Java Microservices: Automated Testing, Docker Builds and Kubernetes Deployment'
   phase: 8
   priority: P3
   delivery_milestone: M9
@@ -761,9 +823,11 @@ milestones:
   previous_ref: article-23
   compare_base: article-23
   commit_sha: null
+  merge_date: null
   pull_request_number: null
   pull_request_url: null
   github_release_url: null
+  release_verified_at: null
   article_url: null
   changed_modules: null
   planned_modules:
@@ -793,9 +857,11 @@ milestones:
   previous_ref: article-24
   compare_base: article-24
   commit_sha: null
+  merge_date: null
   pull_request_number: null
   pull_request_url: null
   github_release_url: null
+  release_verified_at: null
   article_url: null
   changed_modules: null
   planned_modules:
