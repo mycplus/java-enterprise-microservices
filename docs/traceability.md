@@ -1,7 +1,8 @@
 # Requirements Traceability
 
-Pick a requirement from the [requirements overview](requirements.md) and this page shows which
-component is responsible for it and which articles build and test it.
+Pick a requirement from the [requirements overview](requirements.md) and this page shows its
+subject and the articles that build and test it. Functional requirements and business rules also
+name the component or components responsible.
 
 The article numbers are a plan. Only Article 01 is released so far, and it contains no code, so no
 requirement has been tested yet. Once an article is released, its source manifest records the tests
