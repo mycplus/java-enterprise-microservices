@@ -1,147 +1,86 @@
 # Contributing
 
-Thank you for helping improve the MYCPLUS Enterprise Java Microservices series. The repository
-is an educational, evolving application. Keep changes focused, evidence-based and consistent
-with the approved scope.
+Found a mistake, or something that does not work as described? Open an issue. Name the article or
+requirement, say what you expected and what happened, and leave out passwords and personal data.
 
-Read the [requirements overview](docs/requirements.md), [architecture overview](docs/architecture/overview.md)
-and [decision records](docs/adr/README.md) before proposing a change.
+For a larger change, open an issue before writing code. The series follows a planned order, and the
+[requirements](docs/requirements.md) limit what the first version includes.
 
-## 1. Development environment
+## Setting up
 
-The canonical environment is Ubuntu 24.04 under WSL 2 on Windows. Use a Linux shell or WSL 2
-for all project commands, including Git, Maven, Docker and Kubernetes. Do not install or use
-the project toolchain on the Windows host.
+The project is developed on Ubuntu 24.04, running under WSL 2 on Windows. Run the project commands in a
+Linux shell.
 
-The toolchain grows with the series:
-
-| Milestone | Tooling |
+| From article | You need |
 |---|---|
-| Article 01 | Git and a text editor |
-| Article 04 | JDK 25 and Maven Wrapper 3.10.3 |
-| Article 06 | Docker Engine 29 and Docker Compose 5 |
-| Article 23 | kubectl, kind 0.33 and Kustomize |
+| 01 | Git and a text editor |
+| 03 | JDK 25; Maven comes with the wrapper |
+| 08 | Docker Engine 29 with Docker Compose 5 |
+| 25 | kubectl and kind 0.33 |
 
-No build command exists at Article 01. Do not add a build system earlier than its article.
+## Making a change
 
-## 2. Scope and decision changes
+Branch from the latest `main` and keep the branch to one subject. An article branch is named after its
+article, such as `article/02-microservices-architecture`. A correction branch looks like
+`correction/article-05-paging`.
 
-The current v1 scope is recorded in [docs/requirements.md](docs/requirements.md) and
-[ADR-0002](docs/adr/0002-v1-scope-and-component-boundary.md). Changing the scope, actors,
-service boundaries, data ownership, public contracts, security or deployment model requires
-owner approval before implementation.
-
-Record an architectural decision in `docs/adr/` when a change affects one of those areas. Copy
-[the ADR template](docs/adr/0000-template.md). Use the next four-digit number. Never rewrite an
-accepted decision to match a new design; add a superseding record and link both.
-
-Requirements use stable identifiers. Do not renumber an existing FR, BR or NFR. Add a new
-identifier and update [docs/traceability.md](docs/traceability.md) when the owner approves a
-change.
-
-## 3. Branch and commit workflow
-
-Create one short-lived branch from the current `main` for each article:
+Commit messages use the form `type(scope): description`:
 
 ```text
-article/01-project-foundation
-article/02-microservices-architecture
+docs(adr): explain why stock is reserved before payment
+test(inventory-service): cover two orders for the last item
 ```
 
-Do not create all 25 branches in advance. Rebase or merge current `main` into your branch when
-needed, rerun the checks, and open one pull request. The merge method is a normal merge commit:
-do not squash away the milestone history.
+The types are `feat`, `fix`, `test`, `docs`, `refactor`, `build`, `ci`, `infra` and `chore`. If the
+reason for a change is not obvious, explain it in the message body in a sentence or two.
 
-Commit messages use `type(scope): description`. Permitted types are:
+In the pull request, say what changed, why, and how you checked it. Paste the commands you ran and what
+they returned. If you could not test something, say so. Pull requests are merged with a normal merge
+commit.
 
-```text
-feat, fix, test, docs, refactor, build, ci, infra, chore
-```
+## Code and tests
 
-Examples:
+Follow the package layout already used by the service you are changing. Test the failure as well as the
+success, because most of this series is about what happens when something goes wrong.
 
-```text
-docs(article-01): define v1 scope and requirements
-docs(adr): record the ADR process and scope boundary
-test(order-service): cover concurrent reservation attempts
-```
+Use made-up data. Never commit passwords, tokens, private keys, card numbers or real personal data. An
+`.env.example` file may show the names of settings, without real values.
 
-A normal GitHub merge commit is the recorded exception to the commit-message convention. It
-uses the pull request title.
+A service, tool or folder is added in the article that needs it, so please do not add one early.
 
-Do not add AI attribution, generated-by trailers, co-author trailers for tools or signatures
-that claim a person authored generated text. Commits use the repository identity
-`Muhammad Saqib <mycplus@gmail.com>`.
+## Design decisions
 
-## 4. Pull requests
+The repository owner approves changes to the scope, service boundaries, data ownership, public APIs,
+security and deployment. Record such a decision in `docs/adr/`, starting from the
+[template](docs/adr/0000-template.md). If it replaces an accepted record, write a new one and link the
+two.
 
-Use the [pull request template](.github/pull_request_template.md) and the title format:
+Requirement numbers never change. A new requirement gets a new number and a row in the
+[traceability page](docs/traceability.md).
 
-```text
-Article 01: Building an Enterprise Java Microservices Application: Project Overview and Requirements
-```
+## Writing
 
-Every pull request records the article, objective, summary, files, architecture changes,
-dependencies, exact test commands and results, documentation changes, known limitations,
-related article, acceptance criteria and Git facts.
+Write the way you would explain the change to a colleague. This applies to documentation, commit
+messages, pull requests and release notes.
 
-At a docs-only milestone, write **not applicable** for build and application tests, and list
-the documentation checks that actually ran. Never write "tests passed" when no test exists.
+- Use short, direct sentences and explain a term the first time it appears.
+- Choose headings that fit the subject. Two documents do not need the same set of sections.
+- Say each thing in one place and link to it from elsewhere.
+- Leave out sales language, summaries that repeat the page, and dashes used as punctuation.
+- Give exact versions, commands and results, and only the ones you have seen yourself.
 
-The repository has one maintainer account. GitHub does not allow an author to approve their
-own pull request. The owner records sign-off in the pull request conversation and merges, or
-explicitly delegates the merge. Do not require an approving review count of one under this
-single-account model.
+## Tags and releases
 
-## 5. Documentation style
+The repository owner merges an article, tags the merge commit and publishes a GitHub Release. Tags run
+from `article-01` to `article-28` and never move. If a released article needs a code fix, the fix gets a
+new tag such as `article-05-v1.1`, and the old tag stays.
 
-Reader-facing documentation follows the MYCPLUS house style:
+A tag cannot contain its own commit hash or Release link. Those are added to `main` afterwards, in the
+[release records](docs/articles/article-milestones.yml) and in the article's source manifest under
+`docs/articles/`. An empty field, written as `null`, means the fact does not exist yet. Please do not
+fill one in with a guess.
 
-- use clear, direct English and active voice;
-- define a term on first use;
-- prefer concrete examples and tables over general claims;
-- do not use em dashes or en dashes in prose or table cells;
-- do not start list items with a bold label followed by a colon;
-- do not use marketing words or generic conclusions;
-- do not invent test results, versions or experience.
+## Licence
 
-The article draft is checked mechanically with the maintained MYCPLUS style linter. Its command
-and actual result are recorded in the article package.
-
-## 6. Code, tests and evidence
-
-When code arrives, follow the package and module conventions of the article that introduces
-it. Keep one concept per pull request. Tests must cover both success and relevant failure
-paths, and the pull request must report the command, environment and actual result.
-
-The required checks grow progressively with the milestones. No workflow should require
-infrastructure that the current milestone has not introduced. Test evidence belongs in the
-article's `test-evidence.md` and its source manifest; generated reports are not committed.
-
-Never commit secrets, tokens, private keys, real personal data, card numbers or security
-codes. Use synthetic data and sanitised `.env.example` files only.
-
-## 7. Tags and Releases
-
-Only the repository owner or an explicit delegate creates tags and Releases. Tags follow
-`article-01` through `article-25`, are annotated, and point to the accepted merge commit on
-`main`.
-
-Never move, delete or reuse a published article tag. Correct a defect with a new versioned tag
-such as `article-05-v1.1` after a reviewed correction pull request. Record the correction in
-the milestone ledger and source manifest.
-
-Tags are immutable. Record post-tag facts in a separate documentation pull request; a tagged
-tree cannot contain its own commit SHA.
-
-## 8. Reporting issues and getting help
-
-Use the repository issue tracker for a defect, a documentation correction or a proposal that
-is inside the approved scope. Describe the requirement or article affected, the observed
-behaviour, the expected behaviour and the evidence. Do not include secrets or personal data in
-an issue.
-
-## 9. Licence
-
-Contributions are accepted under the repository [MIT License](LICENSE). By submitting a change,
-you confirm that you have the right to contribute it under that licence.
+Contributions are accepted under the [MIT License](LICENSE). By sending a change, you confirm that you
+have the right to share it under that licence.
