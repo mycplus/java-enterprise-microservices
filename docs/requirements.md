@@ -1,9 +1,8 @@
 # Requirements Overview
 
-**Status:** Approved v1 requirements baseline, 2026-12-26  
-**Milestone:** Article 01, documentation only  
-**Decision record:** [ADR-0002](adr/0002-v1-scope-and-component-boundary.md)  
-**Traceability:** [Requirements traceability](traceability.md)
+**Status:** Approved on 26 December 2026 for the first release (v1)  
+**Scope decision:** [ADR-0002](adr/0002-v1-scope-and-component-boundary.md)  
+**Where each requirement is built:** [Requirements traceability](traceability.md)
 
 ## 1. What this project builds
 
@@ -12,18 +11,15 @@ seller. A customer signs in, manages a profile and addresses, browses a product 
 places an order. Inventory reserves the requested stock. Payment captures the order total
 through a simulated external provider. An administrator fulfils a confirmed order.
 
-The project is an API-first teaching system. It does not move real money, does not include a
-customer storefront and does not claim production readiness. Every service, test and deployment
-resource supports one evolving business flow. The 25 articles describe that same application
-instead of separate examples.
+It is an API-first system for learning. No real money moves, there is no storefront, and it is not
+ready for production use. The articles in the series all work on this one application.
 
-This document states what the first release includes, what it excludes and how the
-requirements are verified. It describes the target, not the current build. At `article-01`
-there is no application code, build or test suite.
+The requirements describe the finished platform. The [README](../README.md) shows how much of it
+exists today.
 
 ## 2. Scope boundary
 
-| Area | Included in v1 | Explicitly excluded from v1 |
+| Area | Included in v1 | Excluded from v1 |
 |---|---|---|
 | Channels | REST APIs through the API Gateway and Swagger UI in local profiles | Customer web or mobile frontend |
 | Identity | Keycloak-hosted registration and OIDC sign-in; `CUSTOMER` and `ADMIN` roles | Social login, self-service role administration, custom multi-factor flows |
@@ -37,8 +33,8 @@ there is no application code, build or test suite.
 | Reporting | Admin counts by status and confirmed-order value from Order-owned data | Data warehouse, BI portal, cross-service joins, scheduled exports |
 | Deployment | Local Docker Compose and a local kind Kubernetes learning topology | Paid cloud accounts, managed production clusters, multi-region operation |
 
-The full non-goals and their rationale are in ADR-0002. Any change to this boundary requires
-owner approval and a superseding decision record before code is changed.
+ADR-0002 gives the reasons for these limits. Changing them needs the owner's approval and a new
+decision record before any code changes.
 
 ## 3. Actors and permissions
 
@@ -52,13 +48,12 @@ owner approval and a superseding decision record before code is changed.
 | Platform operator | Deploy, observe and recover the system | Local deployment, Vault, observability tools and runbooks; no routine direct database writes |
 
 Realm roles are `CUSTOMER` and `ADMIN`. A machine client uses a narrowly scoped service token
-instead of a human role. The concrete audience and scope rules belong to the security article
-and architecture documentation.
+instead of a human role. Article 11 covers audiences and roles, and Article 13 covers service tokens.
 
 ## 4. Core business workflow
 
-This is the target order-to-fulfilment flow. It is a requirements view rather than a complete
-state machine or event contract.
+This is how an order moves through the finished platform. The full state machine and event contracts
+come with the articles that build them.
 
 1. The customer signs in through Keycloak. The access token carries a stable subject and a
    realm role.
@@ -91,38 +86,38 @@ state machine or event contract.
 12. Administrators read order summaries from Order Service and payment diagnostics from
     Payment Service. Each read uses its owning service and never joins another service's data.
 
-Articles 08 and 10 build a deliberately synchronous predecessor that exposes partial-failure
-gaps. Article 16 replaces it with the reliable saga and outbox while keeping the public
-resources compatible.
+Articles 13 and 16 first build this flow with synchronous calls, which leaves gaps when one step
+fails. Article 24 closes them with the saga, using the outbox from Article 23. The public resources
+stay compatible.
 
 ## 5. Functional requirements
 
-Each requirement has an identifier for use in code, tests and articles. The mapping to
-components and verification is in [traceability.md](traceability.md).
+Code, tests and articles refer to these identifiers. [Traceability](traceability.md) lists the
+component and the articles for each one.
 
-| ID | Requirement | Article(s) |
-|---|---|---|
-| FR-01 | A customer can register and sign in through the configured OIDC provider. | 07, 17 |
-| FR-02 | An authenticated customer can read and update their own profile and addresses. Passwords and realm roles are never stored in the application. | 07, 17 |
-| FR-03 | Public users can list, page, filter and search active products, browse the category tree and read product detail. | 05, 06, 11 |
-| FR-04 | An administrator can create and update products, including SKU, name, price and publication status. | 05, 06, 07, 17 |
-| FR-05 | An administrator can load stock and record stock adjustments. Every movement is audited with a reason. | 08, 11, 17 |
-| FR-06 | A client can query whether a product is currently available without receiving exact stock quantities. | 08 |
-| FR-07 | A customer can submit an order with one or more lines, a contact email and an address snapshot. The server calculates totals from Product Service prices. | 08, 17 |
-| FR-08 | Repeating an order request with the same customer and idempotency key returns the original order. The same key with a different body is rejected. | 08, 15, 16 |
-| FR-09 | The platform reserves every order line or none. It never oversells under concurrent requests. | 08, 11, 16, 19 |
-| FR-10 | Payment is attempted only after a successful reservation and only for the stored total and currency. | 10, 16 |
-| FR-11 | A declined payment cancels the order and releases its stock hold. An unknown payment outcome stays unresolved for reconciliation and can lead to a refund if capture later succeeds. | 10, 13, 15, 16, 19 |
-| FR-12 | A captured payment followed by successful stock confirmation produces `CONFIRMED` and an auditable history. A captured payment that cannot be confirmed is fully refunded before `CANCELLED`. | 16, 19 |
-| FR-13 | An administrator can mark a `CONFIRMED` order `FULFILLED`. Repeated identical calls do not create a second event; invalid transitions are rejected. | 12, 16, 17 |
-| FR-14 | A customer can list and read their own orders and status history. Foreign orders are not disclosed. | 08, 17 |
-| FR-15 | Each customer-visible order event produces at most one notification record per event or message and template. Failed email attempts are recorded and retried without blocking order state. | 12, 16 |
-| FR-16 | Administrators can read order counts by status and confirmed-order value for a date range. | 16, 17, 25 |
-| FR-17 | Operators can inspect reservation state, payment and refund state, saga age, outbox backlog and dead-letter records through staff endpoints, logs or metrics. | 16, 17, 20, 21, 25 |
-| FR-18 | Stuck or failed sagas, refund failures, outbox backlog and dead letters have a documented recovery path. | 16, 20, 21, 25 |
-| FR-19 | Money uses `DECIMAL(19,2)` and `BigDecimal`; API and event amounts are decimal strings. Timestamps are UTC and identifiers are UUIDs. | 04, 06, 08, 16 |
-| FR-20 | API failures return a consistent, non-sensitive Problem Details response with a correlation identifier. | 05, 09, 20 |
-| FR-21 | A payment captured while an order is cancelling, or a refund that cannot complete, stays visibly unresolved and is never reported as a clean terminal success. | 10, 13, 16, 25 |
+| ID | Requirement |
+|---|---|
+| FR-01 | A customer can register and sign in through the configured OIDC provider. |
+| FR-02 | An authenticated customer can read and update their own profile and addresses. Passwords and realm roles are never stored in the application. |
+| FR-03 | Public users can list, page, filter and search active products, browse the category tree and read product detail. |
+| FR-04 | An administrator can create and update products, including SKU, name, price and publication status. |
+| FR-05 | An administrator can load stock and record stock adjustments. Every movement is audited with a reason. |
+| FR-06 | A client can query whether a product is currently available without receiving exact stock quantities. |
+| FR-07 | A customer can submit an order with one or more lines, a contact email and an address snapshot. The server calculates totals from Product Service prices. |
+| FR-08 | Repeating an order request with the same customer and idempotency key returns the original order. The same key with a different body is rejected. |
+| FR-09 | The platform reserves every order line or none. It never oversells under concurrent requests. |
+| FR-10 | Payment is attempted only after a successful reservation and only for the stored total and currency. |
+| FR-11 | A declined payment cancels the order and releases its stock hold. An unknown payment outcome stays unresolved for reconciliation and can lead to a refund if capture later succeeds. |
+| FR-12 | A captured payment followed by successful stock confirmation produces `CONFIRMED` and an auditable history. A captured payment that cannot be confirmed is fully refunded before `CANCELLED`. |
+| FR-13 | An administrator can mark a `CONFIRMED` order `FULFILLED`. Repeated identical calls do not create a second event; invalid transitions are rejected. |
+| FR-14 | A customer can list and read their own orders and status history. Foreign orders are not disclosed. |
+| FR-15 | Each customer-visible order event produces at most one notification record per event or message and template. Failed email attempts are recorded and retried without blocking order state. |
+| FR-16 | Administrators can read order counts by status and confirmed-order value for a date range. |
+| FR-17 | Operators can inspect reservation state, payment and refund state, saga age, outbox backlog and dead-letter records through staff endpoints, logs or metrics. |
+| FR-18 | Stuck or failed sagas, refund failures, outbox backlog and dead letters have a documented recovery path. |
+| FR-19 | Money uses `DECIMAL(19,2)` and `BigDecimal`; API and event amounts are decimal strings. Timestamps are UTC and identifiers are UUIDs. |
+| FR-20 | API failures return a consistent, non-sensitive Problem Details response with a correlation identifier. |
+| FR-21 | A payment captured while an order is cancelling, or a refund that cannot complete, stays visibly unresolved and is never reported as a clean terminal success. |
 
 ## 6. Business rules and invariants
 
@@ -151,8 +146,8 @@ components and verification is in [traceability.md](traceability.md).
 
 ## 7. Non-functional requirements
 
-These are design requirements for an educational system, not production service-level
-agreements. Article 25 defines and measures performance targets on documented hardware.
+These guide the design of a learning project and are no promise of production service levels.
+Article 28 sets performance targets and measures them on documented hardware.
 
 | ID | Requirement | Acceptance or evidence |
 |---|---|---|
@@ -171,43 +166,20 @@ agreements. Article 25 defines and measures performance targets on documented ha
 | NFR-13 | Educational assets remain accurate. | Code examples match the article tag. Style lint and editorial review pass. Evidence comes from executed tests. Links are verified before handoff. |
 | NFR-14 | The stack has a maintenance path. | Versions are pinned. Dependabot and dependency review are active. Refresh triggers are reviewed when supported lines change. |
 
-## 8. Data ownership and reporting
-
-| Data | Owner | Note |
-|---|---|---|
-| Login credentials and realm roles | Keycloak | The application never sees passwords. |
-| Name, contact details and delivery addresses | User Service | The token subject links identity to the profile. |
-| Product names, SKUs, categories and prices | Product Service | The order-time price snapshot is authoritative for an order. |
-| Stock, movements and reservations | Inventory Service | No authority over product name or price. |
-| Orders, snapshots, status history, saga, outbox and inbox | Order Service | Owns totals, lifecycle and fulfilment state. |
-| Payments, refunds and provider references | Payment Service | Simulated tokens only. No card number or security code. |
-| Notification records and attempts | Notification Service | Minimum order information; no tokens. |
-| Logs, metrics and traces | Observability stack | Redact secrets, tokens and full addresses. |
+## 8. Reporting
 
 The admin order summary reports order counts by current status and the value of orders that
 reached `CONFIRMED` or later, filtered by order creation date in UTC. It is a read model over
 Order Service data, not a financial ledger.
 
-## 9. Verification and change control
+The [architecture overview](architecture/overview.md#2-components-and-the-data-they-own) lists the
+owner of every kind of data.
 
-The requirement tables define the accepted v1 baseline. Implementation, test evidence and
-article mapping are planned in [traceability.md](traceability.md). At `article-01`, build and
-application tests are not applicable because no application code exists.
+## 9. Changing a requirement
 
-Changes follow three rules:
+The owner approves any change to scope, actors, business rules or non-functional requirements before
+it is built. A change that also affects an accepted decision needs a new ADR. Identifiers are never
+reused or renumbered.
 
-1. A change to scope, actors, business rules or a non-functional requirement needs owner
-   approval before implementation.
-2. A change to an accepted architectural decision is recorded in a new or superseding ADR.
-3. A requirement is not marked verified until the relevant article contains an executed test
-   or a documented non-code check.
-
-## 10. Related documents
-
-- [Architecture overview](architecture/overview.md)
-- [Requirements traceability](traceability.md)
-- [ADR-0002: v1 scope and component boundary](adr/0002-v1-scope-and-component-boundary.md)
-- [Article milestone ledger](articles/article-milestones.yml)
-- [Article 01 source manifest](articles/01-project-foundation/source-manifest.md)
-- [Repository README](../README.md)
-- [Contributing guide](../CONTRIBUTING.md)
+A requirement counts as verified once a released article has a test for it, or a documented check
+where no code is involved.
