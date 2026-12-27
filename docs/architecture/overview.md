@@ -1,227 +1,131 @@
 # Architecture Overview
 
-**Status:** Target direction at Article 01. Not implemented and not a finished architecture.  
-**Audience:** Readers of the series and contributors who need the big picture before the
-detailed decisions.  
-**Related:** [Requirements overview](../requirements.md),
-[Requirements traceability](../traceability.md), [ADR index](../adr/README.md)
+This page describes the platform the series is working towards. Most of it is still a plan; the
+[README](../../README.md) shows what has been released. Decisions that needed an argument have their
+own [decision record](../adr/README.md).
 
-## 1. What exists now
+## 1. The main idea
 
-At `article-01` the repository contains documentation only. There is no Maven build, service,
-database, message broker, container, gateway, identity realm or deployment. The table below
-distinguishes the approved target from the current state so no reader mistakes a diagram for
-working software.
+Six services each own part of the business data, and an API Gateway gives clients one address. An
+order needs three of those services to agree: Order, Inventory and Payment. They cannot share a
+database transaction, so most of the design deals with what happens when one of them is slow, down or
+answers twice.
 
-| Area | Target after Article 16 | At Article 01 |
+## 2. Components and the data they own
+
+| Component | Data it owns | What it does |
 |---|---|---|
-| Business services | User, Product, Inventory, Order, Payment and Notification | None |
-| Edge | Spring Cloud Gateway Server WebFlux | None |
-| Identity | Keycloak with `CUSTOMER` and `ADMIN` realm roles | None |
-| Persistent data | One MariaDB server, one schema and credential per service | None |
-| Messaging | Kafka in KRaft mode with an outbox and inbox | None |
-| Cache | Redis for a product cache and bounded coordination | None |
-| Payment provider | External simulator represented by WireMock | None |
-| Local deployment | Docker Compose, then kind with Gateway API | None |
-| Build and CI | Maven Wrapper, JUnit tests and progressive GitHub Actions | No build or workflow |
+| API Gateway | None | Routes requests, checks tokens at the edge, adds a correlation ID |
+| User Service | Profiles and addresses | Links the token subject to a customer |
+| Product Service | Products, categories and prices | Publishes the catalogue and the current price |
+| Inventory Service | Stock, movements and reservations | Reserves, confirms and releases stock |
+| Order Service | Orders, snapshots, history, saga state, outbox and inbox | Accepts orders, runs the order process, reports on orders |
+| Payment Service | Payments, refunds and provider references | Calls the payment provider |
+| Notification Service | Notification records and attempts | Records simulated emails for order events |
 
-Later articles add each part. Article 02 turns this overview into a reviewed architecture with
-diagrams and decision records. Article 03 defines the logical data model. Articles 04 to 16
-implement the services and the reliable order flow.
+A service reads and writes only its own schema. There are no queries or foreign keys across services,
+and an API never returns a persistence entity.
 
-## 2. System at a glance
+Two examples show what this means in practice. Order Service copies the product name and price when an
+order is placed, so a later price change cannot alter an old order. The admin report counts orders from
+Order Service data alone and does not join customer or payment tables.
 
-The platform has seven named components. Six own business data. The API Gateway owns no
-business data and is the HTTP entry point.
+Other software supports these components without owning business data:
 
-| Component | Data it owns | Main responsibility |
-|---|---|---|
-| API Gateway | None | Route HTTP requests, validate tokens at the edge, add correlation and relay identity |
-| User Service | Profiles and addresses | Customer self-service and the link from the token subject to a person |
-| Product Service | Products, categories and prices | Catalogue, publication state and the authoritative current price |
-| Inventory Service | Stock, movements and reservations | Atomic reservation, confirmation and release of stock |
-| Order Service | Orders, snapshots, lifecycle, saga state, outbox and inbox | Accept orders, own the saga and expose order history and reports |
-| Payment Service | Payments, refunds and provider references | Call the external provider and expose read-only payment diagnostics |
-| Notification Service | Notification records and attempts | Turn customer-visible order events into simulated email attempts |
-
-Supporting infrastructure does not own business data in the platform domain:
-
-- **Keycloak** owns credentials, clients, sessions and realm roles. The application never stores
-  passwords.
-- **MariaDB** is the relational store for this project. Keycloak uses its own separate
-  `keycloak_db`; it is not shared with any business service.
-- **Kafka** transports durable commands and events. It is not a business data owner.
-- **Redis** provides a rebuildable product cache and bounded scheduler coordination. It is not
-  the source of truth for stock or idempotency.
-- **Vault** provides runtime secrets. ConfigMaps hold non-secret configuration only.
-- **WireMock** represents the external payment provider in local and test environments. It is
-  not an application microservice.
-- **OpenTelemetry Collector, Prometheus, Grafana, Loki, Tempo and Alloy** form the optional
-  observability profile.
-
-## 3. Ownership boundaries
-
-Data ownership is a rule, not a diagram preference. Each service reads and writes its own
-schema. No service selects from another service's schema, declares a cross-service foreign key
-or returns its persistence entities as an API contract.
-
-The important ownership choices are:
-
-- Product Service answers "what is the current price and is this product active?" Order Service
-  stores a snapshot at order time and never asks Product again to explain an old order.
-- Inventory Service answers whether it can reserve every requested line. Order Service owns the
-  business decision to proceed, the order total and the saga.
-- Payment Service owns payment and refund records. Order Service stores the outcome and its own
-  obligation flags. Neither service reads the other's table.
-- Notification Service receives order events. Its failures never change an order. It may lack
-  an in-app inbox; only simulated email is in scope.
-- Admin reporting reads Order Service data. It does not join User, Payment or Product tables to
-  build a cross-domain report.
-
-The boundary is intentionally small. A new component must justify a distinct data
-responsibility, a clear team or deployment boundary and a real failure mode. Similar-looking
-code in two services is not enough reason to add a shared domain library.
-
-## 4. Communication
-
-### 4.1 Target for the order path
-
-The Gateway routes client traffic to the owning service. Edge authentication checks the token.
-Each resource server validates the token again and enforces role, scope and ownership.
-
-Only one synchronous service dependency remains on the target order path:
-
-```text
-Order Service --(current product name, price and active state)--> Product Service
-```
-
-The call is bounded. If Product Service is unavailable, Order Service rejects the order as
-retryable rather than guessing a price. The client is not allowed to send the authoritative
-price or total.
-
-Order, Inventory and Payment coordinate state changes through Kafka commands and replies.
-Order owns the process. Every state change writes its domain rows and outbox rows in one local
-database transaction. Consumers apply effects once through an inbox and natural keys. A relay
-publishes outbox rows in order. Delivery is at least once and effects are idempotent. No
-distributed transaction or exactly-once promise is made.
-
-Payment Service calls the external provider for a charge, a refund or a status query. That
-call is outside the platform. A timeout does not prove failure; an unknown payment remains
-pending until reconciliation.
-
-### 4.2 Earlier teaching baseline
-
-Articles 08 and 10 add temporary synchronous calls from Order Service to Inventory and Payment.
-They expose partial-failure gaps that a local transaction cannot solve. Article 16 removes
-those calls and introduces the orchestrated saga. Earlier tags keep their teaching baseline
-because tags are immutable. A reader on `article-10` must not assume the target reliability
-claims already hold.
-
-### 4.3 Request, event and reply contracts
-
-REST resources use `/api/v1`. Failures use Problem Details with a correlation identifier.
-Kafka messages use an envelope with a message identifier, type, version, order identifier,
-correlation and timestamp. Orders are keyed by order identifier so messages for one order keep
-their relative order. The full topic and event catalogue is introduced by the articles that
-implement it.
-
-## 5. Reliability and consistency
-
-The target uses an orchestrated saga owned by Order Service. It does not use a database
-transaction spanning services, two-phase commit or a choreography-only flow.
-
-The customer-visible order states are `PENDING`, `AWAITING_PAYMENT`, `PROCESSING`, `CONFIRMED`,
-`FULFILLED`, `CANCELLING` and `CANCELLED`. `CANCELLED` means no stock hold remains and no
-captured payment remains unrefunded. `CANCELLING` is visible while obligations settle.
-
-Three cases matter for the requirements:
-
-- A definite payment decline releases the stock hold before the order becomes `CANCELLED`.
-- A payment timeout stays unknown and is reconciled. It is not treated as a decline.
-- A payment captured before stock confirmation fails is fully refunded before `CANCELLED`. If
-  the refund cannot complete, the order stays unresolved instead of appearing clean.
-
-A customer-visible event becomes one notification record per message and template. A crash
-between sending and recording may produce a duplicate email. No delivery guarantee is claimed.
-This is a deliberate trade-off, not a hidden gap.
-
-The state machines, event catalogue, deadlines and compensation rules are specified in the
-articles that introduce them. This overview does not replace those contracts.
-
-## 6. Identity and security
-
-Keycloak provides OpenID Connect. Users sign in with Authorization Code flow and Proof Key for
-Code Exchange. Services use client credentials only for the small synchronous calls that need
-them.
-
-The target has `CUSTOMER` and `ADMIN` realm roles. User tokens share the API audience because
-the Gateway relays them to more than one user-facing service; roles, scopes and ownership
-checks separate permissions. Service tokens are audience-isolated. The Order to Product
-service credential can read only the product lookup it needs. At the target, Inventory and
-Payment accept no user token and Order has no HTTP client for them.
-
-The Gateway is not the only security boundary. Every resource server validates tokens and
-ownership. Untrusted headers such as `X-User-Id` or `X-Roles` never establish identity.
-
-No password, real card number, security code, private key or production secret is stored,
-logged or committed. The payment token is a simulated value. Real payment handling would
-require provider-hosted tokenisation and a payment-card compliance scope that this project
-does not claim.
-
-## 7. Data and persistence
-
-The target is one local MariaDB cluster with a separate schema and database user per business
-service. A service applies its own Flyway migrations. Tests use a clean schema, not a shared
-developer data set.
-
-Money uses `DECIMAL(19,2)` in the database and `BigDecimal` in Java. API and event amounts are
-decimal strings. Timestamps are UTC and identifiers are UUIDs.
-
-Product Service holds a rebuildable cache in Redis. Cache invalidation is best effort. Cache
-failure falls back to the database and never makes cached stock the source of truth.
-
-Article 03 owns the logical data model and invariants. The ownership table in
-[requirements.md](../requirements.md) is the current summary.
-
-## 8. Deployment and observability
-
-The learning deployment has two stages. Docker Compose runs dependencies first and the full
-application stack later. A local kind cluster then runs the services behind Gateway API and
-NGINX Gateway Fabric, with Kustomize manifests, probes and Vault-held runtime secrets.
-Kubernetes Secrets are not the primary application secret store; any bootstrap use is limited
-and documented.
-
-The observability profile is optional. It adds the OpenTelemetry Collector, Prometheus,
-Grafana, Loki, Tempo and Alloy. Services expose health and readiness, structured logs,
-metrics and traces. A learner can run the order path without the full observability profile.
-
-The target is a learning topology, not a high-availability production design. Stateful
-dependencies are single points of failure and the article that deploys them says so.
-
-## 9. What this overview does not decide
-
-This article establishes the vocabulary, scope and direction. Later articles own the details:
-
-| Question | Owner |
+| Software | Used for |
 |---|---|
-| Service boundaries, communication choices and target architecture views | Article 02 |
-| Logical data model, tables and constraints | Article 03 |
-| Domain types and Java language design | Article 04 |
-| API resources, errors and contract conventions | Articles 05 and 09 |
-| Persistence and migration design | Article 06 |
-| Identity implementation and service scopes | Articles 07, 09 and 17 |
-| Saga, outbox, inbox and compensation contracts | Articles 16 and 19 |
-| Cache and resilience policies | Articles 14 and 15 |
-| Observability topology | Articles 20 and 21 |
-| Container and Kubernetes deployment | Articles 22 and 23 |
+| Keycloak | Sign-in, credentials, clients and roles, in its own `keycloak_db` |
+| MariaDB | One server with a separate schema and user for each service |
+| Kafka | Commands and events between services |
+| Redis | A product cache that can be rebuilt, and locks for scheduled jobs |
+| Vault | Secrets at run time |
+| WireMock | The external payment provider, simulated |
+| `grafana/otel-lgtm` | Logs, metrics and traces in one local container |
 
-Where this overview and a later accepted ADR disagree, the accepted ADR and the tagged
-implementation win. Record the change instead of editing history silently.
+A new component has to own data of its own and have a reason to be deployed separately. Similar code in
+two services is not enough to justify a shared domain library.
 
-## 10. Related documents
+## 3. How an order travels
 
-- [Requirements overview](../requirements.md)
-- [Requirements traceability](../traceability.md)
-- [ADR-0002: v1 scope and component boundary](../adr/0002-v1-scope-and-component-boundary.md)
-- [Repository README](../../README.md)
-- [Contributing guide](../../CONTRIBUTING.md)
+Order Service makes one synchronous call to another service, asking Product Service for the current
+name, price and status. If Product Service is down, the order is rejected and the client can retry.
+Guessing a price would be worse.
+
+After that, Order Service coordinates Inventory and Payment through Kafka commands and replies. Each
+state change and its outgoing message are saved in one local transaction, using an outbox table. A
+relay then publishes the messages in order. Kafka can deliver a message more than once, so consumers
+record what they have processed in an inbox and ignore repeats.
+
+The payment provider is outside the platform. When a call to it times out, the money may or may not
+have been taken. Such a payment stays pending until a later status check settles it.
+
+### The simpler version that comes first
+
+Articles 13 and 16 use direct calls from Order Service to Inventory and Payment. That is easier to
+follow, and it shows where partial failures hurt. Article 23 adds the outbox, and Article 24 replaces
+the direct calls with the saga. Code checked out at `article-16` therefore still has the gaps that
+Article 24 closes.
+
+## 4. Order states
+
+An order can be `PENDING`, `AWAITING_PAYMENT`, `PROCESSING`, `CONFIRMED`, `FULFILLED`, `CANCELLING` or
+`CANCELLED`.
+
+`CANCELLING` tells the customer that something is still being undone. The order becomes `CANCELLED`
+only when no stock is held and any captured payment has been refunded. If a refund cannot complete, the
+order stays in `CANCELLING`, where an operator can see it.
+
+A crash between sending an email and recording it can produce a duplicate email. The project accepts
+that and makes no delivery promise.
+
+## 5. APIs and messages
+
+REST resources live under `/api/v1`, and errors use Problem Details with a correlation ID. Kafka
+messages carry an ID, type, version, order ID, correlation ID and timestamp. The order ID is the
+message key, which keeps the messages of one order in sequence.
+
+Amounts are `DECIMAL(19,2)` in the database, `BigDecimal` in Java and decimal strings in JSON.
+Timestamps are UTC and identifiers are UUIDs.
+
+## 6. Security
+
+Users sign in through Keycloak with the Authorization Code flow and PKCE. The two roles are `CUSTOMER`
+and `ADMIN`. The gateway checks each token, and every service checks it again along with the role and
+the owner of the resource. Headers such as `X-User-Id` are never trusted as proof of identity.
+
+Services use client credentials for the calls they make to each other. In the finished platform,
+Inventory and Payment accept no user tokens, and the Order Service credential can only look up products.
+
+Passwords, card numbers, security codes and private keys are never stored, logged or committed. Logs
+also leave out tokens and full addresses. The payment token is a made-up value. Accepting real cards
+would need a provider's hosted payment page and compliance work that this project does not cover.
+
+## 7. Running it
+
+Docker Compose comes first, starting with the database and growing into the full application. A local
+kind cluster follows, with Kustomize manifests, Gateway API through NGINX Gateway Fabric, and secrets
+from Vault. Flyway creates each schema.
+
+Logs, metrics and traces are optional on a laptop. The order flow works without them.
+
+There is one database server and one Kafka broker, so losing either stops the platform. That is fine
+for learning and unsuitable for production.
+
+## 8. Where the details are decided
+
+| Subject | Articles |
+|---|---|
+| Service boundaries and communication | 02 |
+| Domain types | 03 |
+| REST API, contracts and errors | 05, 06 |
+| Schemas, migrations and persistence | 08, 09 |
+| Sign-in, roles and service tokens | 11, 13, 15 |
+| Stock under concurrent orders | 12 |
+| Timeouts, retries and circuit breakers | 17 |
+| Events, outbox and saga | 18, 23, 24 |
+| Caching and locks | 20 |
+| Logs, metrics and traces | 21, 22 |
+| Containers, Kubernetes and secrets | 10, 25, 26 |
+
+If this page disagrees with an accepted decision record or with released code, trust those and correct
+this page.

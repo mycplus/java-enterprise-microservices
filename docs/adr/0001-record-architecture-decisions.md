@@ -5,6 +5,9 @@
 **Deciders:** Repository owner  
 **Related articles:** 01
 
+> **Note, 28 December 2026.** Written for the first 25-article plan. In the current plan the series has 28 articles, and the saga
+> mentioned as Article 16 is Article 24. The decision is unchanged.
+
 ## Context
 
 The project is a 25-article series built around one evolving application. Decisions about

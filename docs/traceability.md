@@ -1,140 +1,78 @@
 # Requirements Traceability
 
-**Status:** Planning baseline for v1. No requirement is verified by an application test at
-Article 01.  
-**Sources:** [Requirements overview](requirements.md), [Architecture overview](architecture/overview.md),
-[Milestone ledger](articles/article-milestones.yml)
+Pick a requirement from the [requirements overview](requirements.md) and this page shows which
+component is responsible for it and which articles build and test it.
 
-## 1. How to read the matrix
+The article numbers are a plan. Only Article 01 is released so far, and it contains no code, so no
+requirement has been tested yet. Once an article is released, its source manifest records the tests
+that ran and their results.
 
-The matrix connects four things:
+## Functional requirements
 
-1. a business capability and its requirement identifiers;
-2. the component that owns the behaviour or data;
-3. the article that first implements it; and
-4. the article that is expected to provide verification evidence.
+| Requirement | Subject | Component | Articles |
+|---|---|---|---|
+| FR-01 | Registration and sign-in | Keycloak, User Service | 11 |
+| FR-02 | Own profile and addresses | User Service, Keycloak | 11 |
+| FR-03 | Browse and search products | Product Service | 04, 05, 09 |
+| FR-04 | Create and update products | Product Service | 05, 09, 11 |
+| FR-05 | Load and adjust stock | Inventory Service | 12 |
+| FR-06 | Product availability | Inventory Service | 12 |
+| FR-07 | Submit an order | Order Service, Product Service | 13 |
+| FR-08 | Repeated order requests | Order Service | 13, 17, 24 |
+| FR-09 | Reserve all lines or none | Inventory Service, Order Service | 12, 24 |
+| FR-10 | Payment after reservation | Order Service, Payment Service | 16, 24 |
+| FR-11 | Declined and unknown payments | Payment Service, Order Service | 16, 19, 24 |
+| FR-12 | Confirmation or full refund | Order, Payment and Inventory Services | 24 |
+| FR-13 | Fulfil an order | Order Service | 18, 23 |
+| FR-14 | Own orders and history | Order Service | 13 |
+| FR-15 | Notifications | Notification Service | 18, 23 |
+| FR-16 | Order report | Order Service | 24 |
+| FR-17 | Inspect operational state | All services | 21, 22, 24 |
+| FR-18 | Recovery paths | Order, Inventory, Payment and Notification Services | 23, 24, 28 |
+| FR-19 | Money, time and identifiers | All services | 03, 08, 13 |
+| FR-20 | Error responses | API Gateway and all services with an API | 06, 15 |
+| FR-21 | Unresolved captures and refunds | Payment Service, Order Service | 16, 19, 24, 28 |
 
-Article numbers in the last two columns are planned milestones. A number is not a test result.
-The article that delivers the evidence records the command, environment and actual result in
-its test evidence and source manifest.
+## Business rules
 
-The target sequence is deliberate. Articles 08 and 10 build a synchronous baseline. Article 16
-replaces its cross-service writes with the saga and outbox. The "delivered by" column records
-the first implementation and the reliability milestone together where the earlier version is
-intentionally incomplete.
+| Rule | Subject | Component | Articles |
+|---|---|---|---|
+| BR-01 | Only active products | Order Service, Product Service | 13 |
+| BR-02 | Price comes from the server | Order Service, Product Service | 13 |
+| BR-03 | Valid quantities | Order Service | 13 |
+| BR-04 | Number of order lines | Order Service | 13 |
+| BR-05 | Reservation in one transaction | Inventory Service | 12 |
+| BR-06 | Stock limits | Inventory Service | 12 |
+| BR-07 | Repeats have no second effect | Order, Inventory, Payment and Notification Services | 13, 16, 18, 23, 24 |
+| BR-08 | Payment amount and state | Order Service, Payment Service | 16, 24 |
+| BR-09 | Unknown is not declined | Order Service, Payment Service | 16, 19, 24 |
+| BR-10 | Final states | Order Service | 18, 24 |
+| BR-11 | Ownership and admin access | API Gateway and all services with an API | 11, 13, 15 |
+| BR-12 | No card data | Payment Service | 16, 21 |
+| BR-13 | One notification per event | Notification Service | 18, 23 |
+| BR-14 | Order total | Order Service | 13 |
+| BR-15 | Audited stock adjustments | Inventory Service | 12 |
+| BR-16 | No transaction across services | All services | 23, 24 |
+| BR-17 | When an order is cancelled | Order, Inventory and Payment Services | 24 |
+| BR-18 | One reservation, payment and refund | Order, Inventory and Payment Services | 12, 16, 24 |
+| BR-19 | Published tags never move | Repository | Every article |
+| BR-20 | One cancellation event | Order Service | 24 |
 
-## 2. Capability to component to evidence
+## Non-functional requirements
 
-| Capability | Requirements | Owning component(s) | Delivered by | Verification planned in |
-|---|---|---|---|---|
-| Identity, sign-in and profile | FR-01, FR-02; BR-11; NFR-01, NFR-08 | Keycloak, User Service, Gateway | 07 thin seam; 09 Gateway; 17 hardening | 07, 09, 17, 19 |
-| Catalogue, product administration and price | FR-03, FR-04; BR-01, BR-02; NFR-09 | Product Service | 04 domain; 05 REST; 06 persistence; 11 features | 04, 05, 06, 11, 17 |
-| Stock, availability and reservations | FR-05, FR-06, FR-09; BR-05, BR-06, BR-15; NFR-02 | Inventory Service | 08; 11 reporting; 16 saga participants | 08, 11, 16, 19 |
-| Order acceptance, snapshots and history | FR-07, FR-08, FR-14; BR-02, BR-03, BR-04, BR-07, BR-14; NFR-03 | Order Service, Product Service | 08; 15 resilience; 16 reliable flow | 08, 15, 16, 17, 19 |
-| Payment, refunds and unresolved outcomes | FR-10, FR-11, FR-12, FR-21; BR-08, BR-09, BR-12, BR-17, BR-18, BR-20; NFR-04 | Order Service, Payment Service, provider simulator | 10; 13 reconciliation; 15 resilience; 16 saga | 10, 13, 15, 16, 19, 25 |
-| Fulfilment and order reporting | FR-13, FR-16; BR-10 | Order Service | 12 fulfilment endpoint; 16 reporting view | 12, 16, 17, 25 |
-| Notifications | FR-15; BR-13 | Notification Service | 12 | 12, 16, 19 |
-| Operability, recovery and degradation | FR-17, FR-18; NFR-06, NFR-10, NFR-11 | All services; observability profile; operator runbooks | 16 recovery seeds; 20 logging; 21 metrics and traces; 22 to 25 deployment and operations | 16, 19, 20, 21, 22, 23, 25 |
-| Data, API contracts and build quality | FR-19, FR-20; BR-16; NFR-05, NFR-07, NFR-09, NFR-12, NFR-13, NFR-14 | All services; Gateway; repository | 03 data model; 04 build; 05 API conventions; 06 migrations; 09 Gateway errors; 18 and 19 test depth; 24 delivery | 03, 04, 05, 06, 18, 19, 24 |
-| Repository governance and article accuracy | BR-19; NFR-13, NFR-14 | Repository owner and contributing authors | 01 baseline; 04 first CI; 24 release automation | 01 docs checks; 04 onward CI; 18, 19, 24 |
-
-## 3. Requirement ownership quick map
-
-### 3.1 Functional requirements
-
-| Requirement | Accountable component(s) | Primary article(s) |
+| Requirement | Subject | Articles |
 |---|---|---|
-| FR-01 | Keycloak, Gateway, User Service | 07, 17 |
-| FR-02 | User Service, Keycloak | 07, 17 |
-| FR-03 | Product Service | 05, 06, 11 |
-| FR-04 | Product Service | 05, 06, 07, 17 |
-| FR-05 | Inventory Service | 08, 11, 17 |
-| FR-06 | Inventory Service | 08 |
-| FR-07 | Order Service, Product Service | 08, 17 |
-| FR-08 | Order Service | 08, 15, 16 |
-| FR-09 | Inventory Service, Order Service | 08, 11, 16, 19 |
-| FR-10 | Order Service, Payment Service | 10, 16 |
-| FR-11 | Payment Service, Order Service | 10, 13, 15, 16, 19 |
-| FR-12 | Order Service, Payment Service, Inventory Service | 16, 19 |
-| FR-13 | Order Service | 12, 16, 17 |
-| FR-14 | Order Service | 08, 17 |
-| FR-15 | Notification Service | 12, 16 |
-| FR-16 | Order Service | 16, 17, 25 |
-| FR-17 | All services, observability profile, operations | 16, 17, 20, 21, 25 |
-| FR-18 | Order, Inventory, Payment, Notification and runbooks | 16, 20, 21, 25 |
-| FR-19 | All services and shared conventions | 04, 06, 08, 16 |
-| FR-20 | Gateway and all API services | 05, 09, 20 |
-| FR-21 | Payment Service, Order Service | 10, 13, 16, 25 |
-
-### 3.2 Business rules
-
-| Rule(s) | Primary safeguard | Owning component(s) |
-|---|---|---|
-| BR-01, BR-02 | Product active-state rule and order-time price snapshot | Product, Order |
-| BR-03, BR-04 | Request validation and line normalisation | Order |
-| BR-05, BR-06, BR-15 | Single-transaction reservation; check constraints; audited adjustment | Inventory |
-| BR-07, BR-18 | Idempotency keys, state guards, unique natural keys and one row per effect | Order, Inventory, Payment, Notification |
-| BR-08, BR-09 | Expected-state guard; unknown outcome is not failure | Order, Payment |
-| BR-10 | Order state machine and optimistic locking | Order |
-| BR-11, BR-12 | Token role/ownership checks; no card data | Gateway, services, Payment |
-| BR-13 | Notification unique key and send semantics | Notification |
-| BR-14 | BigDecimal pricing and stored unit price | Order |
-| BR-16 | No cross-service transaction; saga, outbox and inbox | Architecture, all services |
-| BR-17, BR-20 | Obligation flags and terminal-only `OrderCancelled` | Order, Inventory, Payment |
-| BR-19 | Immutable tags and versioned corrections | Repository workflow |
-
-### 3.3 Non-functional requirements
-
-| Requirement | Main verification home |
-|---|---|
-| NFR-01 | 07, 09, 17, 19 |
-| NFR-02 | 08, 11, 16, 19 |
-| NFR-03 | 08, 12, 16, 19 |
-| NFR-04 | 10, 13, 15, 16, 19 |
-| NFR-05 | 03, 06, 07, 08, 19 |
-| NFR-06 | 20, 21, 23 |
-| NFR-07 | 04, 06, 22, 23, 24 |
-| NFR-08 | 07, 17, 20, 23 |
-| NFR-09 | 05, 09, 19 |
-| NFR-10 | 14, 15, 16, 19, 20, 25 |
-| NFR-11 | 16, 20, 21, 25 |
-| NFR-12 | 04, 06, 19, 22, 23, 24 |
-| NFR-13 | 01, 18, 19, every article handoff |
-| NFR-14 | 04, 24, maintenance |
-
-## 4. What Article 01 verifies
-
-Article 01 is documentation only. Its traceability checks are:
-
-- every FR, BR and NFR identifier in [requirements.md](requirements.md) appears in this
-  document;
-- every requirement names an accountable component and at least one future verification
-  article;
-- every one of the seven components has an owner and a planned implementation article;
-- every milestone in the ledger maps to a distinct tag and branch;
-- no document claims that a later requirement is implemented.
-
-The test evidence for these checks is recorded in the Article 01 source manifest. No
-application test is reported as passed.
-
-## 5. From a requirement to a release
-
-The chain is kept visible in four artifacts:
-
-1. **Requirement:** a numbered row in [requirements.md](requirements.md).
-2. **Decision:** an ADR when a boundary or trade-off needs explanation.
-3. **Implementation:** a tagged repository snapshot; the article source manifest records the
-   exact tag, commit and code paths.
-4. **Evidence:** the test command and actual output in the article's `test-evidence.md`,
-   linked to a CI run where one exists.
-
-A changed requirement re-enters this chain. It does not silently rewrite an old tag or an old
-article. See [CONTRIBUTING.md](../CONTRIBUTING.md) for the approval and tag rules.
-
-## 6. Related documents
-
-- [Requirements overview](requirements.md)
-- [Architecture overview](architecture/overview.md)
-- [ADR index](adr/README.md)
-- [Article ledger](articles/article-milestones.yml)
-- [Article 01 source manifest](articles/01-project-foundation/source-manifest.md)
+| NFR-01 | Security at the edge and in each service | 11, 13, 15 |
+| NFR-02 | No overselling | 12, 24 |
+| NFR-03 | Duplicate requests and messages | 13, 16, 18, 23, 24 |
+| NFR-04 | Bounded, visible failures | 13, 16, 17, 19 |
+| NFR-05 | Data ownership | 08, 09, 11 |
+| NFR-06 | Health, logs, metrics and traces | 21, 22, 25 |
+| NFR-07 | Reproducible tags | 03, 08, 10, 27 |
+| NFR-08 | No secrets in Git or logs | 10, 11, 16, 21, 26 |
+| NFR-09 | API contracts and errors | 06, 14, 15 |
+| NFR-10 | Working through an outage | 17, 18, 20, 28 |
+| NFR-11 | Runbooks and recovery | 23, 24, 28 |
+| NFR-12 | CI that fits the current code | 03, 08, 10, 14, 25, 27 |
+| NFR-13 | Accurate articles | Every article |
+| NFR-14 | Maintained versions | 03, 27 |

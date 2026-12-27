@@ -5,6 +5,9 @@
 **Deciders:** Repository owner  
 **Related articles:** 01, 02, 07 to 16
 
+> **Note, 28 December 2026.** This record uses the article numbers of the first plan. The data model is now Article 08, and the
+> components and order saga are built in Articles 03 to 24. The decision is unchanged.
+
 ## Context
 
 The series needs a realistic business that exercises distributed-system problems without
