@@ -24,7 +24,7 @@ that ran and their results.
 | FR-10 | Payment after reservation | Order Service, Payment Service | 16, 24 |
 | FR-11 | Declined and unknown payments | Payment Service, Order Service | 16, 19, 24 |
 | FR-12 | Confirmation or full refund | Order, Payment and Inventory Services | 24 |
-| FR-13 | Fulfil an order | Order Service | 18, 23 |
+| FR-13 | Fulfill an order | Order Service | 18, 23 |
 | FR-14 | Own orders and history | Order Service | 13 |
 | FR-15 | Notifications | Notification Service | 18, 23 |
 | FR-16 | Order report | Order Service | 24 |
@@ -54,7 +54,7 @@ that ran and their results.
 | BR-14 | Order total | Order Service | 13 |
 | BR-15 | Audited stock adjustments | Inventory Service | 12 |
 | BR-16 | No transaction across services | All services | 23, 24 |
-| BR-17 | When an order is cancelled | Order, Inventory and Payment Services | 24 |
+| BR-17 | When an order is canceled | Order, Inventory and Payment Services | 24 |
 | BR-18 | One reservation, payment and refund | Order, Inventory and Payment Services | 12, 16, 24 |
 | BR-19 | Published tags never move | Repository | Every article |
 | BR-20 | One cancellation event | Order Service | 24 |
