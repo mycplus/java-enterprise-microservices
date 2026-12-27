@@ -6,10 +6,10 @@
 
 ## 1. What this project builds
 
-The MYCPLUS Enterprise Order and Fulfilment Management Platform is a fictional enterprise
-seller. A customer signs in, manages a profile and addresses, browses a product catalogue and
+The MYCPLUS Enterprise Order and Fulfillment Management Platform is a fictional enterprise
+seller. A customer signs in, manages a profile and addresses, browses a product catalog and
 places an order. Inventory reserves the requested stock. Payment captures the order total
-through a simulated external provider. An administrator fulfils a confirmed order.
+through a simulated external provider. An administrator fulfills a confirmed order.
 
 It is an API-first system for learning. No real money moves, there is no storefront, and it is not
 ready for production use. The articles in the series all work on this one application.
@@ -23,12 +23,12 @@ exists today.
 |---|---|---|
 | Channels | REST APIs through the API Gateway and Swagger UI in local profiles | Customer web or mobile frontend |
 | Identity | Keycloak-hosted registration and OIDC sign-in; `CUSTOMER` and `ADMIN` roles | Social login, self-service role administration, custom multi-factor flows |
-| Catalogue | Admin product management; public list, detail, search, filter and category tree; price snapshots | Merchandising, personalisation, recommendations, a separate search engine |
+| Catalog | Admin product management; public list, detail, search, filter and category tree; price snapshots | Merchandising, personalization, recommendations, a separate search engine |
 | Cart | The client submits order lines in one request | Server-side carts, saved carts, wish lists |
 | Pricing | USD only, represented as `DECIMAL(19,2)` and `BigDecimal`; total is the sum of line totals | Tax, shipping charges, promotions, coupons, currency conversion |
 | Stock | One logical stock pool per product; all lines of an order are reserved together | Multiple warehouses, transfers, backorders, partial shipments |
 | Payments | Simulated external provider; test tokens; one charge and full-order refunds | Real cards, settlement, chargebacks, partial refunds, stored-value wallets |
-| Orders | Create, read and track status history; manual admin fulfilment `CONFIRMED -> FULFILLED` | Customer cancellation, returns, exchanges, post-confirmation refunds, editing a placed order, carrier tracking |
+| Orders | Create, read and track status history; manual admin fulfillment `CONFIRMED -> FULFILLED` | Customer cancellation, returns, exchanges, post-confirmation refunds, editing a placed order, carrier tracking |
 | Notifications | Asynchronous simulated email from order events | In-app inbox, real email, SMS or push delivery guarantees |
 | Reporting | Admin counts by status and confirmed-order value from Order-owned data | Data warehouse, BI portal, cross-service joins, scheduled exports |
 | Deployment | Local Docker Compose and a local kind Kubernetes learning topology | Paid cloud accounts, managed production clusters, multi-region operation |
@@ -40,8 +40,8 @@ decision record before any code changes.
 
 | Actor | Goal | Main permissions |
 |---|---|---|
-| Customer | Discover products, keep profile and addresses current, place an order and follow it | Read public catalogue and availability; manage own profile and addresses; create and read own orders |
-| Administrator | Keep catalogue and stock correct, fulfil orders and inspect operations | Manage products and stock; view and fulfil orders; read reports and payment diagnostics |
+| Customer | Discover products, keep profile and addresses current, place an order and follow it | Read public catalog and availability; manage own profile and addresses; create and read own orders |
+| Administrator | Keep catalog and stock correct, fulfill orders and inspect operations | Manage products and stock; view and fulfill orders; read reports and payment diagnostics |
 | API client | Integrate a client application | OAuth 2.0 client with the applicable user or service token |
 | Keycloak | Authenticate users and issue tokens | External identity provider; owns credentials, clients and realm roles |
 | Payment provider simulator | Accept, decline, query and refund simulated payments | External provider represented by WireMock; not an application service |
@@ -60,7 +60,7 @@ come with the articles that build them.
 2. The customer reads or updates a profile and delivery address in User Service. Keycloak owns
    credentials; User Service owns profile and address data.
 3. The customer searches products and selects product identifiers and quantities. Product
-   Service owns catalogue and price. Inventory Service owns stock and returns only an advisory
+   Service owns catalog and price. Inventory Service owns stock and returns only an advisory
    availability state.
 4. The customer sends `POST /api/v1/orders` with an `Idempotency-Key`, order lines, a shipping
    address snapshot, a contact email and a simulated payment method token.
@@ -117,7 +117,7 @@ component and the articles for each one.
 | FR-18 | Stuck or failed sagas, refund failures, outbox backlog and dead letters have a documented recovery path. |
 | FR-19 | Money uses `DECIMAL(19,2)` and `BigDecimal`; API and event amounts are decimal strings. Timestamps are UTC and identifiers are UUIDs. |
 | FR-20 | API failures return a consistent, non-sensitive Problem Details response with a correlation identifier. |
-| FR-21 | A payment captured while an order is cancelling, or a refund that cannot complete, stays visibly unresolved and is never reported as a clean terminal success. |
+| FR-21 | A payment captured while an order is in `CANCELLING`, or a refund that cannot complete, stays visibly unresolved and is never reported as a clean terminal success. |
 
 ## 6. Business rules and invariants
 
@@ -125,7 +125,7 @@ component and the articles for each one.
 |---|---|---|
 | BR-01 | Only an `ACTIVE` product can be ordered. | Order preflight against Product and Product state rules |
 | BR-02 | The client cannot set unit price or total. Order stores a name and price snapshot from Product at order time. | Order application and database |
-| BR-03 | Every quantity is a positive integer within the configured per-line limit. Duplicate SKUs are merged or rejected before reservation. | Order validation and normalisation |
+| BR-03 | Every quantity is a positive integer within the configured per-line limit. Duplicate SKUs are merged or rejected before reservation. | Order validation and normalization |
 | BR-04 | An order has at least one line and no more than the configured line limit. | Order validation |
 | BR-05 | A reservation holds all requested lines or none. A failed line rolls back the reservation transaction. | Inventory local transaction and constraints |
 | BR-06 | At every committed point, `on_hand >= reserved >= 0`. | MariaDB check constraints and conditional updates |

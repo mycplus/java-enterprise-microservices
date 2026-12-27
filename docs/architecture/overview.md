@@ -1,6 +1,6 @@
 # Architecture Overview
 
-This page describes the platform the series is working towards. Most of it is still a plan; the
+This page describes the platform the series is working toward. Most of it is still a plan; the
 [README](../../README.md) shows what has been released. Decisions that needed an argument have their
 own [decision record](../adr/README.md).
 
@@ -17,7 +17,7 @@ answers twice.
 |---|---|---|
 | API Gateway | None | Routes requests, checks tokens at the edge, adds a correlation ID |
 | User Service | Profiles and addresses | Links the token subject to a customer |
-| Product Service | Products, categories and prices | Publishes the catalogue and the current price |
+| Product Service | Products, categories and prices | Publishes the catalog and the current price |
 | Inventory Service | Stock, movements and reservations | Reserves, confirms and releases stock |
 | Order Service | Orders, snapshots, history, saga state, outbox and inbox | Accepts orders, runs the order process, reports on orders |
 | Payment Service | Payments, refunds and provider references | Calls the payment provider |

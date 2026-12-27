@@ -2,7 +2,7 @@
 
 This repository holds the code for a MYCPLUS article series about building one enterprise application
 with Java 25, Spring Boot 4 and Spring Cloud. The application takes customer orders, reserves stock,
-collects payment and tracks fulfilment. It starts as a single service and grows, article by article,
+collects payment and tracks fulfillment. It starts as a single service and grows, article by article,
 into a distributed system running on Kubernetes.
 
 Each new tool arrives when the application has a problem that needs it. In the inventory article, for
@@ -37,7 +37,7 @@ simulated email.
 |---|---|
 | API Gateway | One address for clients, with routing and token checks |
 | User Service | Customer profiles and addresses |
-| Product Service | Catalogue, categories and prices |
+| Product Service | Catalog, categories and prices |
 | Inventory Service | Stock and reservations |
 | Order Service | Orders, their history and the order process |
 | Payment Service | Charges and refunds through the simulated provider |
@@ -116,6 +116,6 @@ of 25 articles, with different numbers from Article 03 onwards.
 Corrections and questions are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) explains how the project works
 and what you need to install.
 
-## Licence
+## License
 
 [MIT](LICENSE)

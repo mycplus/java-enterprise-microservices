@@ -41,7 +41,7 @@ requirements and evidence. Passing tests support a decision, but a test does not
 |---|---|
 | Record decisions only in commit messages and pull requests | Commit history is detailed but hard to read as a decision index. Alternatives and consequences are easily lost in review threads. |
 | Maintain one large architecture document | The file becomes a moving document that mixes current design with history. A settled decision is difficult to identify and easy to rewrite. |
-| Defer all records until the architecture is final | The series is built incrementally. Late records would rationalise choices after the code has already fixed them and would not help readers of earlier milestones. |
+| Defer all records until the architecture is final | The series is built incrementally. Late records would rationalize choices after the code has already fixed them and would not help readers of earlier milestones. |
 
 ## Consequences
 

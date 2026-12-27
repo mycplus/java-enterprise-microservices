@@ -80,7 +80,7 @@ A tag cannot contain its own commit hash or Release link. Those are added to `ma
 `docs/articles/`. An empty field, written as `null`, means the fact does not exist yet. Please do not
 fill one in with a guess.
 
-## Licence
+## License
 
 Contributions are accepted under the [MIT License](LICENSE). By sending a change, you confirm that you
-have the right to share it under that licence.
+have the right to share it under that license.
