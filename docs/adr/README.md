@@ -8,9 +8,9 @@ the series.
 |---|---|---|
 | [ADR-0001](0001-record-architecture-decisions.md) | Record architecture decisions | Accepted, 26 December 2026 |
 | [ADR-0002](0002-v1-scope-and-component-boundary.md) | Scope of the first version and its components | Accepted, 26 December 2026 |
-| [ADR-0003](0003-service-set-and-boundaries.md) | Service set and boundaries | Proposed, 28 December 2026 |
-| [ADR-0004](0004-no-discovery-or-config-server.md) | No discovery or config server | Proposed, 28 December 2026 |
-| [ADR-0005](0005-order-saga-orchestration.md) | Order Service orchestrates the order saga | Proposed, 28 December 2026 |
+| [ADR-0003](0003-service-set-and-boundaries.md) | Service set and boundaries | Accepted, 28 December 2026 |
+| [ADR-0004](0004-no-discovery-or-config-server.md) | No discovery or config server | Accepted, 28 December 2026 |
+| [ADR-0005](0005-order-saga-orchestration.md) | Order Service orchestrates the order saga | Accepted, 28 December 2026 |
 
 ## Adding a record
 

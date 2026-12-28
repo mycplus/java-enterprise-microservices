@@ -1,6 +1,6 @@
 # ADR-0004: No discovery or config server
 
-**Status:** Proposed  
+**Status:** Accepted  
 **Date:** 2026-12-28  
 **Deciders:** Repository owner  
 **Related articles:** 02, 13, 15, 25, 26

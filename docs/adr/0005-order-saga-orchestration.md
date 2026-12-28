@@ -1,6 +1,6 @@
 # ADR-0005: Order Service orchestrates the order saga
 
-**Status:** Proposed  
+**Status:** Accepted  
 **Date:** 2026-12-28  
 **Deciders:** Repository owner  
 **Related articles:** 02, 13, 16, 17, 23, 24

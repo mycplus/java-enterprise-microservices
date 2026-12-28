@@ -1,6 +1,6 @@
 # ADR-0003: Service set and boundaries
 
-**Status:** Proposed  
+**Status:** Accepted  
 **Date:** 2026-12-28  
 **Deciders:** Repository owner  
 **Related articles:** 01, 02
@@ -45,7 +45,7 @@ Do not add a Cart, Fulfillment, Shipping, Reporting, Analytics, Search or separa
 service. Do not let two services share tables or foreign keys. Order and User data needed later
 is copied into an order snapshot.
 
-This target split is proposed for the series because it makes the boundaries and failure paths
+The series uses this split because it makes the boundaries and failure paths
 visible. A comparable single-team product with one warehouse would be better served by a modular
 monolith until a boundary has its own release cadence, team, scaling or availability reason.
 
