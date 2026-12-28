@@ -13,14 +13,33 @@ one can win.
 
 Articles 01 and 02 cover the requirements and the service design. Article 03 adds the products,
 prices and categories of Product Service. Article 04 adds an in-memory catalog behind the repository
-port, category tree traversal and a paged product query. There is no service to start yet. That
-comes with Article 05.
+port, category tree traversal and a paged product query. Article 05 turns Product Service into a
+runnable Spring Boot application with public catalog reads, admin product writes and a health
+endpoint.
 
 With JDK 25 installed, build it from the repository root:
 
 ```bash
 ./mvnw -B -ntp verify
 ```
+
+Start the service with the local sample catalog:
+
+```bash
+./mvnw -B -ntp -pl services/product-service spring-boot:run -Dspring-boot.run.profiles=local
+```
+
+In another shell, request a page of products and check health:
+
+```bash
+curl 'http://localhost:8080/api/v1/products?size=3&sort=PRICE_ASC'
+curl http://localhost:8080/actuator/health
+```
+
+The default profile starts with the categories and no products; the `local` profile adds sample
+products. Admin routes under `/api/v1/admin/**` have no authentication until Article 11, so the
+service accepts connections only from your own machine. See the [Product Service README](services/product-service/README.md) for the
+endpoints, profiles and sample data.
 
 | No. | Article | Code | Release |
 |---:|---|---|---|
@@ -34,7 +53,7 @@ To look at the project as it was for an article, check out its tag:
 ```text
 git clone https://github.com/mycplus/java-enterprise-microservices.git
 cd java-enterprise-microservices
-git switch --detach article-04
+git switch --detach article-05
 ```
 
 ## What the application does

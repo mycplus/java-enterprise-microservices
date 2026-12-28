@@ -3,70 +3,147 @@
 Product Service owns products, categories, publication status and prices. It does not own stock,
 reservations, orders or payments.
 
-## Article 04 state
+It is a Spring Boot 4 application with a REST API. Products are kept in memory, so a restart brings back
+the starting catalog.
 
-This module contains the product domain model, the catalog repository port and an in-memory
-implementation of it. It has no application entry point, REST API, database or JPA adapter. Those
-arrive with Articles 05, 08 and 09. Spring Boot manages the build and test versions through the
-parent POM; the service has no Spring runtime dependency.
+**The admin routes have no login until Article 11.** For that reason `application.yml` sets
+`server.address` to `127.0.0.1`, and only your own machine can connect. Do not change it before then.
 
-The `domain` package holds products, value types and the validated category tree. The `application`
-package holds the repository port, the generic page, product queries and the top-k selector. The
-`infrastructure` package holds the in-memory catalog.
+## Run it
 
-The category tree rejects duplicate ids, missing parents and cycles when it is built. Breadth-first
-and depth-first traversal visit each category once; roots and siblings are ordered by name and then
-id. Public catalog reads return only active products. A category filter includes the categories
-below the selected one.
-
-The in-memory catalog checks category existence and SKU ownership on every save. It keeps one product
-per id and one product per SKU, and it allows a product to replace itself. Its categories are
-fixed when it is created, and it is not thread-safe. Product filtering, sorting and paging scan the
-in-memory product list; Articles 08 and 09 move that work into the database.
-
-## Build and test
-
-Run from the repository root, from WSL or another Linux shell:
+You need JDK 25. Run the commands from the repository root in a Linux shell.
 
 ```bash
 ./mvnw -B -ntp verify
+./mvnw -B -ntp -pl services/product-service spring-boot:run -Dspring-boot.run.profiles=local
 ```
 
-The build compiles with `--release 25`, enables all javac lint warnings and fails on a warning. The
-enforcer checks Java 25, Maven 3.10.3 or later in the 3.x line, and dependency convergence.
+In another shell:
 
-Run only the failure demo:
+```bash
+curl 'http://localhost:8080/api/v1/products?size=3&sort=PRICE_ASC'
+curl http://localhost:8080/actuator/health
+```
+
+The first request returns Adjustable Stool, Task Chair and Writing Desk, with `totalElements` 9. Product
+ids are generated at startup and differ between runs.
+
+To run the packaged jar instead:
+
+```bash
+./mvnw -B -ntp -pl services/product-service package
+java -jar services/product-service/target/product-service-0.0.1-SNAPSHOT.jar --spring.profiles.active=local
+```
+
+| Profile | Catalog | Default page size | Largest page |
+|---|---|---:|---:|
+| none | Six categories, no products | 20 | 100 |
+| `local` | Six categories, 12 sample products | 20 | 100 |
+| `test` | Fixtures from the test sources | 3 | 5 |
+
+The page limits are the `catalog.paging` settings. The service does not start if they contradict each
+other.
+
+## API
+
+| Method | Path | Result |
+|---|---|---|
+| GET | `/api/v1/products` | Page of active products |
+| GET | `/api/v1/products/{id}` | One active product; 404 for a draft, archived or missing one |
+| GET | `/api/v1/categories` | Category tree |
+| GET | `/api/v1/admin/products/{id}` | One product in any status |
+| POST | `/api/v1/admin/products` | Creates a draft; 201 with a `Location` header |
+| PUT | `/api/v1/admin/products/{id}` | Replaces SKU, name, price and category |
+| POST | `/api/v1/admin/products/{id}/publish` | Draft to active |
+| POST | `/api/v1/admin/products/{id}/unpublish` | Active to draft |
+| POST | `/api/v1/admin/products/{id}/archive` | Draft or active to archived, which is final |
+| GET | `/actuator/health` | `{"status":"UP"}` |
+
+The product list takes these query parameters:
+
+| Parameter | Meaning |
+|---|---|
+| `page` | Starts at 0. A page past the end is empty |
+| `size` | More than the largest page is refused with 400 |
+| `sort` | `NAME_ASC` (default), `NAME_DESC`, `PRICE_ASC` or `PRICE_DESC` |
+| `search` | Part of a name or SKU, any case, at most 120 characters |
+| `categoryId` | Includes the categories below it |
+
+A write has four fields: `sku`, `name`, `price` and `categoryId`. The price is a string such as
+`"549.00"`, and a JSON number is refused. The server chooses the id and the status. Other fields are
+ignored.
+
+| Status | When |
+|---|---|
+| 400 | A field, parameter or category is not valid |
+| 404 | The product in the path does not exist, or is not public |
+| 409 | The SKU belongs to another product, or the status change is not allowed |
+
+The error body is Spring Boot's default. Article 06 replaces it, so do not build a client on it.
+
+## Sample catalog
+
+The `local` profile uses the same six categories as Article 04. Product ids are generated at startup;
+take an id from a list or create response. The category ids are fixed:
+
+| Category | Id |
+|---|---|
+| Desks | `00000000-0000-0000-0000-000000000001` |
+| Seating | `00000000-0000-0000-0000-000000000002` |
+| Corner Desks | `00000000-0000-0000-0000-000000000003` |
+| Standing Desks | `00000000-0000-0000-0000-000000000004` |
+| Electric Standing Desks | `00000000-0000-0000-0000-000000000005` |
+| Chairs | `00000000-0000-0000-0000-000000000006` |
+
+Corner Desks and Standing Desks are children of Desks; Electric Standing Desks is a child of
+Standing Desks. Chairs is a child of Seating.
+
+| SKU | Name | Price | Category | Status |
+|---|---|---:|---|---|
+| CHR-MESH-01 | Ergonomic Mesh Chair | 329.00 | Chairs | ACTIVE |
+| CHR-TASK-01 | Task Chair | 199.00 | Chairs | ACTIVE |
+| CHR-STOOL-01 | Adjustable Stool | 149.00 | Chairs | ACTIVE |
+| DSK-CORNER-01 | Corner Desk Oak | 429.00 | Corner Desks | ACTIVE |
+| DSK-CORNER-02 | Corner Desk Walnut | 479.00 | Corner Desks | ACTIVE |
+| DSK-STAND-01 | Standing Desk Walnut | 649.00 | Standing Desks | ACTIVE |
+| DSK-ELEC-01 | Electric Standing Desk Pro | 899.00 | Electric Standing Desks | ACTIVE |
+| DSK-ELEC-02 | Electric Standing Desk Lite | 749.00 | Electric Standing Desks | ACTIVE |
+| DSK-WRITE-01 | Writing Desk | 279.00 | Desks | ACTIVE |
+| DSK-CORNER-03 | Corner Desk Draft | 399.00 | Corner Desks | DRAFT |
+| CHR-LOUNGE-01 | Lounge Chair Draft | 559.00 | Chairs | DRAFT |
+| CHR-EXEC-01 | Executive Chair Archive | 799.00 | Chairs | ARCHIVED |
+
+Create a product and publish it:
+
+```bash
+curl -i -X POST http://localhost:8080/api/v1/admin/products \
+  -H 'Content-Type: application/json' \
+  -d '{"sku":"DSK-LOCAL-99","name":"Local Test Desk","price":"549.00","categoryId":"00000000-0000-0000-0000-000000000004"}'
+curl -X POST http://localhost:8080/api/v1/admin/products/<id>/publish
+```
+
+## Code
+
+| Package | Contents |
+|---|---|
+| `domain` | Products, prices, SKUs and the category tree. No Spring |
+| `application` | Use cases, the page type and the repository interface. No Spring |
+| `infrastructure` | The in-memory catalog and its sample data |
+| `web` | Controllers, request and response records |
+| `config` | Wiring, page limits and JSON settings |
+
+The in-memory catalog lets one request at a time touch its maps. Two administrators who edit the same
+product can still overwrite each other. Articles 08 and 09 bring a database.
+
+## Tests
+
+`./mvnw -B -ntp verify` runs everything. Three smaller commands:
 
 ```bash
 ./mvnw -B -ntp -Dgroups=failure-demo test
-```
-
-The failure-demo command runs the two price and SKU demos from Article 03, the category-cycle demo
-and the top-ten sort-versus-heap demo. The ordinary `verify` command runs them with the proof tests.
-
-## Category tree checkpoint
-
-```bash
 ./mvnw -B -ntp -Dtest=CategoryTreeTest test
-```
-
-The test prints both traversal orders:
-
-```text
-Breadth-first: Desks, Seating, Corner Desks, Standing Desks, Chairs, Electric Standing Desks
-Depth-first: Desks, Corner Desks, Standing Desks, Electric Standing Desks, Seating, Chairs
-```
-
-## Optional top-k measurement
-
-The timing comparison is outside the normal suite:
-
-```bash
 ./mvnw -B -ntp -Dtest=TopKMeasurement test
 ```
 
-It compares a full sort with the bounded heap for ten items from 50,000 products, five warm-ups and
-fifteen alternating runs. The result is one machine's observation, not a service benchmark.
-
-The Maven distribution is 3.10.3, pinned by the Maven Wrapper 3.4.0 in `.mvn/wrapper`. The wrapper
-checks the downloaded distribution against the SHA-256 in `maven-wrapper.properties`.
+The first shows what goes wrong without the code from each article. The second prints the category tree in
+two orders. The third compares a full sort with a heap and is not part of the normal build.

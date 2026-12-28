@@ -1,0 +1,4 @@
+catalog:
+  paging:
+    default-size: 3
+    max-size: 5

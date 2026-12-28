@@ -1,0 +1,24 @@
+spring:
+  application:
+    name: product-service
+server:
+  # The admin routes have no login until Article 11, so only this machine can connect.
+  address: 127.0.0.1
+  port: 8080
+catalog:
+  paging:
+    default-page: 0
+    default-size: 20
+    max-size: 100
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+      discovery:
+        enabled: false
+  endpoint:
+    health:
+      probes:
+        enabled: false
+      show-details: never
