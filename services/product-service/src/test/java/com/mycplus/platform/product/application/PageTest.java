@@ -48,13 +48,18 @@ class PageTest {
     }
 
     @Test
-    void rejectsContentWithTheWrongSizeForThePage() {
-        assertThatThrownBy(() -> new Page<>(List.of("a"), 0, 2, 5))
+    void rejectsMoreContentThanThePageHolds() {
+        assertThatThrownBy(() -> new Page<>(List.of("a", "b", "c"), 0, 2, 5))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("content");
-        assertThatThrownBy(() -> new Page<>(List.of("a"), 3, 2, 5))
-                .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("content");
+    }
+
+    @Test
+    void acceptsAPageThatLostAnItemAfterTheCount() {
+        Page<String> page = new Page<>(List.of("a"), 0, 2, 5);
+
+        assertThat(page.content()).containsExactly("a");
+        assertThat(page.totalPages()).isEqualTo(3);
     }
 
     @Test

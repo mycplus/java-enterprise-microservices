@@ -5,9 +5,9 @@ import java.util.List;
 /**
  * One page of a larger result.
  *
- * <p>{@code page} is zero-based. The content must contain the number of items implied by the
- * page, size and total, so an empty result has zero pages. A page beyond the end is valid only
- * with empty content.
+ * <p>{@code page} is zero-based. An empty result has zero pages, and a page beyond the end is empty.
+ * The content may be shorter than the total suggests: a database counts and reads in two queries,
+ * and a product can be archived between them.
  */
 public record Page<T>(List<T> content, int page, int size, long totalElements) {
 
@@ -24,14 +24,8 @@ public record Page<T>(List<T> content, int page, int size, long totalElements) {
         if (totalElements < 0) {
             throw new IllegalArgumentException("totalElements must not be negative");
         }
-        long offset = (long) page * size;
-        int expected = offset >= totalElements
-                ? 0
-                : (int) Math.min(size, totalElements - offset);
-        if (content.size() != expected) {
-            throw new IllegalArgumentException(
-                    "content must contain " + expected + " item(s) for page "
-                            + page + " and size " + size);
+        if (content.size() > size) {
+            throw new IllegalArgumentException("content must not hold more than " + size + " items");
         }
         content = List.copyOf(content);
     }
