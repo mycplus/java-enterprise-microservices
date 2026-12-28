@@ -8,14 +8,14 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- * Persistence boundary for the product catalogue.
+ * Persistence boundary for the product catalog.
  *
  * <p>{@link #saveProduct(Product)} inserts or replaces a product by id. An implementation
  * rejects a SKU that belongs to a different product id. Category existence and the acyclic
- * category tree are catalogue rules checked by implementations and use cases, not by the
+ * category tree are catalog rules checked by implementations and use cases, not by the
  * product or category records alone.
  */
-public interface CatalogueRepository {
+public interface CatalogRepository {
 
     Optional<Product> findProductById(UUID id);
 

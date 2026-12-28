@@ -13,11 +13,10 @@ because a tag cannot contain its own hash.
 | Compared with | `article-02` |
 | Planned tag | `article-03` |
 | Pull request | https://github.com/mycplus/java-enterprise-microservices/pull/7 |
-| Code commit for the article examples | `c0c742de94799bd36d3e3b85bd771080a11a7927` |
 
 ## Code and article map
 
-The article has six Java examples. All come from the Product Service module at the code commit.
+The article has six Java examples. All come from the Product Service module at the `article-03` tag.
 
 | Example | File and line range | What it shows |
 |---|---|---|
@@ -26,7 +25,7 @@ The article has six Java examples. All come from the Product Service module at t
 | Exact money | `services/product-service/src/main/java/com/mycplus/platform/product/domain/Money.java` lines 20 to 41 | USD, scale normalization with `RoundingMode.UNNECESSARY`, sign and `DECIMAL(19,2)` checks |
 | Product guard | `services/product-service/src/main/java/com/mycplus/platform/product/domain/Product.java` lines 59 to 68 | A draft factory and guarded detail update that preserves id and status |
 | Status rule | `services/product-service/src/main/java/com/mycplus/platform/product/domain/PublicationStatus.java` lines 9 to 23 | Enum transition rule for draft, active and archived |
-| Store boundary | `services/product-service/src/main/java/com/mycplus/platform/product/application/CatalogueRepository.java` lines 18 to 29 | Persistence port for products and categories, with catalogue-level rules outside one object |
+| Store boundary | `services/product-service/src/main/java/com/mycplus/platform/product/application/CatalogRepository.java` lines 18 to 29 | Persistence port for products and categories, with catalog-level rules outside one object |
 
 The other domain and test files support those examples:
 
@@ -39,7 +38,7 @@ The other domain and test files support those examples:
 - `services/product-service/src/test/java/com/mycplus/platform/product/domain/PublicationStatusTest.java`: 4 tests.
 - `services/product-service/src/test/java/com/mycplus/platform/product/domain/FailureDemoTest.java`: 2 tests tagged `failure-demo`.
 
-The figure in the article is drawn from the domain types and the port at the code commit. Its SVG,
+The figure in the article is drawn from the domain types and the port in the tagged snapshot. Its SVG,
 WordPress HTML and rendered PNG live in the editorial package. It is not a runtime view of a
 deployed service.
 
@@ -52,7 +51,7 @@ and Spring application starters are not used at this milestone.
 | Command | Result |
 |---|---|
 | `./mvnw -B -ntp clean verify` from the WSL checkout | BUILD SUCCESS; 45 tests, 0 failures, 0 errors, 0 skipped |
-| `./mvnw -B -ntp verify` from a clean clone at `c0c742d` | BUILD SUCCESS; 45 tests, 0 failures, 0 errors, 0 skipped |
+| `./mvnw -B -ntp verify` from a clean clone of the branch | BUILD SUCCESS; 45 tests, 0 failures, 0 errors, 0 skipped |
 | `./mvnw -B -ntp -Dgroups=failure-demo test` | BUILD SUCCESS; 2 tests in `FailureDemoTest`, 0 failures, 0 errors, 0 skipped |
 
 The build ran on WSL2 Ubuntu 24.04 with Ubuntu OpenJDK 25.0.5.1 and Maven 3.10.3 (Maven Wrapper
@@ -80,10 +79,10 @@ workflow does not use `pull_request_target`, self-hosted runners, secrets or abs
 | Product and category names | `Product`, `Category` | DTO validation (05), schema lengths (08) |
 | USD amount, two decimals and range | `Money`; positive price in `Product` | `DECIMAL(19,2)` schema (08), JSON decimal strings (05) |
 | Publication transitions and archived read-only | `PublicationStatus` and `Product` | API error mapping (05), persistence status (08/09) |
-| SKU uniqueness | `CatalogueRepository.saveProduct` contract | In-memory catalogue (04), unique index (08) |
+| SKU uniqueness | `CatalogRepository.saveProduct` contract | In-memory catalog (04), unique index (08) |
 | Category existence | Not by one object | Repository or use case (04/05), schema (08) |
 | Acyclic category tree | Self-parent rejected by `Category` | Traversal and cycle guard (04) |
-| Only `ACTIVE` products are public | Not by one object | Catalogue queries (04/05) |
+| Only `ACTIVE` products are public | Not by one object | Catalog queries (04/05) |
 | Only `ACTIVE` products can be ordered | Not by one object | Order preflight (13) |
 
 ## What was not tested

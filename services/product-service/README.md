@@ -5,7 +5,7 @@ reservations, orders or payments.
 
 ## Article 03 state
 
-This module currently contains the product domain model and the catalogue repository port. It has no
+This module currently contains the product domain model and the catalog repository port. It has no
 application entry point, REST API, database or persistence adapter. Those arrive with Articles 05, 08
 and 09. Spring Boot manages the build and test versions through the parent POM; the domain module
 itself has no Spring runtime dependency.
@@ -13,7 +13,7 @@ itself has no Spring runtime dependency.
 The domain checks the rules a product or category can enforce alone: a valid SKU, a bounded name, a
 positive USD price with at most two decimal places, a valid category reference and controlled
 publication transitions. SKU uniqueness, category existence and the acyclic category tree belong to
-the catalogue implementation and are documented in the repository port.
+the catalog implementation and are documented in the repository port.
 
 ## Build and test
 
