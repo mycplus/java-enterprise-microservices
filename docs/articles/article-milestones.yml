@@ -53,3 +53,18 @@ articles:
     article_url: https://www.mycplus.com/programming/java/java-domain-modeling-records-value-objects/
     source_manifest: docs/articles/03-java-domain-model/source-manifest.md
     corrections: []
+  - article_id: "04"
+    title: "Java Collections and Streams in Practice: Choosing List, Map, Set and Queue"
+    slug: java-collections-streams-in-practice
+    branch: article/04-java-collections-streams
+    tag: article-04
+    compare_base: article-03
+    commit_sha: 9bf1919bf81c11089c1da1391b076b1a82a019db
+    merged_at: "2026-12-28T20:22:54Z"
+    pull_request_url: https://github.com/mycplus/java-enterprise-microservices/pull/11
+    release_url: https://github.com/mycplus/java-enterprise-microservices/releases/tag/article-04
+    verified_on: "2026-12-28"
+    tests: 106 passed with ./mvnw -B -ntp verify
+    article_url: https://www.mycplus.com/programming/java/java-collections-streams-in-practice/
+    source_manifest: docs/articles/04-java-collections-streams/source-manifest.md
+    corrections: []
