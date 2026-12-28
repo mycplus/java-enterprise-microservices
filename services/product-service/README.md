@@ -224,7 +224,7 @@ The category tree command still prints both traversal orders:
 - No database, JPA adapter, schema or transaction. The in-memory catalog is lost on restart and is
   not safe for concurrent writers. Articles 08 and 09 replace the adapter.
 - No authentication or authorization. Admin writes are open until Article 11.
-- No OpenAPI contract, Swagger UI, global exception handler, Problem Details, error-code catalogue or
+- No OpenAPI contract, Swagger UI, global exception handler, Problem Details, error-code catalog or
   correlation id. Article 06 adds them, and Article 07 reorganizes the tests.
 - No liveness or readiness probe groups, Dockerfile, Compose file, metrics or logging format.
   Articles 10, 22 and 25 add those.
