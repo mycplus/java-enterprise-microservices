@@ -27,6 +27,7 @@ With JDK 25 installed, build it from the repository root:
 | 01 | [Project overview and requirements](https://www.mycplus.com/software-development/enterprise-java-microservices-project-overview/) | [article-01-v1.1](https://github.com/mycplus/java-enterprise-microservices/tree/article-01-v1.1) | [Release](https://github.com/mycplus/java-enterprise-microservices/releases/tag/article-01-v1.1) |
 | 02 | [Service boundaries and communication](https://www.mycplus.com/software-development/microservices-architecture-service-boundaries/) | [article-02](https://github.com/mycplus/java-enterprise-microservices/tree/article-02) | [Release](https://github.com/mycplus/java-enterprise-microservices/releases/tag/article-02) |
 | 03 | [Products and prices in plain Java](https://www.mycplus.com/programming/java/java-domain-modeling-records-value-objects/) | [article-03](https://github.com/mycplus/java-enterprise-microservices/tree/article-03) | [Release](https://github.com/mycplus/java-enterprise-microservices/releases/tag/article-03) |
+| 04 | [An in-memory catalog with Java collections](https://www.mycplus.com/programming/java/java-collections-streams-in-practice/) | [article-04](https://github.com/mycplus/java-enterprise-microservices/tree/article-04) | [Release](https://github.com/mycplus/java-enterprise-microservices/releases/tag/article-04) |
 
 To look at the project as it was for an article, check out its tag:
 

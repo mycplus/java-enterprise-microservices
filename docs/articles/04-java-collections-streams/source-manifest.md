@@ -2,13 +2,17 @@
 
 *Java Collections and Streams in Practice: Choosing List, Map, Set and Queue*
 
-The article uses the tag `article-04`. The commit, pull request, Release and article address are added
-here on `main` once they exist, because a tag cannot contain its own hash.
+The [published article](https://www.mycplus.com/programming/java/java-collections-streams-in-practice/) links to the tag `article-04`.
 
 | Item | Value |
 |---|---|
+| Tag | [`article-04`](https://github.com/mycplus/java-enterprise-microservices/tree/article-04), annotated, object `dfa5cc37ac2266e089f8101a56dadaf6dbc5390b` |
+| Commit | `9bf1919bf81c11089c1da1391b076b1a82a019db` |
+| Tree | `8a0a914700fed55828a2bad37bc3f898f87542e3` |
+| Merged | [Pull request 11](https://github.com/mycplus/java-enterprise-microservices/pull/11), 2026-12-28 20:22:54 UTC |
+| Release | [article-04](https://github.com/mycplus/java-enterprise-microservices/releases/tag/article-04) |
 | Branch | `article/04-java-collections-streams` |
-| Compared with | `article-03` |
+| Changes | [Since `article-03`](https://github.com/mycplus/java-enterprise-microservices/compare/article-03...article-04) |
 
 ## Code shown in the article
 
