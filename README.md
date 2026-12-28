@@ -33,7 +33,7 @@ To look at the project as it was for an article, check out its tag:
 ```text
 git clone https://github.com/mycplus/java-enterprise-microservices.git
 cd java-enterprise-microservices
-git switch --detach article-03
+git switch --detach article-04
 ```
 
 ## What the application does

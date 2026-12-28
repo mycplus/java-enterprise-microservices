@@ -20,8 +20,8 @@ id. Public catalog reads return only active products. A category filter includes
 below the selected one.
 
 The in-memory catalog checks category existence and SKU ownership on every save. It keeps one product
-per id and one product per SKU, and it allows a product to replace itself. It is seed data for
-categories, stores no history and is not thread-safe. Product filtering, sorting and paging scan the
+per id and one product per SKU, and it allows a product to replace itself. Its categories are
+fixed when it is created, and it is not thread-safe. Product filtering, sorting and paging scan the
 in-memory product list; Articles 08 and 09 move that work into the database.
 
 ## Build and test
