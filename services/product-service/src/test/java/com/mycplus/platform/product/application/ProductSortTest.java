@@ -6,6 +6,8 @@ import org.junit.jupiter.api.Test;
 
 import java.util.Comparator;
 import java.util.List;
+import java.util.Set;
+import java.util.TreeSet;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -58,6 +60,18 @@ class ProductSortTest {
 
         assertThat(ProductSort.PRICE_ASC.comparator().compare(small, huge)).isNegative();
         assertThat(ProductSort.PRICE_DESC.comparator().compare(huge, small)).isNegative();
+    }
+
+    @Test
+    void aTreeSetOrderedByPriceDropsAProductWithTheSamePrice() {
+        Comparator<Product> byPrice = Comparator.comparing(product -> product.price().amount());
+
+        Set<Product> products = new TreeSet<>(byPrice);
+        products.add(deskUpper);
+        products.add(lampExpensive);
+
+        assertThat(deskUpper).isNotEqualTo(lampExpensive);
+        assertThat(products).hasSize(1);
     }
 
     @Test
