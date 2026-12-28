@@ -1,0 +1,22 @@
+spring:
+  application:
+    name: product-service
+server:
+  port: 8080
+catalog:
+  paging:
+    default-page: 0
+    default-size: 20
+    max-size: 100
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+      discovery:
+        enabled: false
+  endpoint:
+    health:
+      probes:
+        enabled: false
+      show-details: never
