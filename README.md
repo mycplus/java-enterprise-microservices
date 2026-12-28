@@ -11,9 +11,10 @@ one can win.
 
 ## Where the project is now
 
-Articles 01 and 02 cover the requirements and the service design. Article 03 adds the first Java code:
-the products, prices and categories of Product Service, with their tests. There is no service to start
-yet. That comes with Article 05.
+Articles 01 and 02 cover the requirements and the service design. Article 03 adds the products,
+prices and categories of Product Service. Article 04 adds an in-memory catalog behind the repository
+port, category tree traversal and a paged product query. There is no service to start yet. That
+comes with Article 05.
 
 With JDK 25 installed, build it from the repository root:
 
