@@ -5,9 +5,9 @@ import java.util.List;
 /**
  * One page of a larger result.
  *
- * <p>{@code page} is zero-based. The content is exactly the slice implied by the page, size and
- * total, so an empty result has zero pages. A page beyond the end is valid only with empty
- * content.
+ * <p>{@code page} is zero-based. The content must contain the number of items implied by the
+ * page, size and total, so an empty result has zero pages. A page beyond the end is valid only
+ * with empty content.
  */
 public record Page<T>(List<T> content, int page, int size, long totalElements) {
 

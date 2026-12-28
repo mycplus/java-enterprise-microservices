@@ -48,7 +48,7 @@ class PageTest {
     }
 
     @Test
-    void rejectsContentThatIsNotTheSliceImpliedByTheTotals() {
+    void rejectsContentWithTheWrongSizeForThePage() {
         assertThatThrownBy(() -> new Page<>(List.of("a"), 0, 2, 5))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("content");
