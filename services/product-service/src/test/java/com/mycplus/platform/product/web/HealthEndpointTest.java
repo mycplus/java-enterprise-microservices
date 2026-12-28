@@ -2,6 +2,7 @@ package com.mycplus.platform.product.web;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
@@ -10,6 +11,7 @@ import org.springframework.test.json.JsonCompareMode;
 
 import java.util.List;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -24,12 +26,20 @@ class HealthEndpointTest {
     @Autowired
     private MockMvc mockMvc;
 
+    @Value("${server.address}")
+    private String serverAddress;
+
     @Test
     void reportsAggregateHealthWithoutProbeGroups() throws Exception {
         mockMvc.perform(get("/actuator/health"))
                 .andExpect(status().isOk())
                 .andExpect(content().contentTypeCompatibleWith(ACTUATOR_JSON))
                 .andExpect(content().json("{\"status\":\"UP\"}", JsonCompareMode.STRICT));
+    }
+
+    @Test
+    void acceptsConnectionsFromThisMachineOnly() {
+        assertThat(serverAddress).isEqualTo("127.0.0.1");
     }
 
     @Test
