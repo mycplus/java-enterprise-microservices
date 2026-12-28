@@ -9,9 +9,9 @@ The service is a runnable Spring Boot 4.2.1 application. It exposes the catalog 
 over HTTP: public product and category reads, admin product writes and a health endpoint. Products
 still live in memory.
 
-**Admin writes are unauthenticated until Article 11. Run this service locally only and do not expose
-it to a network.** The admin routes are under `/api/v1/admin/products` and have no login, roles or
-other access control in this article.
+**Admin writes are unauthenticated until Article 11. This service is for local use only; do not
+expose it to a network.** The admin routes are under `/api/v1/admin/products` and have no login,
+roles or other access control in this article.
 
 The `domain` package holds products, value types and the validated category tree. The `application`
 package holds the repository port, the generic page, product queries, top-k selection and
