@@ -18,8 +18,11 @@ import java.util.UUID;
  *
  * <p>Categories are seed data; no operation adds or removes them. Products are indexed by id and
  * by SKU. The SKU index stores the owning product id, so a product can replace itself and still
- * release its old SKU. Product iteration order is unspecified. This class is not thread-safe:
- * concurrent writes need a database or explicit coordination.
+ * release its old SKU. Product iteration order is unspecified.
+ *
+ * <p>A web server calls this class from many threads, so the methods that touch the product maps
+ * take turns. Reading a product and saving a changed copy are still two calls, and another request
+ * can save in between.
  */
 public final class InMemoryCatalogRepository implements CatalogRepository {
 
@@ -41,7 +44,7 @@ public final class InMemoryCatalogRepository implements CatalogRepository {
     }
 
     @Override
-    public Optional<Product> findProductById(UUID id) {
+    public synchronized Optional<Product> findProductById(UUID id) {
         if (id == null) {
             throw new IllegalArgumentException("product id must not be null");
         }
@@ -49,12 +52,12 @@ public final class InMemoryCatalogRepository implements CatalogRepository {
     }
 
     @Override
-    public List<Product> findAllProducts() {
+    public synchronized List<Product> findAllProducts() {
         return List.copyOf(productsById.values());
     }
 
     @Override
-    public void saveProduct(Product product) {
+    public synchronized void saveProduct(Product product) {
         if (product == null) {
             throw new IllegalArgumentException("product must not be null");
         }
