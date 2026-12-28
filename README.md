@@ -17,6 +17,9 @@ port, category tree traversal and a paged product query. Article 05 turns Produc
 runnable Spring Boot application with public catalog reads, admin product writes and a health
 endpoint.
 
+The [series page](https://www.mycplus.com/programming/java/java-enterprise-microservices-tutorial/) lists all
+28 articles, published and planned.
+
 With JDK 25 installed, build it from the repository root:
 
 ```bash
@@ -47,13 +50,14 @@ endpoints, profiles and sample data.
 | 02 | [Service boundaries and communication](https://www.mycplus.com/software-development/microservices-architecture-service-boundaries/) | [article-02](https://github.com/mycplus/java-enterprise-microservices/tree/article-02) | [Release](https://github.com/mycplus/java-enterprise-microservices/releases/tag/article-02) |
 | 03 | [Products and prices in plain Java](https://www.mycplus.com/programming/java/java-domain-modeling-records-value-objects/) | [article-03](https://github.com/mycplus/java-enterprise-microservices/tree/article-03) | [Release](https://github.com/mycplus/java-enterprise-microservices/releases/tag/article-03) |
 | 04 | [An in-memory catalog with Java collections](https://www.mycplus.com/programming/java/java-collections-streams-in-practice/) | [article-04](https://github.com/mycplus/java-enterprise-microservices/tree/article-04) | [Release](https://github.com/mycplus/java-enterprise-microservices/releases/tag/article-04) |
+| 05 | [A REST API with Spring Boot](https://www.mycplus.com/programming/java/spring-boot-rest-api/) | [article-05-v1.1](https://github.com/mycplus/java-enterprise-microservices/tree/article-05-v1.1) | [Release](https://github.com/mycplus/java-enterprise-microservices/releases/tag/article-05-v1.1) |
 
 To look at the project as it was for an article, check out its tag:
 
 ```text
 git clone https://github.com/mycplus/java-enterprise-microservices.git
 cd java-enterprise-microservices
-git switch --detach article-05
+git switch --detach article-05-v1.1
 ```
 
 ## What the application does
