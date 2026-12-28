@@ -123,14 +123,15 @@ Admin writes use one request shape with four fields: `sku`, `name`, `price` and 
 is no `id`, `status` or `currency` field. The server generates the id and starts every new product
 as DRAFT. Extra JSON properties are ignored, so a client trying to send `id` or `status` gets the
 server values instead. A JSON number for `price` is rejected by the Jackson coercion configuration;
-prices are strings. A name containing a control character passes the DTO's basic checks and is still
-rejected by the domain, which returns 400 through `InvalidProductException`.
+prices are strings.
 
 SKU format is 3 to 24 uppercase letters, digits and single hyphens between groups. Name is at most
 120 characters, price is a positive decimal with at most 17 integer digits and two decimal places.
-An unknown category on create or update is 400. A SKU already used by another product is 409.
-Editing an archived product or repeating an illegal status action is 409. Unknown admin products are
-404.
+A name with surrounding whitespace is stripped by the domain, so a trailing newline is accepted; an
+embedded or remaining control character passes the DTO's basic checks and is still rejected by the
+domain, which returns 400 through `InvalidProductException`. An unknown category on create or update
+is 400. A SKU already used by another product is 409. Editing an archived product or repeating an
+illegal status action is 409. Unknown admin products are 404.
 
 The status rules come from the domain. DRAFT and ACTIVE can move between those states. Both can be
 archived, and an archived product is terminal. A repeated action is rejected rather than treated as a
@@ -201,11 +202,12 @@ Run only the failure-demo group:
 ./mvnw -B -ntp -Dgroups=failure-demo test
 ```
 
-This runs the two price and SKU demos from Article 03, the category-cycle demo, the top-ten
-sort-versus-heap demo and the request-body binding demo: five tests. The new demo shows that a
-request bound to an entity-shaped record accepts a client-chosen id and status. The real endpoint's
-request DTO does not contain either field, and its test sends the same JSON and gets a server id and
-DRAFT. The naive controller lives only in test sources, outside the application's scanned package.
+This runs the two Article 03 demos (naive price/SKU acceptance and binary-double exactness), the
+category-cycle demo, the top-ten sort-versus-heap demo and the request-body binding demo: five
+tests. The new demo shows that a request bound to an entity-shaped record accepts a client-chosen id
+and status. The real endpoint's request DTO does not contain either field, and its test sends a body
+with the same six-field shape and gets a server id and DRAFT. The naive controller lives only in
+test sources, outside the application's scanned package.
 
 The optional top-k measurement remains available:
 
@@ -227,7 +229,8 @@ The category tree command still prints both traversal orders:
 - No OpenAPI contract, Swagger UI, global exception handler, Problem Details, error-code catalog or
   correlation id. Article 06 adds them, and Article 07 reorganizes the tests.
 - No liveness or readiness probe groups, Dockerfile, Compose file, metrics or logging format.
-  Articles 10, 22 and 25 add those.
+  Article 10 adds container checks, Article 21 structured logging, Article 22 metrics and Article 25
+  probes.
 - No admin list, category write, delete, PATCH, rate limiting, CORS, idempotency key or optimistic
   locking.
 
