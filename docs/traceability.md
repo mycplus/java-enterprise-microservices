@@ -4,13 +4,17 @@ Pick a requirement from the [requirements overview](requirements.md) and this pa
 subject and the articles that build and test it. Functional requirements and business rules also
 name the component or components responsible.
 
+The component columns list the services involved in a requirement. The
+[requirement ownership map](architecture/ownership.md) names the single accountable owner entry
+for each of the 55 requirements and keeps collaborators separate.
+
 The article numbers are a plan. Only Article 01 is released so far, and it contains no code, so no
 requirement has been tested yet. Once an article is released, its source manifest records the tests
 that ran and their results.
 
 ## Functional requirements
 
-| Requirement | Subject | Component | Articles |
+| Requirement | Subject | Components involved | Articles |
 |---|---|---|---|
 | FR-01 | Registration and sign-in | Keycloak, User Service | 11 |
 | FR-02 | Own profile and addresses | User Service, Keycloak | 11 |
@@ -36,7 +40,7 @@ that ran and their results.
 
 ## Business rules
 
-| Rule | Subject | Component | Articles |
+| Rule | Subject | Components involved | Articles |
 |---|---|---|---|
 | BR-01 | Only active products | Order Service, Product Service | 13 |
 | BR-02 | Price comes from the server | Order Service, Product Service | 13 |
