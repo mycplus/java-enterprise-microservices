@@ -3,10 +3,12 @@ package com.mycplus.platform.product.domain;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
+import java.time.Duration;
 import java.util.Currency;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 
 class MoneyTest {
 
@@ -43,7 +45,7 @@ class MoneyTest {
     }
 
     @Test
-    void enforcesTheDecimal19And2BoundAfterNormalizing() {
+    void enforcesTheDecimal19And2Bound() {
         Money maximum = Money.usd("99999999999999999.99");
 
         assertThat(maximum.amount()).isEqualTo(new BigDecimal("99999999999999999.99"));
@@ -51,6 +53,15 @@ class MoneyTest {
         assertThatThrownBy(() -> Money.usd("100000000000000000.00"))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("DECIMAL(19,2)");
+    }
+
+    @Test
+    void rejectsAHugeExponentWithoutExpandingIt() {
+        assertTimeoutPreemptively(Duration.ofSeconds(2), () ->
+                assertThatThrownBy(() -> Money.usd("1e200000000"))
+                        .isInstanceOf(IllegalArgumentException.class)
+                        .hasMessageContaining("DECIMAL(19,2)"));
+        assertThat(Money.usd("1e2")).isEqualTo(Money.usd("100.00"));
     }
 
     @Test

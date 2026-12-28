@@ -15,7 +15,7 @@ public record Money(BigDecimal amount, Currency currency) {
 
     public static final Currency USD = Currency.getInstance("USD");
     private static final int SCALE = 2;
-    private static final int MAX_PRECISION = 19;
+    private static final int MAX_INTEGER_DIGITS = 17;
 
     public Money {
         if (amount == null) {
@@ -27,6 +27,10 @@ public record Money(BigDecimal amount, Currency currency) {
         if (!USD.equals(currency)) {
             throw new IllegalArgumentException("Only USD is supported");
         }
+        // Runs before setScale, which would write out every zero of a value such as 1e200000000.
+        if ((long) amount.precision() - amount.scale() > MAX_INTEGER_DIGITS) {
+            throw new IllegalArgumentException("amount must fit DECIMAL(19,2)");
+        }
         try {
             amount = amount.setScale(SCALE, RoundingMode.UNNECESSARY);
         } catch (ArithmeticException ex) {
@@ -34,9 +38,6 @@ public record Money(BigDecimal amount, Currency currency) {
         }
         if (amount.signum() < 0) {
             throw new IllegalArgumentException("amount must not be negative");
-        }
-        if (amount.precision() > MAX_PRECISION) {
-            throw new IllegalArgumentException("amount must fit DECIMAL(19,2)");
         }
     }
 
