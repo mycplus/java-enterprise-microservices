@@ -18,12 +18,12 @@ class FailureDemoTest {
     @Test
     void naivePriceAndSkuAcceptBadData() {
         NaiveProduct negativePrice = new NaiveProduct(-19.99, "desk 01");
-        NaiveProduct roundedPrice = new NaiveProduct(19.995, "DESK-001");
+        NaiveProduct threeDecimalPrice = new NaiveProduct(19.995, "DESK-001");
         NaiveProduct blankSku = new NaiveProduct(10.00, " ");
 
         assertThat(negativePrice.price()).isNegative();
         assertThat(negativePrice.sku()).isEqualTo("desk 01");
-        assertThat(roundedPrice.price()).isEqualTo(19.995);
+        assertThat(threeDecimalPrice.price()).isEqualTo(19.995);
         assertThat(blankSku.sku()).isBlank();
     }
 
