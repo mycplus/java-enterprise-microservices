@@ -4,6 +4,10 @@ This page describes the platform the series is working toward. Most of it is sti
 [README](../../README.md) shows what has been released. Decisions that needed an argument have their
 own [decision record](../adr/README.md).
 
+The diagrams, responsibility matrix and communication rules for the first boundary decision are in
+[system context](context.md), [service boundaries](service-boundaries.md), [communication](communication.md)
+and [requirement ownership](ownership.md).
+
 ## 1. The main idea
 
 Six services each own part of the business data, and an API Gateway gives clients one address. An
@@ -115,7 +119,7 @@ for learning and unsuitable for production.
 
 | Subject | Articles |
 |---|---|
-| Service boundaries and communication | 02 |
+| Service boundaries and communication | 02: [context](context.md), [boundaries](service-boundaries.md), [communication](communication.md) |
 | Domain types | 03 |
 | REST API, contracts and errors | 05, 06 |
 | Schemas, migrations and persistence | 08, 09 |

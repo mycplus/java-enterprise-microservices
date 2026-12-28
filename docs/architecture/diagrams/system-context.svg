@@ -1,0 +1,96 @@
+<svg xmlns="http://www.w3.org/2000/svg" id="article02-context-svg" viewBox="0 0 1200 640" width="1200" height="640" role="img" aria-labelledby="context-title context-desc">
+  <title id="context-title">System context for the order platform</title>
+  <desc id="context-desc">Four actor groups use the Enterprise Order and Fulfillment Management Platform: a customer, an administrator, an API client and a platform operator. Two external systems sit outside the boundary: Keycloak for identity and a simulated payment provider for charges, refunds and status queries.</desc>
+  <defs>
+    <style>
+      #article02-context-svg .title { font-family: 'DejaVu Sans', Arial, sans-serif; font-size: 30px; font-weight: 700; fill: #1F2937; }
+      #article02-context-svg .subtitle { font-family: 'DejaVu Sans', Arial, sans-serif; font-size: 14px; fill: #475569; }
+      #article02-context-svg .label { font-family: 'DejaVu Sans', Arial, sans-serif; font-size: 16px; font-weight: 700; fill: #1F2937; }
+      #article02-context-svg .small { font-family: 'DejaVu Sans', Arial, sans-serif; font-size: 12.5px; fill: #475569; }
+      #article02-context-svg .platform-title { font-family: 'DejaVu Sans', Arial, sans-serif; font-size: 23px; font-weight: 700; fill: #1F2937; }
+      #article02-context-svg .platform-sub { font-family: 'DejaVu Sans', Arial, sans-serif; font-size: 14px; fill: #475569; }
+      #article02-context-svg .edge { fill: none; stroke: #1A6FD4; stroke-width: 2; }
+      #article02-context-svg .identity { fill: none; stroke: #9CA3AF; stroke-width: 2; stroke-dasharray: 7 6; }
+      #article02-context-svg .edge-label { font-family: 'DejaVu Sans', Arial, sans-serif; font-size: 12.5px; fill: #475569; }
+    </style>
+    <marker id="context-arrow" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#1A6FD4"/>
+    </marker>
+    <marker id="context-arrow-gray" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#9CA3AF"/>
+    </marker>
+  </defs>
+  <rect width="1200" height="640" fill="#F4F5F7"/>
+  <text x="44" y="52" class="title">System context</text>
+  <text x="44" y="78" class="subtitle">Target state. The platform is not deployed at this milestone; the diagram records the decided boundary.</text>
+  <rect x="884" y="32" width="272" height="36" rx="18" fill="#FFFFFF" stroke="#D5DCE5" stroke-width="1.2"/>
+  <text x="1020" y="55" text-anchor="middle" class="small">Target, not built</text>
+
+  <g data-node="platform" data-component="Enterprise Order and Fulfillment Platform">
+    <rect x="386" y="126" width="438" height="414" rx="22" fill="#F3F8FE" stroke="#1A6FD4" stroke-width="2.5"/>
+    <text x="605" y="174" text-anchor="middle" class="platform-title">Enterprise Order and</text>
+    <text x="605" y="204" text-anchor="middle" class="platform-title">Fulfillment Platform</text>
+    <line x1="430" y1="226" x2="780" y2="226" stroke="#A9C9ED" stroke-width="1.2"/>
+    <text x="605" y="260" text-anchor="middle" class="platform-sub">REST APIs through the API Gateway</text>
+    <text x="605" y="284" text-anchor="middle" class="platform-sub">Six data-owning services and one gateway</text>
+    <rect x="470" y="316" width="270" height="132" rx="16" fill="#FFFFFF" stroke="#A9C9ED" stroke-width="1.5"/>
+    <text x="605" y="352" text-anchor="middle" class="label">Order platform</text>
+    <text x="605" y="378" text-anchor="middle" class="small">55 numbered requirements</text>
+    <text x="605" y="400" text-anchor="middle" class="small">Six business services</text>
+    <text x="605" y="422" text-anchor="middle" class="small">One API Gateway</text>
+    <text x="605" y="480" text-anchor="middle" class="small">Identity and payment stay outside</text>
+    <text x="605" y="502" text-anchor="middle" class="small">this boundary.</text>
+  </g>
+
+  <g data-actor="customer">
+    <rect x="44" y="124" width="226" height="68" rx="14" fill="#FFFFFF" stroke="#1A6FD4" stroke-width="2"/>
+    <text x="64" y="152" class="label">Customer</text>
+    <text x="64" y="174" class="small">places and follows orders</text>
+  </g>
+  <g data-actor="administrator">
+    <rect x="44" y="216" width="226" height="68" rx="14" fill="#FFFFFF" stroke="#1A6FD4" stroke-width="2"/>
+    <text x="64" y="244" class="label">Administrator</text>
+    <text x="64" y="266" class="small">manages catalog and stock</text>
+  </g>
+  <g data-actor="api-client">
+    <rect x="44" y="308" width="226" height="68" rx="14" fill="#FFFFFF" stroke="#1A6FD4" stroke-width="2"/>
+    <text x="64" y="336" class="label">API client</text>
+    <text x="64" y="358" class="small">integrates with a token</text>
+  </g>
+  <g data-actor="platform-operator">
+    <rect x="44" y="452" width="226" height="68" rx="14" fill="#FFFFFF" stroke="#1A6FD4" stroke-width="2"/>
+    <text x="64" y="480" class="label">Platform operator</text>
+    <text x="64" y="502" class="small">deploys, observes and recovers</text>
+  </g>
+
+  <g data-system="keycloak">
+    <rect x="926" y="166" width="230" height="88" rx="14" fill="#FFFFFF" stroke="#9CA3AF" stroke-width="2" stroke-dasharray="6 5"/>
+    <text x="1041" y="196" text-anchor="middle" class="label">Keycloak</text>
+    <text x="1041" y="218" text-anchor="middle" class="small">external identity provider</text>
+    <text x="1041" y="238" text-anchor="middle" class="small">sign-in, roles and tokens</text>
+  </g>
+  <g data-system="payment-provider">
+    <rect x="926" y="394" width="230" height="96" rx="14" fill="#FFFFFF" stroke="#9CA3AF" stroke-width="2" stroke-dasharray="6 5"/>
+    <text x="1041" y="424" text-anchor="middle" class="label">Payment provider</text>
+    <text x="1041" y="444" text-anchor="middle" class="small">simulator (WireMock)</text>
+    <text x="1041" y="464" text-anchor="middle" class="small">charges, refunds, status</text>
+    <text x="1041" y="482" text-anchor="middle" class="small">external provider</text>
+  </g>
+
+  <path d="M 270 158 H 386" class="edge" marker-end="url(#context-arrow)" data-from="Customer" data-to="Enterprise Order and Fulfillment Platform" data-style="Synchronous HTTP"/>
+  <path d="M 270 250 H 386" class="edge" marker-end="url(#context-arrow)" data-from="Administrator" data-to="Enterprise Order and Fulfillment Platform" data-style="Synchronous HTTP"/>
+  <path d="M 270 342 H 386" class="edge" marker-end="url(#context-arrow)" data-from="API client" data-to="Enterprise Order and Fulfillment Platform" data-style="Synchronous HTTP"/>
+  <path d="M 270 486 H 386" class="edge" marker-end="url(#context-arrow)" data-from="Platform operator" data-to="Enterprise Order and Fulfillment Platform" data-style="Operations"/>
+
+  <path d="M 824 205 H 926" class="identity" marker-end="url(#context-arrow-gray)" data-from="Enterprise Order and Fulfillment Platform" data-to="Keycloak" data-style="OIDC"/>
+  <path d="M 926 219 H 824" class="identity" marker-end="url(#context-arrow-gray)" data-from="Keycloak" data-to="Enterprise Order and Fulfillment Platform" data-style="OIDC"/>
+  <text x="875" y="157" text-anchor="middle" class="edge-label">OIDC</text>
+  <text x="875" y="175" text-anchor="middle" class="edge-label">tokens and JWKS</text>
+
+  <path d="M 824 442 H 926" class="edge" marker-end="url(#context-arrow)" data-from="Enterprise Order and Fulfillment Platform" data-to="Payment provider simulator" data-style="Synchronous HTTP"/>
+  <path d="M 926 464 H 824" class="edge" marker-end="url(#context-arrow)" data-from="Payment provider simulator" data-to="Enterprise Order and Fulfillment Platform" data-style="Synchronous HTTP"/>
+  <text x="875" y="428" text-anchor="middle" class="edge-label">charge, refund</text>
+  <text x="875" y="491" text-anchor="middle" class="edge-label">and status</text>
+
+  <text x="44" y="588" class="small">The public REST APIs carry an OAuth 2.0 token. Keycloak and the payment provider sit outside the platform boundary; neither is a business service.</text>
+</svg>
