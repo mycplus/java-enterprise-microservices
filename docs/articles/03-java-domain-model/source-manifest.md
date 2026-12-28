@@ -2,13 +2,17 @@
 
 *Domain Modeling in Java: Records, Value Objects, Enums and Invariants*
 
-The article uses the tag `article-03`. The commit, pull request, Release and article address are added
-here on `main` once they exist, because a tag cannot contain its own hash.
+The [published article](https://www.mycplus.com/programming/java/java-domain-modeling-records-value-objects/) links to the tag `article-03`.
 
 | Item | Value |
 |---|---|
+| Tag | [`article-03`](https://github.com/mycplus/java-enterprise-microservices/tree/article-03), annotated, object `b64b65f957493fe06e133e3fa39ba45079689fbe` |
+| Commit | `b3df919bef7dac1d0f1c977082429ba21d3c06c0` |
+| Tree | `ec3fb33648498e4c9193ddb65b2db17bf079dd14` |
+| Merged | [Pull request 7](https://github.com/mycplus/java-enterprise-microservices/pull/7), 2026-12-28 17:32:13 UTC |
+| Release | [article-03](https://github.com/mycplus/java-enterprise-microservices/releases/tag/article-03) |
 | Branch | `article/03-java-domain-model` |
-| Compared with | `article-02` |
+| Changes | [Since `article-02`](https://github.com/mycplus/java-enterprise-microservices/compare/article-02...article-03) |
 
 ## Code shown in the article
 

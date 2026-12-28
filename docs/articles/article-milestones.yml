@@ -38,3 +38,18 @@ articles:
     article_url: https://www.mycplus.com/software-development/microservices-architecture-service-boundaries/
     source_manifest: docs/articles/02-microservices-architecture/source-manifest.md
     corrections: []
+  - article_id: "03"
+    title: "Domain Modeling in Java: Records, Value Objects, Enums and Invariants"
+    slug: java-domain-modeling-records-value-objects
+    branch: article/03-java-domain-model
+    tag: article-03
+    compare_base: article-02
+    commit_sha: b3df919bef7dac1d0f1c977082429ba21d3c06c0
+    merged_at: "2026-12-28T17:32:13Z"
+    pull_request_url: https://github.com/mycplus/java-enterprise-microservices/pull/7
+    release_url: https://github.com/mycplus/java-enterprise-microservices/releases/tag/article-03
+    verified_on: "2026-12-28"
+    tests: 46 passed with ./mvnw -B -ntp verify
+    article_url: https://www.mycplus.com/programming/java/java-domain-modeling-records-value-objects/
+    source_manifest: docs/articles/03-java-domain-model/source-manifest.md
+    corrections: []
