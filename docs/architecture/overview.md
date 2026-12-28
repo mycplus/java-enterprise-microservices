@@ -94,11 +94,13 @@ Timestamps are UTC and identifiers are UUIDs.
 ## 6. Security
 
 Users sign in through Keycloak with the Authorization Code flow and PKCE. The two roles are `CUSTOMER`
-and `ADMIN`. The gateway checks each token, and every service checks it again along with the role and
-the owner of the resource. Headers such as `X-User-Id` are never trusted as proof of identity.
+and `ADMIN`. The gateway checks each token, and every service with an API checks it again along with
+the role and the owner of the resource. Headers such as `X-User-Id` are never trusted as proof of identity.
 
-Services use client credentials for the calls they make to each other. In the finished platform,
-Inventory and Payment accept no user tokens, and the Order Service credential can only look up products.
+Services use client credentials for the calls they make to each other. The Order Service credential can
+only look up products. Order reaches Inventory and Payment through Kafka, while customers and
+administrators reach their public routes through the gateway with their own tokens. Notification Service
+has no API, so it checks no tokens.
 
 Passwords, card numbers, security codes and private keys are never stored, logged or committed. Logs
 also leave out tokens and full addresses. The payment token is a made-up value. Accepting real cards

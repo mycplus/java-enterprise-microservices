@@ -34,16 +34,16 @@ test those boundaries.
 
 ## Target containers
 
-![Container diagram of six services, an API Gateway, Kafka, Keycloak, a payment provider simulator, and supporting infrastructure. Clients sign in through Keycloak; the Gateway and every service fetch JWKS. Order Service calls Product Service synchronously and uses Kafka for Inventory, Payment and Notification; the target is not built yet.](diagrams/containers-target.svg)
+![Container diagram of six services, an API Gateway, Kafka, Keycloak, a payment provider simulator, and supporting infrastructure. Clients sign in through Keycloak; the Gateway and the five services with an API fetch JWKS. Order Service calls Product Service synchronously and uses Kafka for Inventory, Payment and Notification; the target is not built yet.](diagrams/containers-target.svg)
 
-*Figure 2. Target containers after Article 24. The API Gateway routes synchronous HTTP requests to five services. Order Service calls Product Service for prices, coordinates Inventory and Payment through Kafka, and sends events to Notification Service. Clients sign in through Keycloak; the Gateway and every service fetch JWKS to validate tokens. Each service owns its schema.*
+*Figure 2. Target containers after Article 24. The API Gateway routes synchronous HTTP requests to five services. Order Service calls Product Service for prices, coordinates Inventory and Payment through Kafka, and sends events to Notification Service. Clients sign in through Keycloak; the Gateway and the five services with an API fetch JWKS to validate tokens. Each service owns its schema.*
 
 Articles 13 and 16 first build a synchronous Order-to-Inventory and Order-to-Payment baseline.
 That baseline exposes partial failure and is replaced at Article 24. The diagram and the
 communication matrix show the target after Article 24.
 
-Clients sign in through Keycloak. The API Gateway and every service fetch signing keys from
-Keycloak and validate tokens themselves. The edge check at the Gateway does not replace the
+Clients sign in through Keycloak. The API Gateway and the five services with an API fetch signing keys
+from Keycloak and validate tokens themselves. Notification Service has no API and receives no tokens. The edge check at the Gateway does not replace the
 resource server's check.
 
 ## Components and responsibilities

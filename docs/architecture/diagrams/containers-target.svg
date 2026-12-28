@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" id="article02-containers-svg" viewBox="0 0 1280 800" width="1280" height="800" role="img" aria-labelledby="containers-title containers-desc">
   <title id="containers-title">Target containers after Article 24</title>
-  <desc id="containers-desc">Target container diagram. Clients sign in to Keycloak and call an API Gateway, which routes Synchronous HTTP requests to User Service, Product Service, Inventory Service, Order Service and Payment Service. The API Gateway and every service fetch JWKS from Keycloak and validate tokens themselves. Order Service makes one synchronous call to Product Service for prices. Order Service, Inventory Service and Payment Service exchange commands and replies through Kafka; Order Service sends events to Notification Service through Kafka. Payment Service calls the external payment provider. Each service owns its own schema. The target is not built yet; Articles 13 and 16 use synchronous Order-to-Inventory and Order-to-Payment calls first.</desc>
+  <desc id="containers-desc">Target container diagram. Clients sign in to Keycloak and call an API Gateway, which routes Synchronous HTTP requests to User Service, Product Service, Inventory Service, Order Service and Payment Service. The API Gateway and the five services with an API fetch JWKS from Keycloak and validate tokens themselves. Order Service makes one synchronous call to Product Service for prices. Order Service, Inventory Service and Payment Service exchange commands and replies through Kafka; Order Service sends events to Notification Service through Kafka. Payment Service calls the external payment provider. Each service owns its own schema. The target is not built yet; Articles 13 and 16 use synchronous Order-to-Inventory and Order-to-Payment calls first.</desc>
   <defs>
     <style>
       #article02-containers-svg .title { font-family: 'DejaVu Sans', Arial, sans-serif; font-size: 30px; font-weight: 700; fill: #1F2937; }
@@ -56,7 +56,7 @@
     <rect x="690" y="96" width="230" height="98" rx="14" class="external"/>
     <text x="805" y="124" text-anchor="middle" class="external-title">Keycloak</text>
     <text x="805" y="145" text-anchor="middle" class="external-text">sign-in and roles</text>
-    <text x="805" y="162" text-anchor="middle" class="external-text">JWKS for gateway and six services</text>
+    <text x="805" y="162" text-anchor="middle" class="external-text">JWKS for gateway and five services</text>
     <text x="805" y="180" text-anchor="middle" class="external-text">external identity provider</text>
   </g>
   <g data-node="payment-provider" data-external="Payment provider simulator">
@@ -67,7 +67,7 @@
     <text x="1105" y="180" text-anchor="middle" class="external-text">external provider</text>
   </g>
 
-  <rect x="22" y="258" width="1256" height="176" rx="18" class="group" data-group="resource-servers"/>
+  <rect x="22" y="258" width="1060" height="176" rx="18" class="group" data-group="resource-servers"/>
 
   <g data-component="User Service">
     <rect x="30" y="270" width="170" height="150" rx="14" class="service"/>
@@ -124,9 +124,8 @@
   <text x="605" y="116" text-anchor="middle" class="edge-label">OIDC sign-in</text>
   <path d="M 540 166 H 690" class="identity" marker-end="url(#containers-arrow-gray)" data-from="API Gateway" data-to="Keycloak" data-style="JWKS"/>
   <text x="615" y="158" text-anchor="middle" class="edge-label">JWKS fetch</text>
-  <path d="M 940 258 V 150 H 920" class="identity" marker-end="url(#containers-arrow-gray)" data-from="Six services" data-to="Keycloak" data-style="JWKS" data-members="User Service, Product Service, Inventory Service, Order Service, Payment Service, Notification Service"/>
-  <rect x="1048" y="246" width="196" height="20" rx="10" fill="#F4F5F7"/>
-  <text x="1146" y="260" text-anchor="middle" class="edge-label">every service fetches JWKS</text>
+  <path d="M 940 258 V 150 H 920" class="identity" marker-end="url(#containers-arrow-gray)" data-from="Five services" data-to="Keycloak" data-style="JWKS" data-members="User Service, Product Service, Inventory Service, Order Service, Payment Service"/>
+  <text x="932" y="246" text-anchor="end" class="edge-label">services fetch JWKS</text>
 
   <path d="M 400 194 V 226 H 115 V 270" class="sync" marker-end="url(#containers-arrow-blue)" data-from="API Gateway" data-to="User Service" data-style="Synchronous HTTP"/>
   <path d="M 400 194 V 226 H 305 V 270" class="sync" marker-end="url(#containers-arrow-blue)" data-from="API Gateway" data-to="Product Service" data-style="Synchronous HTTP"/>

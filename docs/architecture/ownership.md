@@ -2,8 +2,6 @@
 
 The [traceability page](../traceability.md) lists the components involved in each requirement and the articles that will build and test it. This page adds the one accountable owner entry for each requirement. An owner is the component or role responsible for the requirement's outcome and evidence; collaborators take part but do not own the requirement.
 
-**Source:** `docs/requirements.md` sections 5 to 7, `docs/traceability.md`, and the boundary decisions in [service boundaries](service-boundaries.md) and [ADR-0003](../adr/0003-service-set-and-boundaries.md).
-
 ## How to read the map
 
 - **Service:** one of the six data-owning business services owns the requirement alone.
@@ -23,8 +21,6 @@ A single owner for every requirement sounds tidy. It cannot hold for every row: 
 | Operations | FR-18, NFR-11 | 2 |
 | External identity | FR-01 | 1 |
 | Architecture | BR-16 | 1 |
-
-**Total:** 55 requirements; 32 have one service owner; 23 have a shared, external, repository, operations or architecture owner entry. No requirement is missing or appears twice.
 
 ## The map
 
@@ -71,7 +67,7 @@ A single owner for every requirement sounds tidy. It cannot hold for every row: 
 | BR-18 | One reservation, payment and refund | Shared: Order Service, Inventory Service and Payment Service | Shared | MariaDB constraints, Kafka | 12, 16, 24 |
 | BR-19 | Published tags never move | Repository and release process | Repository | Article maintainers | Every article |
 | BR-20 | One cancellation event | Order Service | Service | Kafka, outbox | 24 |
-| NFR-01 | Security at the edge and in each service | Shared: API Gateway and all six services | Shared | Keycloak, API resource servers | 11, 13, 15 |
+| NFR-01 | Security at the edge and in each service | Shared: API Gateway, User Service, Product Service, Inventory Service, Order Service and Payment Service | Shared | Keycloak, API resource servers | 11, 13, 15 |
 | NFR-02 | No overselling | Inventory Service | Service | Order Service, Kafka, MariaDB | 12, 24 |
 | NFR-03 | Duplicate requests and messages | Shared: Order Service, Inventory Service, Payment Service and Notification Service | Shared | Kafka, inboxes, database constraints | 13, 16, 18, 23, 24 |
 | NFR-04 | Bounded, visible failures | Shared: API Gateway, Order Service and Payment Service | Shared | Product Service, external provider, resilience configuration | 13, 16, 17, 19 |
@@ -85,14 +81,3 @@ A single owner for every requirement sounds tidy. It cannot hold for every row: 
 | NFR-12 | CI that fits the current code | Repository and delivery process | Repository | All components | 03, 08, 10, 14, 25, 27 |
 | NFR-13 | Accurate articles | Repository and editorial process | Repository | All components | Every article |
 | NFR-14 | Maintained versions | Repository and delivery process | Repository | All components | 03, 27 |
-
-## Checks on this map
-
-- All 55 identifiers from `docs/requirements.md` appear exactly once.
-- Every row has one owner entry and one owner class.
-- A single-service owner is one of User, Product, Inventory, Order, Payment or Notification. The API Gateway has no single-service requirement; it participates in the shared obligations.
-- The 32 service-owned rows break down as Order 18, Inventory 7, Product 2, Payment 2, Notification 2 and User 1.
-- The 23 exception rows break down as shared 14, repository 5, operations 2, external identity 1 and architecture 1.
-- The evidence articles match `docs/traceability.md`.
-
-The counts above are checked against `docs/requirements.md` and `docs/traceability.md` whenever a requirement or an owner changes.

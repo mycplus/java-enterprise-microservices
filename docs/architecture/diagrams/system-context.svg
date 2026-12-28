@@ -85,7 +85,7 @@
   <path d="M 824 205 H 926" class="identity" marker-end="url(#context-arrow-gray)" data-from="Enterprise Order and Fulfillment Platform" data-to="Keycloak" data-style="OIDC"/>
   <path d="M 926 219 H 824" class="identity" marker-end="url(#context-arrow-gray)" data-from="Keycloak" data-to="Enterprise Order and Fulfillment Platform" data-style="OIDC"/>
   <text x="875" y="157" text-anchor="middle" class="edge-label">OIDC</text>
-  <text x="875" y="175" text-anchor="middle" class="edge-label">tokens and JWKS</text>
+  <text x="875" y="175" text-anchor="middle" class="edge-label">tokens, keys</text>
 
   <path d="M 824 442 H 926" class="edge" marker-end="url(#context-arrow)" data-from="Enterprise Order and Fulfillment Platform" data-to="Payment provider simulator" data-style="Synchronous HTTP"/>
   <text x="875" y="428" text-anchor="middle" class="edge-label">charge, refund</text>
