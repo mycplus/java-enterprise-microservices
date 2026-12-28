@@ -21,9 +21,9 @@ reviewed state is the head of pull request 11 on 2026-12-28.
 | Cycle validation | `services/product-service/src/main/java/com/mycplus/platform/product/domain/CategoryTree.java` lines 73 to 93 | Path and completed sets that reject a cycle in O(n) |
 | Two traversal orders | `services/product-service/src/main/java/com/mycplus/platform/product/domain/CategoryTree.java` lines 144 to 173 | Breadth-first queue and depth-first stack with one `ArrayDeque` |
 | Saving a product | `services/product-service/src/main/java/com/mycplus/platform/product/infrastructure/InMemoryCatalogRepository.java` lines 56 to 75 | Category check, SKU ownership, self-replacement and the index update |
-| A page | `services/product-service/src/main/java/com/mycplus/platform/product/application/Page.java` lines 12 to 41 | Generic page, content slice invariant and `totalPages` |
+| A page | `services/product-service/src/main/java/com/mycplus/platform/product/application/Page.java` lines 12 to 42 | Generic page, content count invariant and `totalPages` |
 | Catalog search | `services/product-service/src/main/java/com/mycplus/platform/product/application/CatalogQueryService.java` lines 39 to 60 | Active-only filter, category subtree, text match, sort and page |
-| Sort allowlist | `services/product-service/src/main/java/com/mycplus/platform/product/application/ProductSort.java` lines 15 to 40 | Four comparators with a product id tie-break |
+| Sort allowlist | `services/product-service/src/main/java/com/mycplus/platform/product/application/ProductSort.java` lines 15 to 41 | Four comparators with a product id tie-break |
 | Bounded top-k | `services/product-service/src/main/java/com/mycplus/platform/product/application/TopK.java` lines 42 to 69 | Stable heap loop, final sort and immutable result |
 
 Supporting code:
