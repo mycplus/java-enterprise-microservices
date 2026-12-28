@@ -11,9 +11,15 @@ one can win.
 
 ## Where the project is now
 
-Articles 01 and 02 are released. They cover the requirements and the service design, so there is nothing
-to build or run yet. The first Java code comes with Article 03, and the first service you can start
-comes with Article 05.
+Articles 01 and 02 cover the requirements and the service design. Article 03 adds the first Java code:
+the products, prices and categories of Product Service, with their tests. There is no service to start
+yet. That comes with Article 05.
+
+With JDK 25 installed, build it from the repository root:
+
+```bash
+./mvnw -B -ntp verify
+```
 
 | No. | Article | Code | Release |
 |---:|---|---|---|
@@ -25,7 +31,7 @@ To look at the project as it was for an article, check out its tag:
 ```text
 git clone https://github.com/mycplus/java-enterprise-microservices.git
 cd java-enterprise-microservices
-git switch --detach article-02
+git switch --detach article-03
 ```
 
 ## What the application does
