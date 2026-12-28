@@ -2,13 +2,17 @@
 
 *Microservices Architecture: Service Boundaries, Communication and When to Keep a Monolith*
 
-The article uses the tag `article-02`. The commit, pull request, Release and article address are added
-here on `main` once they exist, because a tag cannot contain its own hash.
+The [published article](https://www.mycplus.com/software-development/microservices-architecture-service-boundaries/) links to the tag `article-02`.
 
 | Item | Value |
 |---|---|
+| Tag | [`article-02`](https://github.com/mycplus/java-enterprise-microservices/tree/article-02), annotated, object `c116cde6be21c0a71e4929df2fd87148657e270e` |
+| Commit | `c54cc7a519381d84c1313cf6fc47cee7c1c2c146` |
+| Tree | `3e255f59f02b7ea913cfbff1077e7671b92659a4` |
+| Merged | [Pull request 6](https://github.com/mycplus/java-enterprise-microservices/pull/6), 2026-12-28 15:39:58 UTC |
+| Release | [article-02](https://github.com/mycplus/java-enterprise-microservices/releases/tag/article-02) |
 | Branch | `article/02-microservices-architecture`, from `1769493717ee7b59bbff5ddda231a229608e9a46` |
-| Compared with | `article-01-v1.1` |
+| Changes | [Since `article-01-v1.1`](https://github.com/mycplus/java-enterprise-microservices/compare/article-01-v1.1...article-02) |
 
 ## Where the article's content comes from
 
