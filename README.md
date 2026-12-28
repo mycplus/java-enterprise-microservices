@@ -38,7 +38,7 @@ curl http://localhost:8080/actuator/health
 
 The default profile starts with the categories and no products; the `local` profile adds sample
 products. Admin routes under `/api/v1/admin/**` have no authentication until Article 11, so the
-service is for local use only. See the [Product Service README](services/product-service/README.md) for the
+service accepts connections only from your own machine. See the [Product Service README](services/product-service/README.md) for the
 endpoints, profiles and sample data.
 
 | No. | Article | Code | Release |
@@ -53,7 +53,7 @@ To look at the project as it was for an article, check out its tag:
 ```text
 git clone https://github.com/mycplus/java-enterprise-microservices.git
 cd java-enterprise-microservices
-git switch --detach article-04
+git switch --detach article-05
 ```
 
 ## What the application does
