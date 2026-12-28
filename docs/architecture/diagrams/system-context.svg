@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" id="article02-context-svg" viewBox="0 0 1200 640" width="1200" height="640" role="img" aria-labelledby="context-title context-desc">
   <title id="context-title">System context for the order platform</title>
-  <desc id="context-desc">Four actor groups use the Enterprise Order and Fulfillment Management Platform: a customer, an administrator, an API client and a platform operator. Two external systems sit outside the boundary: Keycloak for identity and a simulated payment provider for charges, refunds and status queries.</desc>
+  <desc id="context-desc">Four actor groups use the Enterprise Order and Fulfillment Management Platform: a customer, an administrator, an API client and a platform operator. Two external systems sit outside the boundary: Keycloak for identity and a simulated payment provider that the platform calls for charges, refunds and status queries.</desc>
   <defs>
     <style>
       #article02-context-svg .title { font-family: 'DejaVu Sans', Arial, sans-serif; font-size: 30px; font-weight: 700; fill: #1F2937; }
@@ -88,9 +88,8 @@
   <text x="875" y="175" text-anchor="middle" class="edge-label">tokens and JWKS</text>
 
   <path d="M 824 442 H 926" class="edge" marker-end="url(#context-arrow)" data-from="Enterprise Order and Fulfillment Platform" data-to="Payment provider simulator" data-style="Synchronous HTTP"/>
-  <path d="M 926 464 H 824" class="edge" marker-end="url(#context-arrow)" data-from="Payment provider simulator" data-to="Enterprise Order and Fulfillment Platform" data-style="Synchronous HTTP"/>
   <text x="875" y="428" text-anchor="middle" class="edge-label">charge, refund</text>
-  <text x="875" y="491" text-anchor="middle" class="edge-label">and status</text>
+  <text x="875" y="462" text-anchor="middle" class="edge-label">and status</text>
 
   <text x="44" y="588" class="small">The public REST APIs carry an OAuth 2.0 token. Keycloak and the payment provider sit outside the platform boundary; neither is a business service.</text>
 </svg>

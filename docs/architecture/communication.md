@@ -40,8 +40,8 @@ calls Order.
 | Order Service to Product Service | Sync HTTP | Fail closed: 503 and no order is persisted. Only safe reads retry with bounds. Product is not modified. |
 | Order Service to Inventory Service | Async Kafka | Order remains in its current pending state until a reply or deadline. A missing or failed reply moves the order toward `CANCELLING`; retries, DLT and alerts apply. Inventory never writes order state. |
 | Order Service to Payment Service | Async Kafka | Provider timeout or 5xx leaves the payment `PENDING` for reconciliation. A failed refund keeps the order `CANCELLING`; it is never `CANCELLED` while money remains captured. |
-| Inventory Service to Order Service | Async Kafka | A reply stays in Kafka while Order is down or behind and is applied idempotently later. Inventory never waits on Order. |
-| Payment Service to Order Service | Async Kafka | A reply stays in Kafka while Order is down or behind and is applied idempotently later. Payment never writes order status. |
+| Inventory Service to Order Service | Async Kafka | A reply stays in Kafka for its retention window while Order is down or behind and is applied idempotently later. Retention, dead-letter and replay rules are owned by Articles 18, 23 and 24. Inventory never waits on Order. |
+| Payment Service to Order Service | Async Kafka | A reply stays in Kafka for its retention window while Order is down or behind and is applied idempotently later. Retention, dead-letter and replay rules are owned by Articles 18, 23 and 24. Payment never writes order status. |
 | Order Service to Notification Service | Async Kafka | Notification is a leaf. A retry, DLT record or duplicate email never blocks or rolls back an order. |
 | Payment Service to payment provider | Sync HTTP | Bounded timeout and a stable idempotency key. An unknown provider outcome remains `PENDING` for reconciliation and is never treated as a decline. |
 

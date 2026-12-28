@@ -97,9 +97,10 @@ Actual results:
 - Repository validation passed: 55 requirements with 21 FR, 20 BR and 14 NFR; 55 ownership rows,
   32 service-owned and 23 exception rows; owner classes Service 32, Shared 14, Repository 5,
   Operations 2, External identity 1 and Architecture 1; all 49 communication-matrix cells matched
-  the target; seven component labels, 13 container edges and 8 context edges matched; ADR-0003 to
-  ADR-0005 were indexed as Proposed; repository relative links and anchors resolved; no build or
-  application-code files existed.
+  the target; seven component labels, 15 container edges and 7 context edges matched, including
+  three identity edges and one outbound provider edge; ADR-0003 to ADR-0005 were indexed as
+  Proposed; repository relative links and anchors resolved; no build or application-code files
+  existed.
 - Six mutation checks on a scratch copy failed validation as expected while the restored baseline
   passed: a removed ownership row, a row with two owner entries, Order Service assigned to the
   repository requirement BR-19, an added target synchronous Order-to-Payment edge, a renamed

@@ -10,7 +10,7 @@
 Services need to find each other and read configuration. Eureka is a current Spring Cloud
 service-discovery option, and Spring Cloud Config Server is a current option for centralized
 configuration. Both can solve real problems in a large, changing estate. They also add a
-stateful service and a startup dependency.
+service to operate and a startup dependency.
 
 This target runs on one local machine with Docker Compose and in a local Kubernetes cluster.
 The service set and environments are small. Compose gives each service a DNS name. Kubernetes
@@ -48,7 +48,7 @@ redeploy cannot cover.
 
 ### Positive
 
-- The local system has fewer stateful services and one less startup dependency.
+- The local system has fewer services to operate and one less startup dependency.
 - Service names come from the platform that runs them.
 - Non-secret configuration and secrets have separate homes.
 - The route table and configured base URLs are easy to inspect in a pull request.

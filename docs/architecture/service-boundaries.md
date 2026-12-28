@@ -34,13 +34,17 @@ test those boundaries.
 
 ## Target containers
 
-![Container diagram of six services, an API Gateway, Kafka, Keycloak, a payment provider simulator, and supporting infrastructure. Order Service calls Product Service synchronously and uses Kafka for Inventory, Payment and Notification; the target is not built yet.](diagrams/containers-target.svg)
+![Container diagram of six services, an API Gateway, Kafka, Keycloak, a payment provider simulator, and supporting infrastructure. Clients sign in through Keycloak; the Gateway and every service fetch JWKS. Order Service calls Product Service synchronously and uses Kafka for Inventory, Payment and Notification; the target is not built yet.](diagrams/containers-target.svg)
 
-*Figure 2. Target containers after Article 24. The API Gateway routes synchronous HTTP requests to five services. Order Service calls Product Service for prices, coordinates Inventory and Payment through Kafka, and sends events to Notification Service. Each service owns its schema.*
+*Figure 2. Target containers after Article 24. The API Gateway routes synchronous HTTP requests to five services. Order Service calls Product Service for prices, coordinates Inventory and Payment through Kafka, and sends events to Notification Service. Clients sign in through Keycloak; the Gateway and every service fetch JWKS to validate tokens. Each service owns its schema.*
 
 Articles 13 and 16 first build a synchronous Order-to-Inventory and Order-to-Payment baseline.
 That baseline exposes partial failure and is replaced at Article 24. The diagram and the
 communication matrix show the target after Article 24.
+
+Clients sign in through Keycloak. The API Gateway and every service fetch signing keys from
+Keycloak and validate tokens themselves. The edge check at the Gateway does not replace the
+resource server's check.
 
 ## Components and responsibilities
 
@@ -49,7 +53,7 @@ communication matrix show the target after Article 24.
 | API Gateway | Routing, edge token validation and relay, correlation seeding, coarse request controls | Business rules, ownership checks, aggregation, saga state, persistent data | No store; public `/api/v1/**`; internal routes are not exposed |
 | User Service | Profiles and addresses keyed by the token subject | Passwords, roles, login, orders | `user_db`; customer profile and address endpoints |
 | Product Service | Products, categories, prices, publication status and the catalog read model | Stock, reservations, orders, payments | `product_db`; public catalog, admin products, internal price lookup |
-| Inventory Service | Stock counters, reservations, availability and expiry | Price, catalog detail, order status, payment | `inventory_db`; public availability, admin stock, Kafka commands and replies |
+| Inventory Service | Stock counters, reservations, availability, expiry, outbox and inbox | Price, catalog detail, order status, payment | `inventory_db`; public availability, admin stock, Kafka commands and replies |
 | Order Service | Orders, snapshots, history, idempotency, saga state, deadlines, fulfillment, local reports, outbox and inbox | Stock counters, payment records, provider charging, credentials | `order_db`; customer and admin order endpoints, Kafka commands and events, synchronous Product lookup |
 | Payment Service | Payments, refunds, the provider adapter, provider keys, reconciliation, outbox and inbox | Order status, authoritative price, stock, cardholder data | `payment_db`; read-only admin diagnostics, Kafka commands and replies, synchronous provider calls |
 | Notification Service | Notification records, templates, attempts and inbox | Order state, saga decisions, synchronous calls from Order | `notification_db`; no public API, Kafka consumer only |
