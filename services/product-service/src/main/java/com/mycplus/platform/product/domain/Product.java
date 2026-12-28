@@ -10,7 +10,7 @@ import java.util.UUID;
  * <p>A new product starts as a draft. Status changes go through {@link #publish()},
  * {@link #unpublish()} and {@link #archive()}. Archived products are read-only. The product
  * model checks what one product can know; uniqueness, category existence and the tree rule
- * are catalogue-level invariants.
+ * are catalog-level invariants.
  */
 public final class Product {
 
