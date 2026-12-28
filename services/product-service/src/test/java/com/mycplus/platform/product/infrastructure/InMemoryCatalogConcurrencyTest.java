@@ -4,7 +4,6 @@ import com.mycplus.platform.product.CatalogFixtures;
 import com.mycplus.platform.product.domain.Product;
 import org.junit.jupiter.api.Test;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CyclicBarrier;
@@ -23,28 +22,29 @@ class InMemoryCatalogConcurrencyTest {
     @Test
     void readsSucceedWhileAnotherThreadSaves() throws Exception {
         InMemoryCatalogRepository repository = emptyCatalog();
-        try (ExecutorService threads = Executors.newFixedThreadPool(4)) {
-            Future<?> writer = threads.submit(() -> {
-                for (int number = 0; number < 5_000; number++) {
-                    repository.saveProduct(product("SKU-" + number));
-                }
-            });
-            List<Future<Integer>> readers = new ArrayList<>();
-            for (int reader = 0; reader < 3; reader++) {
-                readers.add(threads.submit(() -> {
-                    int size = 0;
-                    while (!writer.isDone()) {
-                        size = repository.findAllProducts().size();
-                    }
-                    return size;
-                }));
-            }
+        try (ExecutorService threads = Executors.newFixedThreadPool(2)) {
+            // One save and one read per round. A reader that loops until the writer is done can keep
+            // it from the lock for minutes.
+            for (int round = 0; round < 5_000; round++) {
+                CyclicBarrier start = new CyclicBarrier(2);
+                Product product = product("SKU-" + round);
 
-            writer.get();
-            for (Future<Integer> reader : readers) {
-                assertThat(reader.get()).isLessThanOrEqualTo(5_000);
+                Future<?> save = threads.submit(() -> {
+                    start.await();
+                    repository.saveProduct(product);
+                    return null;
+                });
+                Future<List<Product>> read = threads.submit(() -> {
+                    start.await();
+                    return repository.findAllProducts();
+                });
+
+                save.get();
+                assertThat(read.get().size())
+                        .isBetween(round, round + 1);
             }
         }
+
         assertThat(repository.findAllProducts()).hasSize(5_000);
     }
 

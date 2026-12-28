@@ -2,13 +2,22 @@
 
 *Building a REST API with Spring Boot: Controllers, DTOs, Validation and Dependency Injection*
 
-The article uses the tag `article-05`. The commit, pull request, Release and article address are added
-here on `main` once they exist, because a tag cannot contain its own hash.
+The [published article](https://www.mycplus.com/programming/java/spring-boot-rest-api/) uses the tag `article-05-v1.1`. Its commit
+and pull request are added here on `main` later, because a tag cannot contain its own hash.
 
 | Item | Value |
 |---|---|
-| Branch | `article/05-spring-boot-rest-api` |
-| Compared with | `article-04` |
+| Tag | [`article-05-v1.1`](https://github.com/mycplus/java-enterprise-microservices/tree/article-05-v1.1) |
+| Release | [article-05-v1.1](https://github.com/mycplus/java-enterprise-microservices/releases/tag/article-05-v1.1) |
+| Changes | [Since `article-04`](https://github.com/mycplus/java-enterprise-microservices/compare/article-04...article-05-v1.1) |
+
+## The first tag
+
+[`article-05`](https://github.com/mycplus/java-enterprise-microservices/tree/article-05) is commit
+`eb882b2136bcc2982b31008a49f8cc0dcc2928d1`, merged with
+[pull request 13](https://github.com/mycplus/java-enterprise-microservices/pull/13) on 2026-12-28 at
+22:37:29 UTC. The service is the same in both tags. In the first one, a thread test can make
+`./mvnw verify` run for more than 15 minutes on a computer with four or more cores.
 
 ## Code shown in the article
 
