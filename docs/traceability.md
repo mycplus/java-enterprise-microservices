@@ -8,9 +8,8 @@ The component columns list the services involved in a requirement. The
 [requirement ownership map](architecture/ownership.md) names the single accountable owner entry
 for each of the 55 requirements and keeps collaborators separate.
 
-The article numbers are a plan. Only Article 01 is released so far, and it contains no code, so no
-requirement has been tested yet. Once an article is released, its source manifest records the tests
-that ran and their results.
+The article numbers are a plan. The [README](../README.md) shows which articles are released, and the
+source manifest of a released article records the tests that ran and their results.
 
 ## Functional requirements
 
