@@ -15,16 +15,16 @@ Article 01 is released. It sets out the requirements and the planned architectur
 to build or run yet. The first Java code comes with Article 03, and the first service you can start
 comes with Article 05.
 
-| No. | Code | Release | Changes |
+| No. | Article | Code | Release |
 |---:|---|---|---|
-| 01 | [article-01](https://github.com/mycplus/java-enterprise-microservices/tree/article-01) | [Release](https://github.com/mycplus/java-enterprise-microservices/releases/tag/article-01) | [Since the first commit](https://github.com/mycplus/java-enterprise-microservices/compare/b3db6c8f50bdef37cc7ecf72e6239e65f3d9a4fe...article-01) |
+| 01 | [Project overview and requirements](https://www.mycplus.com/software-development/enterprise-java-microservices-project-overview/) | [article-01-v1.1](https://github.com/mycplus/java-enterprise-microservices/tree/article-01-v1.1) | [Release](https://github.com/mycplus/java-enterprise-microservices/releases/tag/article-01-v1.1) |
 
 To look at the project as it was for an article, check out its tag:
 
 ```text
 git clone https://github.com/mycplus/java-enterprise-microservices.git
 cd java-enterprise-microservices
-git switch --detach article-01
+git switch --detach article-01-v1.1
 ```
 
 ## What the application does
@@ -108,7 +108,7 @@ are not released yet may still change.
 | 27 | CI/CD for Java Microservices with GitHub Actions: Tests, Images and Kubernetes Deployment |
 | 28 | Operating Java Microservices: Load Testing, Failure Drills and Recovery |
 
-The plan was revised on 26 December 2026. If you check out `article-01`, you will see the earlier list
+The plan was revised on 26 December 2026. The older tag `article-01` still shows the earlier list
 of 25 articles, with different numbers from Article 03 onwards.
 
 ## Contributing

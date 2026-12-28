@@ -2,9 +2,23 @@
 
 *Building an Enterprise Java Microservices Application: Project Overview and Requirements*
 
-The article is based on the tag `article-01`. This page records what the tag points to and what was
-checked on 26 December 2026. The copy inside the tag is an earlier draft, because a commit cannot
-contain its own hash or Release link.
+The [published article](https://www.mycplus.com/software-development/enterprise-java-microservices-project-overview/) links to the tag `article-01-v1.1`.
+
+| Item | Value |
+|---|---|
+| Tag | [`article-01-v1.1`](https://github.com/mycplus/java-enterprise-microservices/tree/article-01-v1.1), annotated, object `b58511c128cd49fcf78affba6d0c35388180a4e5` |
+| Commit | `1769493717ee7b59bbff5ddda231a229608e9a46`, from pull requests [3](https://github.com/mycplus/java-enterprise-microservices/pull/3) and [4](https://github.com/mycplus/java-enterprise-microservices/pull/4) |
+| Tree | `8a7b60841ed357660144febfd6e4a229e48236d5` |
+| Changes | [Since `article-01`](https://github.com/mycplus/java-enterprise-microservices/compare/article-01...article-01-v1.1) |
+
+The newer tag updates the article numbers to the 28-article plan, shortens the documents and uses US
+spelling. The requirement numbers are the same.
+
+## The first tag
+
+`article-01` holds the documents as first released. Its facts and checks are from 26 December 2026. The
+copy of this page inside the tag is an earlier draft, because a commit cannot contain its own hash or
+Release link.
 
 | Item | Value |
 |---|---|
@@ -16,23 +30,22 @@ contain its own hash or Release link.
 | Release | [article-01](https://github.com/mycplus/java-enterprise-microservices/releases/tag/article-01), 2026-12-26 13:54:00 UTC |
 | Changes | [From the first commit to the tag](https://github.com/mycplus/java-enterprise-microservices/compare/b3db6c8f50bdef37cc7ecf72e6239e65f3d9a4fe...article-01) |
 | Download | [article-01.zip](https://github.com/mycplus/java-enterprise-microservices/archive/refs/tags/article-01.zip) |
-| Article | Not published yet |
 
 ## Where the article's content comes from
 
-| Subject in the article | File at the tag |
+| Subject in the article | File at either tag |
 |---|---|
 | Scope, actors, order flow and numbered requirements | `docs/requirements.md` |
 | Components and planned articles for each requirement | `docs/traceability.md` |
 | Data ownership and planned design | `docs/architecture/overview.md` |
 | Decisions and the reasons for them | `docs/adr/0001-record-architecture-decisions.md`, `docs/adr/0002-v1-scope-and-component-boundary.md` |
 
-The article has no code examples. Its two figures were drawn from the requirements and traceability
-files and are not stored in this repository.
+The article's only code example clones this repository and searches for FR-08. Its figure of the order
+states follows section 4 of the architecture overview and is not stored here.
 
 ## What was checked
 
-There is no application at this tag, so there was nothing to build or test. The checks covered the
+There is no application at `article-01`, so there was nothing to build or test. The checks covered the
 documentation, on the article branch and again in a fresh clone of the tag:
 
 - All 77 relative links and anchors in the 12 Markdown files worked.
@@ -43,5 +56,5 @@ documentation, on the article branch and again in a fresh clone of the tag:
 - The tag, comparison, ZIP and Release links returned HTTP 200.
 
 The Java, Spring Boot and Spring Cloud versions named in the article had not been built or tested at
-this tag. The article numbers in the tagged files belong to the first plan; the
+that tag. The article numbers in its files belong to the first plan; the
 [README](../../../README.md#the-series) has the current list.

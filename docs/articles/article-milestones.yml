@@ -15,6 +15,11 @@ articles:
     release_url: https://github.com/mycplus/java-enterprise-microservices/releases/tag/article-01
     verified_on: "2026-12-26"
     tests: not applicable, documentation only
-    article_url: null
+    article_url: https://www.mycplus.com/software-development/enterprise-java-microservices-project-overview/
     source_manifest: docs/articles/01-project-foundation/source-manifest.md
-    corrections: []
+    corrections:
+      - tag: article-01-v1.1
+        commit_sha: 1769493717ee7b59bbff5ddda231a229608e9a46
+        pull_request_url: https://github.com/mycplus/java-enterprise-microservices/pull/4
+        release_url: https://github.com/mycplus/java-enterprise-microservices/releases/tag/article-01-v1.1
+        reason: article numbers follow the 28-article plan, and the text uses US spelling
