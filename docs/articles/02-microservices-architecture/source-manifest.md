@@ -101,11 +101,12 @@ Actual results:
   three identity edges and one outbound provider edge; ADR-0003 to ADR-0005 were indexed as
   Proposed; repository relative links and anchors resolved; no build or application-code files
   existed.
-- Six mutation checks on a scratch copy failed validation as expected while the restored baseline
+- Nine mutation checks on a scratch copy failed validation as expected while the restored baseline
   passed: a removed ownership row, a row with two owner entries, Order Service assigned to the
   repository requirement BR-19, an added target synchronous Order-to-Payment edge, a renamed
-  visible Order Service label, and a changed Order-to-Product matrix cell. The exact failing
-  messages are in the editorial evidence.
+  visible Order Service label, a changed Order-to-Product matrix cell, a Keycloak-to-Gateway push
+  edge, a grouped JWKS edge missing one of its six members, and a restored inbound provider edge.
+  The exact failing messages are in the editorial evidence.
 - `rsvg-convert` 2.58.0 rendered the context view at 1200 by 640 and the container view at 1280 by
   800. Both were inspected at desktop size and at 390 pixels wide. Chrome 159.0.8154.113 rendered
   the WordPress HTML blocks at 1280 pixels and in a 390-pixel wide column. The context and
