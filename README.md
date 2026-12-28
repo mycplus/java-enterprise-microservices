@@ -11,20 +11,21 @@ one can win.
 
 ## Where the project is now
 
-Article 01 is released. It sets out the requirements and the planned architecture, so there is nothing
+Articles 01 and 02 are released. They cover the requirements and the service design, so there is nothing
 to build or run yet. The first Java code comes with Article 03, and the first service you can start
 comes with Article 05.
 
 | No. | Article | Code | Release |
 |---:|---|---|---|
 | 01 | [Project overview and requirements](https://www.mycplus.com/software-development/enterprise-java-microservices-project-overview/) | [article-01-v1.1](https://github.com/mycplus/java-enterprise-microservices/tree/article-01-v1.1) | [Release](https://github.com/mycplus/java-enterprise-microservices/releases/tag/article-01-v1.1) |
+| 02 | [Service boundaries and communication](https://www.mycplus.com/software-development/microservices-architecture-service-boundaries/) | [article-02](https://github.com/mycplus/java-enterprise-microservices/tree/article-02) | [Release](https://github.com/mycplus/java-enterprise-microservices/releases/tag/article-02) |
 
 To look at the project as it was for an article, check out its tag:
 
 ```text
 git clone https://github.com/mycplus/java-enterprise-microservices.git
 cd java-enterprise-microservices
-git switch --detach article-01-v1.1
+git switch --detach article-02
 ```
 
 ## What the application does

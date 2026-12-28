@@ -23,3 +23,18 @@ articles:
         pull_request_url: https://github.com/mycplus/java-enterprise-microservices/pull/4
         release_url: https://github.com/mycplus/java-enterprise-microservices/releases/tag/article-01-v1.1
         reason: article numbers follow the 28-article plan, and the text uses US spelling
+  - article_id: "02"
+    title: "Microservices Architecture: Service Boundaries, Communication and When to Keep a Monolith"
+    slug: microservices-architecture-service-boundaries
+    branch: article/02-microservices-architecture
+    tag: article-02
+    compare_base: article-01-v1.1
+    commit_sha: c54cc7a519381d84c1313cf6fc47cee7c1c2c146
+    merged_at: "2026-12-28T15:39:58Z"
+    pull_request_url: https://github.com/mycplus/java-enterprise-microservices/pull/6
+    release_url: https://github.com/mycplus/java-enterprise-microservices/releases/tag/article-02
+    verified_on: "2026-12-28"
+    tests: not applicable, documentation only
+    article_url: https://www.mycplus.com/software-development/microservices-architecture-service-boundaries/
+    source_manifest: docs/articles/02-microservices-architecture/source-manifest.md
+    corrections: []
