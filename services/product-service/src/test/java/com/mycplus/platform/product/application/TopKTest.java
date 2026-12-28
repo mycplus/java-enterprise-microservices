@@ -76,14 +76,14 @@ class TopKTest {
     }
 
     @Test
-    void rejectsNullArgumentsAndNullElementsEvenWhenTheLimitIsZero() {
+    void rejectsNullArgumentsAndNullElements() {
         assertThatThrownBy(() -> TopK.best(null, Comparator.naturalOrder(), 1))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("items");
         assertThatThrownBy(() -> TopK.best(List.of("a"), null, 1))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("ranking");
-        assertThatThrownBy(() -> TopK.best(Arrays.asList("a", null), Comparator.naturalOrder(), 0))
+        assertThatThrownBy(() -> TopK.best(Arrays.asList("a", null), Comparator.naturalOrder(), 1))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("null");
     }

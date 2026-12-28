@@ -38,6 +38,9 @@ public final class TopK {
         if (limit < 0) {
             throw new IllegalArgumentException("limit must not be negative");
         }
+        if (limit == 0) {
+            return List.of();
+        }
 
         Comparator<Ranked<T>> bestFirst = (left, right) -> {
             int compared = ranking.compare(left.value(), right.value());
@@ -49,9 +52,6 @@ public final class TopK {
             if (item == null) {
                 throw new IllegalArgumentException("items must not contain null");
             }
-            if (limit == 0) {
-                continue;
-            }
             Ranked<T> candidate = new Ranked<>(item, position);
             if (heap.size() < limit) {
                 heap.offer(candidate);
@@ -60,9 +60,6 @@ public final class TopK {
                 heap.offer(candidate);
             }
             position++;
-        }
-        if (limit == 0) {
-            return List.of();
         }
         List<Ranked<T>> selected = new ArrayList<>(heap);
         selected.sort(bestFirst);
