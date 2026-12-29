@@ -43,11 +43,7 @@ commit.
 Follow the package layout already used by the service you are changing. Test the failure as well as the
 success, because most of this series is about what happens when something goes wrong.
 
-Use the smallest test that can see the defect: a plain unit test for a domain rule, a state-based test
-for behavior built from several rules, a web slice for HTTP mapping, and a full-context test for wiring
-or contracts. The [testing conventions](docs/testing/README.md) cover Boot 4 test imports, Mockito
-rules, builders, the injected `Clock`, failure demos and the coverage report. Do not add a coverage
-threshold.
+The [testing conventions](docs/testing/README.md) help you choose the kind of test.
 
 Use made-up data. Never commit passwords, tokens, private keys, card numbers or real personal data. An
 `.env.example` file may show the names of settings, without real values.
