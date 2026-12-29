@@ -22,3 +22,11 @@ management:
       probes:
         enabled: false
       show-details: never
+springdoc:
+  api-docs:
+    enabled: false
+    version: openapi-3-1
+  swagger-ui:
+    enabled: false
+  default-produces-media-type: application/json
+  default-consumes-media-type: application/json
