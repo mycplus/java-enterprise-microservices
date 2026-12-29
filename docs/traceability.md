@@ -33,7 +33,7 @@ source manifest of a released article records the tests that ran and their resul
 | FR-16 | Order report | Order Service | 24 |
 | FR-17 | Inspect operational state | All services | 21, 22, 24 |
 | FR-18 | Recovery paths | Order, Inventory, Payment and Notification Services | 23, 24, 28 |
-| FR-19 | Money, time and identifiers | All services | 03, 08, 13 |
+| FR-19 | Money, time and identifiers | All services | 03, 07, 08, 13 |
 | FR-20 | Error responses | API Gateway and all services with an API | 06, 15 |
 | FR-21 | Unresolved captures and refunds | Payment Service, Order Service | 16, 19, 24, 28 |
 

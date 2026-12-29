@@ -5,6 +5,7 @@ import com.mycplus.platform.product.domain.Money;
 import com.mycplus.platform.product.domain.Product;
 import com.mycplus.platform.product.domain.Sku;
 
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -22,6 +23,7 @@ public final class CatalogFixtures {
     public static final UUID ELECTRIC_STANDING_DESKS =
             UUID.fromString("00000000-0000-0000-0000-000000000005");
     public static final UUID CHAIRS = UUID.fromString("00000000-0000-0000-0000-000000000006");
+    public static final Instant FIXED_TIME = Instant.parse("2026-01-15T09:30:00Z");
 
     private CatalogFixtures() {
     }
@@ -49,15 +51,15 @@ public final class CatalogFixtures {
     }
 
     public static Product draft(String sku, String name, String price, UUID categoryId) {
-        return Product.create(new Sku(sku), name, Money.usd(price), categoryId);
+        return Product.create(new Sku(sku), name, Money.usd(price), categoryId, FIXED_TIME);
     }
 
     public static Product active(String sku, String name, String price, UUID categoryId) {
-        return draft(sku, name, price, categoryId).publish();
+        return draft(sku, name, price, categoryId).publish(FIXED_TIME);
     }
 
     public static Product archived(String sku, String name, String price, UUID categoryId) {
-        return draft(sku, name, price, categoryId).publish().archive();
+        return draft(sku, name, price, categoryId).publish(FIXED_TIME).archive(FIXED_TIME);
     }
 
     /**

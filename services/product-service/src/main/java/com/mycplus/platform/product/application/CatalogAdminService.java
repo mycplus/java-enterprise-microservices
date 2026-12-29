@@ -2,8 +2,10 @@ package com.mycplus.platform.product.application;
 
 import com.mycplus.platform.product.domain.Product;
 
+import java.time.Clock;
+import java.time.Instant;
 import java.util.UUID;
-import java.util.function.UnaryOperator;
+import java.util.function.BiFunction;
 
 /**
  * Admin catalog use cases over the repository port.
@@ -16,12 +18,17 @@ import java.util.function.UnaryOperator;
 public final class CatalogAdminService {
 
     private final CatalogRepository repository;
+    private final Clock clock;
 
-    public CatalogAdminService(CatalogRepository repository) {
+    public CatalogAdminService(CatalogRepository repository, Clock clock) {
         if (repository == null) {
             throw new IllegalArgumentException("repository must not be null");
         }
+        if (clock == null) {
+            throw new IllegalArgumentException("clock must not be null");
+        }
         this.repository = repository;
+        this.clock = clock;
     }
 
     public Product get(UUID id) {
@@ -33,9 +40,11 @@ public final class CatalogAdminService {
             throw new IllegalArgumentException("details must not be null");
         }
         requireCategory(details.categoryId());
+        Instant now = clock.instant();
         Product product;
         try {
-            product = Product.create(details.sku(), details.name(), details.price(), details.categoryId());
+            product = Product.create(
+                    details.sku(), details.name(), details.price(), details.categoryId(), now);
         } catch (IllegalArgumentException ex) {
             throw new InvalidProductException(ex.getMessage(), ex);
         }
@@ -48,10 +57,11 @@ public final class CatalogAdminService {
             throw new IllegalArgumentException("details must not be null");
         }
         Product existing = requireProduct(id);
+        Instant now = clock.instant();
         Product updated;
         try {
             updated = existing.withDetails(
-                    details.sku(), details.name(), details.price(), details.categoryId());
+                    details.sku(), details.name(), details.price(), details.categoryId(), now);
         } catch (IllegalStateException ex) {
             throw new ProductStateException(ex.getMessage(), ex);
         } catch (IllegalArgumentException ex) {
@@ -63,22 +73,23 @@ public final class CatalogAdminService {
     }
 
     public Product publish(UUID id) {
-        return transition(id, Product::publish);
+        return transition(id, (product, now) -> product.publish(now));
     }
 
     public Product unpublish(UUID id) {
-        return transition(id, Product::unpublish);
+        return transition(id, (product, now) -> product.unpublish(now));
     }
 
     public Product archive(UUID id) {
-        return transition(id, Product::archive);
+        return transition(id, (product, now) -> product.archive(now));
     }
 
-    private Product transition(UUID id, UnaryOperator<Product> action) {
+    private Product transition(UUID id, BiFunction<Product, Instant, Product> action) {
         Product existing = requireProduct(id);
+        Instant now = clock.instant();
         Product changed;
         try {
-            changed = action.apply(existing);
+            changed = action.apply(existing, now);
         } catch (IllegalStateException ex) {
             throw new ProductStateException(ex.getMessage(), ex);
         }

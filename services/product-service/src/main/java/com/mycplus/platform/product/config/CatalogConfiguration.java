@@ -9,6 +9,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Profile;
 
+import java.time.Clock;
 import java.util.List;
 
 /**
@@ -18,9 +19,14 @@ import java.util.List;
 class CatalogConfiguration {
 
     @Bean
+    Clock catalogClock() {
+        return Clock.systemUTC();
+    }
+
+    @Bean
     @Profile("local")
-    CatalogRepository localCatalogRepository() {
-        return SampleCatalog.repository();
+    CatalogRepository localCatalogRepository(Clock clock) {
+        return SampleCatalog.repository(clock);
     }
 
     @Bean
@@ -35,7 +41,7 @@ class CatalogConfiguration {
     }
 
     @Bean
-    CatalogAdminService catalogAdminService(CatalogRepository repository) {
-        return new CatalogAdminService(repository);
+    CatalogAdminService catalogAdminService(CatalogRepository repository, Clock clock) {
+        return new CatalogAdminService(repository, clock);
     }
 }

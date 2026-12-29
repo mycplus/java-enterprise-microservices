@@ -16,7 +16,8 @@ prices and categories of Product Service. Article 04 adds an in-memory catalog b
 port, category tree traversal and a paged product query. Article 05 turns Product Service into a
 runnable Spring Boot application with public catalog reads, admin product writes and a health
 endpoint. Article 06 adds Swagger UI, an OpenAPI contract that a test compares with the code, and one
-format for all errors.
+format for all errors. Article 07 sorts the tests by what they can find, passes the time into the code and
+adds a coverage report. The API does not change.
 
 The [series page](https://www.mycplus.com/programming/java/java-enterprise-microservices-tutorial/) lists all
 28 articles, published and planned.
@@ -62,7 +63,7 @@ To look at the project as it was for an article, check out its tag:
 ```text
 git clone https://github.com/mycplus/java-enterprise-microservices.git
 cd java-enterprise-microservices
-git switch --detach article-06
+git switch --detach article-07
 ```
 
 ## What the application does
@@ -96,6 +97,7 @@ processing and no cloud deployment.
   shared error format and change rules.
 - [Release records](docs/articles/article-milestones.yml) list the commit, pull request and Release of
   every published tag.
+- [Testing conventions](docs/testing/README.md) say which kind of test to write and how.
 
 ## The series
 
