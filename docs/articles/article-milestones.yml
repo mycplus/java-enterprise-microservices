@@ -103,3 +103,18 @@ articles:
     article_url: https://www.mycplus.com/programming/java/spring-boot-openapi-error-handling/
     source_manifest: docs/articles/06-openapi-error-handling/source-manifest.md
     corrections: []
+  - article_id: "07"
+    title: "Unit Testing Spring Boot Applications: JUnit, Mockito and MockMvc"
+    slug: spring-boot-unit-testing-junit-mockito
+    branch: article/07-unit-testing
+    tag: article-07
+    compare_base: article-06
+    commit_sha: ff44f01888cf356b5ef1477fe35300c0b3ab903b
+    merged_at: "2026-12-29T17:31:00Z"
+    pull_request_url: https://github.com/mycplus/java-enterprise-microservices/pull/18
+    release_url: https://github.com/mycplus/java-enterprise-microservices/releases/tag/article-07
+    verified_on: "2026-12-29"
+    tests: 234 passed with ./mvnw -B -ntp verify
+    article_url: https://www.mycplus.com/programming/java/spring-boot-unit-testing-junit-mockito/
+    source_manifest: docs/articles/07-unit-testing/source-manifest.md
+    corrections: []

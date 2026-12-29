@@ -57,6 +57,7 @@ endpoints, profiles and sample data.
 | 04 | [An in-memory catalog with Java collections](https://www.mycplus.com/programming/java/java-collections-streams-in-practice/) | [article-04](https://github.com/mycplus/java-enterprise-microservices/tree/article-04) | [Release](https://github.com/mycplus/java-enterprise-microservices/releases/tag/article-04) |
 | 05 | [A REST API with Spring Boot](https://www.mycplus.com/programming/java/spring-boot-rest-api/) | [article-05-v1.1](https://github.com/mycplus/java-enterprise-microservices/tree/article-05-v1.1) | [Release](https://github.com/mycplus/java-enterprise-microservices/releases/tag/article-05-v1.1) |
 | 06 | [Swagger UI, an API contract and one error format](https://www.mycplus.com/programming/java/spring-boot-openapi-error-handling/) | [article-06](https://github.com/mycplus/java-enterprise-microservices/tree/article-06) | [Release](https://github.com/mycplus/java-enterprise-microservices/releases/tag/article-06) |
+| 07 | [Unit tests with JUnit, Mockito and MockMvc](https://www.mycplus.com/programming/java/spring-boot-unit-testing-junit-mockito/) | [article-07](https://github.com/mycplus/java-enterprise-microservices/tree/article-07) | [Release](https://github.com/mycplus/java-enterprise-microservices/releases/tag/article-07) |
 
 To look at the project as it was for an article, check out its tag:
 
