@@ -67,8 +67,8 @@ commit hash; the commit and Release are recorded on `main` after the Claude audi
 
 Removed: `ProductApiTest` (18 tests), `AdminProductApiTest` (20 tests) and `PagingConfigurationTest`
 (1 test). Their HTTP behavior moved to the slices, their service behavior to the Mockito and state
-tests, and real wiring to the two integration tests. The Article 06 error, correlation, contract,
-documentation, health and Tomcat tests remain.
+tests, and real wiring to the two integration tests. The retained Article 05 and 06 full-context
+tests for errors, correlation, contracts, documentation, health and Tomcat remain.
 
 The opening, coverage and mutation results come from local runs on the final branch. The defect was
 applied only to a scratch copy and is not present in this commit.

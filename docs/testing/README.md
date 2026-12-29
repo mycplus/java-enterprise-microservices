@@ -51,7 +51,7 @@ The project uses Boot 4.2.1. The old test annotations and imports are not on the
 
 `ProductControllerWebTest` loads only the named controllers, the MVC infrastructure, the
 correlation filter and the exception handler. It does not load `CatalogConfiguration`,
-`PagingProperties`, springdoc or Actuator. Three additions make the slice trustworthy:
+springdoc, Actuator or `PagingProperties` automatically. Three additions make the slice trustworthy:
 
 - `@EnableConfigurationProperties(PagingProperties.class)` and `@ActiveProfiles("test")` bind the
   page limits the controller uses. A separate slice sets explicit properties to check custom values.
@@ -134,5 +134,6 @@ in a test source package such as `com.mycplus.article07.naive`, never in `src/ma
 ## Outside this suite
 
 Testcontainers, WireMock, real database tests and cross-service contract tests arrive with Article
-14. Do not add them early. Article 05 and Article 06 full-context tests stay in place for wiring,
-error contract and OpenAPI checks; Article 07 changes the surrounding suite, not those guarantees.
+14. Do not add them early. The retained Article 05 and 06 full-context tests for error contract,
+correlation, OpenAPI, health and Tomcat stay in place; Article 07 changes the surrounding suite, not
+those guarantees.
