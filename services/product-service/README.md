@@ -180,7 +180,7 @@ and replaces the in-memory adapter.
 
 ## Tests
 
-`./mvnw -B -ntp verify` runs 234 unit and slice tests plus 22 MariaDB tests, and writes a coverage report
+`./mvnw -B -ntp verify` runs 234 unit, slice and full-context tests plus 22 MariaDB tests, and writes a coverage report
 to `services/product-service/target/site/jacoco/index.html`. Docker is required for `verify`.
 `./mvnw test` runs only the 234 tests that do not start a container. Some smaller commands:
 

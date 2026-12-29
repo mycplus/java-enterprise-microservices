@@ -72,7 +72,7 @@ The migration is
 native `UUID` type. Prices use `DECIMAL(19,2)` and a USD check.
 
 The database enforces keys, the unique SKU, both foreign keys, the allowed status names, a positive
-price, USD currency, the SKU format and nonblank names. It does not enforce publication transitions,
+price, USD currency, the SKU format and non-empty names. It does not enforce publication transitions,
 archived immutability, name trimming or multi-row category cycles. Those rules need earlier state or
 several rows, so `Product`, `PublicationStatus` and `CategoryTree` keep them. `version` is reserved
 for the optimistic locking added with JPA in Article 09; it is not part of the domain yet.
