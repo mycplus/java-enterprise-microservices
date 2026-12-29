@@ -2,12 +2,12 @@
 
 *Building a REST API with Spring Boot: Controllers, DTOs, Validation and Dependency Injection*
 
-The [published article](https://www.mycplus.com/programming/java/spring-boot-rest-api/) uses the tag `article-05-v1.1`. Its commit
-and pull request are added here on `main` later, because a tag cannot contain its own hash.
+The [published article](https://www.mycplus.com/programming/java/spring-boot-rest-api/) links to the tag `article-05-v1.1`.
 
 | Item | Value |
 |---|---|
-| Tag | [`article-05-v1.1`](https://github.com/mycplus/java-enterprise-microservices/tree/article-05-v1.1) |
+| Tag | [`article-05-v1.1`](https://github.com/mycplus/java-enterprise-microservices/tree/article-05-v1.1), annotated, object `02a7d74324ef3aaddeca23e8ee0d946c873cf207` |
+| Commit | `6d228bb2fcf8005f91b3309e8457661b27790979`, from pull requests [13](https://github.com/mycplus/java-enterprise-microservices/pull/13) and [14](https://github.com/mycplus/java-enterprise-microservices/pull/14) |
 | Release | [article-05-v1.1](https://github.com/mycplus/java-enterprise-microservices/releases/tag/article-05-v1.1) |
 | Changes | [Since `article-04`](https://github.com/mycplus/java-enterprise-microservices/compare/article-04...article-05-v1.1) |
 

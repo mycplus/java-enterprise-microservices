@@ -2,13 +2,17 @@
 
 *OpenAPI and Error Handling in Spring Boot: Swagger UI, Contracts and Problem Details*
 
-The article uses the tag `article-06`. The commit, pull request, Release and article address are added
-here on `main` once they exist, because a tag cannot contain its own hash.
+The [published article](https://www.mycplus.com/programming/java/spring-boot-openapi-error-handling/) links to the tag `article-06`.
 
 | Item | Value |
 |---|---|
+| Tag | [`article-06`](https://github.com/mycplus/java-enterprise-microservices/tree/article-06), annotated, object `bdc7474b8a5bbb6f4b7f084e4fdbb778ad34a506` |
+| Commit | `618e4bef5b6e7d06b5fc9b6cdc84506a2e93174b` |
+| Tree | `5240730c34959d8a1b0033f69d6cf00a2b671648` |
+| Merged | [Pull request 16](https://github.com/mycplus/java-enterprise-microservices/pull/16), 2026-12-29 13:55:14 UTC |
+| Release | [article-06](https://github.com/mycplus/java-enterprise-microservices/releases/tag/article-06) |
 | Branch | `article/06-openapi-error-handling` |
-| Compared with | `article-05-v1.1` |
+| Changes | [Since `article-05-v1.1`](https://github.com/mycplus/java-enterprise-microservices/compare/article-05-v1.1...article-06) |
 
 ## Code shown in the article
 

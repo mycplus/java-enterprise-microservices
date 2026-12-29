@@ -88,3 +88,18 @@ articles:
         pull_request_url: https://github.com/mycplus/java-enterprise-microservices/pull/14
         release_url: https://github.com/mycplus/java-enterprise-microservices/releases/tag/article-05-v1.1
         reason: a thread test could run for more than 15 minutes
+  - article_id: "06"
+    title: "OpenAPI and Error Handling in Spring Boot: Swagger UI, Contracts and Problem Details"
+    slug: spring-boot-openapi-error-handling
+    branch: article/06-openapi-error-handling
+    tag: article-06
+    compare_base: article-05-v1.1
+    commit_sha: 618e4bef5b6e7d06b5fc9b6cdc84506a2e93174b
+    merged_at: "2026-12-29T13:55:14Z"
+    pull_request_url: https://github.com/mycplus/java-enterprise-microservices/pull/16
+    release_url: https://github.com/mycplus/java-enterprise-microservices/releases/tag/article-06
+    verified_on: "2026-12-29"
+    tests: 188 passed with ./mvnw -B -ntp verify
+    article_url: https://www.mycplus.com/programming/java/spring-boot-openapi-error-handling/
+    source_manifest: docs/articles/06-openapi-error-handling/source-manifest.md
+    corrections: []
