@@ -12,7 +12,8 @@ Swagger UI and the generated API document are available only in the `local` prof
 ## Response shape
 
 Every error uses `Content-Type: application/problem+json`, including when the request asks for a
-different representation. The body is a flat JSON object:
+different representation. RFC 9457 allows the standard members to be omitted; this API always sends
+all five plus its extensions. The body is a flat JSON object:
 
 | Member | Required | Meaning |
 |---|---|---|
@@ -107,13 +108,25 @@ Validation failures use `VALIDATION_FAILED` and add an `errors` array:
 The request DTO remains the first validation guard; the domain is the final guard. A value that
 passes the DTO and is rejected by the domain uses `INVALID_PRODUCT` instead.
 
+## Runtime media types
+
+API request and response payloads use `application/json` only. `/v3/api-docs.yaml` is a generated
+document for readers and tooling, not an alternative representation of an API resource. The general
+YAML HTTP message converter that arrives with Jackson YAML support is removed from Spring MVC by
+`ApiMediaTypeConfiguration`, so an API route cannot silently accept or return an undocumented YAML
+payload. A request that asks for `application/yaml` on an API route gets `NOT_ACCEPTABLE` (406); a
+YAML request body gets `UNSUPPORTED_MEDIA_TYPE` (415). The generated YAML document endpoint still
+works because springdoc returns its bytes directly.
+
 ## Logging policy
 
 The advice logs the code, HTTP status, request path and correlation ID at the level in the table.
 Client-caused errors are DEBUG, conflicts are INFO, and unexpected failures are ERROR with the
 throwable attached. The log message for an unexpected failure does not include the exception
-message; the stack trace is attached for an operator. Request bodies, request headers, credentials,
-rejected values, SQL and secrets are never logged by this handler.
+message; the stack trace is attached for an operator, and that throwable can contain the exception
+message. The handler itself never logs request bodies, request headers or rejected values. Do not
+put secrets in exception messages that can reach an ERROR log; log redaction and shipping are owned
+by Article 21.
 
 Applications must keep 4xx detail messages client-safe. A new application exception that maps to a
 4xx code needs a message written for clients; an unexpected exception must fall through to

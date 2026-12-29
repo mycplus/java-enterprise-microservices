@@ -10,7 +10,8 @@ The committed YAML file is the reviewed agreement. The running service generates
 from its controllers, annotations and `OpenApiConfiguration`:
 
 - `/v3/api-docs` returns the generated OpenAPI 3.1 JSON.
-- `/v3/api-docs.yaml` returns the same document as YAML.
+- `/v3/api-docs.yaml` returns the same document as YAML for documentation and tooling. It is not an
+  API payload format.
 - `/swagger-ui.html` redirects to the Swagger UI, which loads `/v3/api-docs`.
 
 Only the `local` profile enables the generated document and Swagger UI. The default and `test`
@@ -22,6 +23,11 @@ version, Problem Details schema, shared error responses, the per-operation error
 headers and the create `Location` header. `ProblemDetails.code` is populated from the runtime
 `ApiErrorCode` enum. The contract and generated document are compared in
 `OpenApiContractTest`.
+
+API request and response payloads use `application/json` only. Spring MVC would otherwise register
+a YAML message converter because Jackson YAML support is on the classpath; `ApiMediaTypeConfiguration`
+removes it. A request asking for `application/yaml` on an API route gets 406, and a YAML request body
+gets 415. Both are documented error responses; runtime tests cover them.
 
 ## What the contract contains
 

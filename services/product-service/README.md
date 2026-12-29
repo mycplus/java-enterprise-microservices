@@ -100,7 +100,8 @@ limits. The complete code list, envelope and logging policy are in the
 [API versioning rule](../../docs/api/versioning.md).
 
 The admin routes still have no authentication until Article 11. Swagger UI and the generated
-document are local development aids, not a deployment feature.
+document are local development aids, not a deployment feature. API payloads are JSON only;
+`/v3/api-docs.yaml` is a generated document endpoint, not another API representation.
 
 ## Sample catalog
 
