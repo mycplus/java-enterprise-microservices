@@ -37,7 +37,7 @@ and the shared-table failure demo. To start the local database and apply the Pro
 ```bash
 cp .env.example .env
 set -a; source .env; set +a
-docker compose --env-file .env -f infra/compose/compose.yaml up -d --wait
+docker compose --env-file .env -f infra/compose/compose.yaml up -d --wait --wait-timeout 300
 ./mvnw -B -ntp -pl services/product-service -Pdb-migrate flyway:migrate
 ```
 
