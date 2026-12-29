@@ -1,0 +1,593 @@
+openapi: 3.1.0
+info:
+  title: Product Service API
+  version: 1.0.0
+  description: >-
+    Read the public product catalog and manage products as an administrator. Admin routes have
+    no authentication until Article 11; use them locally only. Wrong methods and unknown paths
+    also return application/problem+json; see docs/api/error-codes.md.
+servers:
+  - url: http://localhost:8080
+    description: Local service
+tags:
+  - name: Products
+    description: Public, read-only access to the active catalog.
+  - name: Categories
+    description: Public category tree.
+  - name: Admin products
+    description: Local-only product management. No login until Article 11.
+paths:
+  "/api/v1/products":
+    get:
+      tags:
+        - Products
+      summary: List active products
+      operationId: listProducts
+      parameters:
+        - name: search
+          in: query
+          required: false
+          description: Part of a product name or SKU; case-insensitive, at most 120 characters after trimming.
+          schema:
+            type: string
+            maxLength: 120
+        - name: categoryId
+          in: query
+          required: false
+          description: Include products in this category and its descendants.
+          schema:
+            type: string
+            format: uuid
+        - name: sort
+          in: query
+          required: false
+          description: Allowlisted sort order.
+          schema:
+            type: string
+            enum:
+              - NAME_ASC
+              - NAME_DESC
+              - PRICE_ASC
+              - PRICE_DESC
+            default: NAME_ASC
+        - name: page
+          in: query
+          required: false
+          description: Zero-based page number.
+          schema:
+            type: integer
+            format: int32
+            minimum: 0
+        - name: size
+          in: query
+          required: false
+          description: Page size, from 1 up to catalog.paging.max-size (100 in the default and local profiles).
+          schema:
+            type: integer
+            format: int32
+            minimum: 1
+            maximum: 100
+        - $ref: "#/components/parameters/CorrelationId"
+      responses:
+        "200":
+          description: A page of active products.
+          headers:
+            X-Correlation-ID:
+              $ref: "#/components/headers/CorrelationId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProductPageResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "406":
+          $ref: "#/components/responses/NotAcceptable"
+        "500":
+          $ref: "#/components/responses/InternalError"
+  "/api/v1/products/{id}":
+    get:
+      tags:
+        - Products
+      summary: Get one active product
+      operationId: getProduct
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - $ref: "#/components/parameters/CorrelationId"
+      responses:
+        "200":
+          description: The active product.
+          headers:
+            X-Correlation-ID:
+              $ref: "#/components/headers/CorrelationId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProductResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "406":
+          $ref: "#/components/responses/NotAcceptable"
+        "500":
+          $ref: "#/components/responses/InternalError"
+  "/api/v1/categories":
+    get:
+      tags:
+        - Categories
+      summary: Get the category tree
+      operationId: listCategories
+      parameters:
+        - $ref: "#/components/parameters/CorrelationId"
+      responses:
+        "200":
+          description: The category roots and their children.
+          headers:
+            X-Correlation-ID:
+              $ref: "#/components/headers/CorrelationId"
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/CategoryNodeResponse"
+        "406":
+          $ref: "#/components/responses/NotAcceptable"
+        "500":
+          $ref: "#/components/responses/InternalError"
+  "/api/v1/admin/products/{id}":
+    get:
+      tags:
+        - Admin products
+      summary: Get one product as an administrator
+      operationId: getAdminProduct
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - $ref: "#/components/parameters/CorrelationId"
+      responses:
+        "200":
+          description: The product in any publication status.
+          headers:
+            X-Correlation-ID:
+              $ref: "#/components/headers/CorrelationId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProductResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "406":
+          $ref: "#/components/responses/NotAcceptable"
+        "500":
+          $ref: "#/components/responses/InternalError"
+    put:
+      tags:
+        - Admin products
+      summary: Replace a product's editable fields
+      operationId: updateProduct
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - $ref: "#/components/parameters/CorrelationId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProductRequest"
+      responses:
+        "200":
+          description: The updated product.
+          headers:
+            X-Correlation-ID:
+              $ref: "#/components/headers/CorrelationId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProductResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "406":
+          $ref: "#/components/responses/NotAcceptable"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "415":
+          $ref: "#/components/responses/UnsupportedMediaType"
+        "500":
+          $ref: "#/components/responses/InternalError"
+  "/api/v1/admin/products":
+    post:
+      tags:
+        - Admin products
+      summary: Create a draft product
+      operationId: createProduct
+      parameters:
+        - $ref: "#/components/parameters/CorrelationId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProductRequest"
+      responses:
+        "201":
+          description: The product was created as a draft.
+          headers:
+            X-Correlation-ID:
+              $ref: "#/components/headers/CorrelationId"
+            Location:
+              $ref: "#/components/headers/Location"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProductResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "406":
+          $ref: "#/components/responses/NotAcceptable"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "415":
+          $ref: "#/components/responses/UnsupportedMediaType"
+        "500":
+          $ref: "#/components/responses/InternalError"
+  "/api/v1/admin/products/{id}/publish":
+    post:
+      tags:
+        - Admin products
+      summary: Publish a draft product
+      operationId: publishProduct
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - $ref: "#/components/parameters/CorrelationId"
+      responses:
+        "200":
+          description: The published product.
+          headers:
+            X-Correlation-ID:
+              $ref: "#/components/headers/CorrelationId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProductResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "406":
+          $ref: "#/components/responses/NotAcceptable"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "500":
+          $ref: "#/components/responses/InternalError"
+  "/api/v1/admin/products/{id}/unpublish":
+    post:
+      tags:
+        - Admin products
+      summary: Unpublish an active product
+      operationId: unpublishProduct
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - $ref: "#/components/parameters/CorrelationId"
+      responses:
+        "200":
+          description: The unpublished product.
+          headers:
+            X-Correlation-ID:
+              $ref: "#/components/headers/CorrelationId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProductResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "406":
+          $ref: "#/components/responses/NotAcceptable"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "500":
+          $ref: "#/components/responses/InternalError"
+  "/api/v1/admin/products/{id}/archive":
+    post:
+      tags:
+        - Admin products
+      summary: Archive a product
+      operationId: archiveProduct
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - $ref: "#/components/parameters/CorrelationId"
+      responses:
+        "200":
+          description: The archived product.
+          headers:
+            X-Correlation-ID:
+              $ref: "#/components/headers/CorrelationId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProductResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "406":
+          $ref: "#/components/responses/NotAcceptable"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "500":
+          $ref: "#/components/responses/InternalError"
+components:
+  parameters:
+    CorrelationId:
+      name: X-Correlation-ID
+      in: header
+      required: false
+      description: Optional caller-supplied correlation identifier; otherwise generated.
+      schema:
+        type: string
+        pattern: "^[A-Za-z0-9._:-]{1,64}$"
+  headers:
+    CorrelationId:
+      description: Correlation identifier, also present as correlationId in an error body.
+      required: true
+      schema:
+        type: string
+    Location:
+      description: Path of the created product.
+      required: true
+      schema:
+        type: string
+        format: uri
+  responses:
+    BadRequest:
+      description: The request is invalid. The code field identifies the failure.
+      headers:
+        X-Correlation-ID:
+          $ref: "#/components/headers/CorrelationId"
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/ProblemDetails"
+    NotFound:
+      description: The product does not exist or is not visible.
+      headers:
+        X-Correlation-ID:
+          $ref: "#/components/headers/CorrelationId"
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/ProblemDetails"
+    Conflict:
+      description: The request conflicts with an existing SKU or the product's current state.
+      headers:
+        X-Correlation-ID:
+          $ref: "#/components/headers/CorrelationId"
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/ProblemDetails"
+    UnsupportedMediaType:
+      description: The request Content-Type is not supported.
+      headers:
+        X-Correlation-ID:
+          $ref: "#/components/headers/CorrelationId"
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/ProblemDetails"
+    NotAcceptable:
+      description: No acceptable response representation is available.
+      headers:
+        X-Correlation-ID:
+          $ref: "#/components/headers/CorrelationId"
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/ProblemDetails"
+    InternalError:
+      description: An unexpected server error occurred. No internal details are returned.
+      headers:
+        X-Correlation-ID:
+          $ref: "#/components/headers/CorrelationId"
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/ProblemDetails"
+  schemas:
+    ProductRequest:
+      type: object
+      description: The four fields a client may set on a product. Identity, status and currency are absent.
+      required:
+        - sku
+        - name
+        - price
+        - categoryId
+      properties:
+        sku:
+          type: string
+          description: Uppercase SKU with hyphen-separated groups, 3 to 24 characters.
+          minLength: 3
+          maxLength: 24
+          pattern: "^[A-Z0-9]+(?:-[A-Z0-9]+)*$"
+          example: DSK-CORNER-01
+        name:
+          type: string
+          description: Product name, at most 120 characters. Surrounding whitespace is removed and control characters are rejected.
+          maxLength: 120
+          example: Corner Desk Oak
+        price:
+          type: string
+          description: USD amount from 0.01, with one or two decimals when a decimal part is present.
+          minLength: 1
+          pattern: "^[0-9]{1,17}(\\.[0-9]{1,2})?$"
+          example: "429.00"
+        categoryId:
+          type: string
+          format: uuid
+          description: Existing category id. Categories have no status.
+          example: "00000000-0000-0000-0000-000000000003"
+    ProductResponse:
+      type: object
+      description: The product shape returned by public and admin endpoints.
+      required: [id, sku, name, price, categoryId, status]
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Server-generated product id.
+        sku:
+          type: string
+          description: Uppercase SKU.
+        name:
+          type: string
+          description: Normalized product name.
+        price:
+          type: string
+          description: USD amount with exactly two decimals.
+        categoryId:
+          type: string
+          format: uuid
+          description: Category id.
+        status:
+          type: string
+          description: Publication status.
+          enum:
+            - DRAFT
+            - ACTIVE
+            - ARCHIVED
+    ProductPageResponse:
+      type: object
+      description: A stable page envelope, independent of the repository adapter.
+      required: [content, page, size, totalElements, totalPages]
+      properties:
+        content:
+          type: array
+          items:
+            $ref: "#/components/schemas/ProductResponse"
+        page:
+          type: integer
+          format: int32
+        size:
+          type: integer
+          format: int32
+        totalElements:
+          type: integer
+          format: int64
+        totalPages:
+          type: integer
+          format: int64
+    CategoryNodeResponse:
+      type: object
+      description: A category and its children.
+      required: [id, name, children]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        children:
+          type: array
+          items:
+            $ref: "#/components/schemas/CategoryNodeResponse"
+    ProblemDetails:
+      type: object
+      description: RFC 9457 Problem Details with stable code and correlationId extensions.
+      required:
+        - type
+        - title
+        - status
+        - detail
+        - instance
+        - code
+        - correlationId
+      properties:
+        type:
+          type: string
+          format: uri
+          description: "Stable problem type URI: urn:mycplus:problem:<code-slug>."
+        title:
+          type: string
+          description: Short, stable summary for the problem type.
+        status:
+          type: integer
+          format: int32
+          description: HTTP status code.
+        detail:
+          type: string
+          description: Safe explanation for this occurrence; never an unexpected exception message.
+        instance:
+          type: string
+          format: uri
+          description: Request path for this occurrence.
+        code:
+          type: string
+          description: Stable machine-readable error code.
+          enum:
+            - VALIDATION_FAILED
+            - INVALID_REQUEST
+            - UNKNOWN_CATEGORY
+            - INVALID_PRODUCT
+            - PRODUCT_NOT_FOUND
+            - ROUTE_NOT_FOUND
+            - METHOD_NOT_ALLOWED
+            - NOT_ACCEPTABLE
+            - SKU_CONFLICT
+            - PRODUCT_STATE_CONFLICT
+            - UNSUPPORTED_MEDIA_TYPE
+            - REQUEST_REJECTED
+            - INTERNAL_ERROR
+        correlationId:
+          type: string
+          description: Same value as the X-Correlation-ID response header.
+        errors:
+          type: array
+          description: Field validation failures, sorted by field and then message. Present only for validation-failed responses.
+          items:
+            type: object
+            description: One field validation failure. Rejected values are never returned.
+            required:
+              - field
+              - message
+            properties:
+              field:
+                type: string
+                description: Field path; global errors use _global.
+              message:
+                type: string
+                description: Human-readable validation message.

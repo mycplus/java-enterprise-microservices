@@ -84,7 +84,7 @@ articles:
     source_manifest: docs/articles/05-spring-boot-rest-api/source-manifest.md
     corrections:
       - tag: article-05-v1.1
-        commit_sha: null
-        pull_request_url: null
+        commit_sha: 6d228bb2fcf8005f91b3309e8457661b27790979
+        pull_request_url: https://github.com/mycplus/java-enterprise-microservices/pull/14
         release_url: https://github.com/mycplus/java-enterprise-microservices/releases/tag/article-05-v1.1
         reason: a thread test could run for more than 15 minutes

@@ -14,7 +14,8 @@ import java.util.UUID;
 public record ProductRequest(
         @NotBlank
         @Size(min = 3, max = 24)
-        @Pattern(regexp = "[A-Z0-9]+(?:-[A-Z0-9]+)*")
+        @Pattern(regexp = "^[A-Z0-9]+(?:-[A-Z0-9]+)*$",
+                message = "must be uppercase letters and digits, in groups joined by hyphens")
         String sku,
 
         @NotBlank
@@ -22,7 +23,8 @@ public record ProductRequest(
         String name,
 
         @NotBlank
-        @Pattern(regexp = "[0-9]{1,17}(\\.[0-9]{1,2})?")
+        @Pattern(regexp = "^[0-9]{1,17}(\\.[0-9]{1,2})?$",
+                message = "must be an amount such as 649.00")
         @DecimalMin("0.01")
         String price,
 

@@ -22,3 +22,9 @@ management:
       probes:
         enabled: false
       show-details: never
+springdoc:
+  api-docs:
+    enabled: false
+    version: openapi-3-1
+  swagger-ui:
+    enabled: false

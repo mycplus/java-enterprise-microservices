@@ -23,10 +23,14 @@ In another shell:
 ```bash
 curl 'http://localhost:8080/api/v1/products?size=3&sort=PRICE_ASC'
 curl http://localhost:8080/actuator/health
+curl -i 'http://localhost:8080/api/v1/products?size=101'
 ```
 
 The first request returns Adjustable Stool, Task Chair and Writing Desk, with `totalElements` 9. Product
-ids are generated at startup and differ between runs.
+ids are generated at startup and differ between runs. The last request asks for too large a page and
+gets an error with the code `INVALID_REQUEST`.
+
+Swagger UI is at `http://localhost:8080/swagger-ui.html`, only in the `local` profile.
 
 To run the packaged jar instead:
 
@@ -79,7 +83,14 @@ ignored.
 | 404 | The product in the path does not exist, or is not public |
 | 409 | The SKU belongs to another product, or the status change is not allowed |
 
-The error body is Spring Boot's default. Article 06 replaces it, so do not build a client on it.
+## Errors and contract
+
+Every error is a Problem Details body with a stable `code` and a `correlationId`. The
+[error codes](../../docs/api/error-codes.md) list them all.
+
+The [OpenAPI contract](../../contracts/openapi/product-service.yaml) describes the API, and a test compares it
+with the code. See the [contract notes](../../contracts/openapi/README.md) before you change a route or a
+field.
 
 ## Sample catalog
 
@@ -129,21 +140,24 @@ curl -X POST http://localhost:8080/api/v1/admin/products/<id>/publish
 | `domain` | Products, prices, SKUs and the category tree. No Spring |
 | `application` | Use cases, the page type and the repository interface. No Spring |
 | `infrastructure` | The in-memory catalog and its sample data |
-| `web` | Controllers, request and response records |
-| `config` | Wiring, page limits and JSON settings |
+| `web` | Controllers, DTOs, Problem Details handler, error codes and correlation filter |
+| `config` | Wiring, page limits, JSON settings and OpenAPI documentation |
 
 The in-memory catalog lets one request at a time touch its maps. Two administrators who edit the same
 product can still overwrite each other. Articles 08 and 09 bring a database.
 
 ## Tests
 
-`./mvnw -B -ntp verify` runs everything. Three smaller commands:
+`./mvnw -B -ntp verify` runs everything. Four smaller commands:
 
 ```bash
 ./mvnw -B -ntp -Dgroups=failure-demo test
+./mvnw -B -ntp -Dtest=OpenApiContractTest test
 ./mvnw -B -ntp -Dtest=CategoryTreeTest test
 ./mvnw -B -ntp -Dtest=TopKMeasurement test
 ```
 
-The first shows what goes wrong without the code from each article. The second prints the category tree in
-two orders. The third compares a full sort with a heap and is not part of the normal build.
+The first shows what goes wrong without the code from each article, including two demos of Boot's
+default error responses. The second compares the generated API document with the checked-in
+contract. The third prints the category tree in two orders. The fourth compares a full sort with a
+heap and is not part of the normal build.
