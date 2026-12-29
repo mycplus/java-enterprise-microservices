@@ -8,8 +8,10 @@ import com.mycplus.platform.product.application.SkuConflictException;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.ConstraintViolationException;
+import org.apache.tomcat.util.http.InvalidParameterException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.slf4j.spi.LoggingEventBuilder;
 import org.springframework.beans.TypeMismatchException;
 import org.springframework.context.MessageSourceResolvable;
 import org.springframework.core.MethodParameter;
@@ -60,6 +62,7 @@ class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     private static final String VALIDATION_DETAIL = "One or more fields are invalid.";
     private static final String INVALID_BODY_DETAIL =
             "The request body is missing, malformed, or has a value of the wrong type.";
+    private static final String UNREADABLE_PARAMETERS_DETAIL = "The request parameters could not be read.";
     private static final String INVALID_REQUEST_DETAIL = "The request could not be processed.";
     private static final String ROUTE_DETAIL = "No endpoint matches this path.";
     private static final String METHOD_DETAIL = "The HTTP method is not supported for this path.";
@@ -95,6 +98,19 @@ class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler(InvalidRequestException.class)
     ResponseEntity<Object> handleInvalidRequest(InvalidRequestException ex, WebRequest request) {
         return respond(ApiErrorCode.INVALID_REQUEST, ex.getMessage(), new HttpHeaders(), request, ex);
+    }
+
+    /**
+     * Tomcat reads the parameters when a controller first asks for one, so a badly encoded value such
+     * as {@code ?search=%zz} arrives here as an exception and would otherwise count as a server error.
+     */
+    @ExceptionHandler(InvalidParameterException.class)
+    ResponseEntity<Object> handleUnreadableParameters(InvalidParameterException ex, WebRequest request) {
+        HttpStatusCode status = HttpStatusCode.valueOf(ex.getErrorCode());
+        ApiErrorCode code = status.isSameCodeAs(HttpStatus.BAD_REQUEST)
+                ? ApiErrorCode.INVALID_REQUEST
+                : ApiErrorCode.REQUEST_REJECTED;
+        return respond(code, status, UNREADABLE_PARAMETERS_DETAIL, new HttpHeaders(), request, ex);
     }
 
     @ExceptionHandler(ConstraintViolationException.class)
@@ -348,19 +364,11 @@ class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     }
 
     private static void writeLog(ApiErrorCode code, HttpStatusCode status, WebRequest request, Exception ex) {
-        String path = instance(request).getPath();
-        String correlationId = correlationId(request);
-        switch (code.logLevel()) {
-            case ERROR -> log.error("API error code={} status={} path={} correlationId={}",
-                    code.code(), status.value(), path, correlationId, ex);
-            case WARN -> log.warn("API error code={} status={} path={} correlationId={}",
-                    code.code(), status.value(), path, correlationId);
-            case INFO -> log.info("API error code={} status={} path={} correlationId={}",
-                    code.code(), status.value(), path, correlationId);
-            case TRACE -> log.trace("API error code={} status={} path={} correlationId={}",
-                    code.code(), status.value(), path, correlationId);
-            case DEBUG -> log.debug("API error code={} status={} path={} correlationId={}",
-                    code.code(), status.value(), path, correlationId);
+        LoggingEventBuilder event = log.atLevel(code.logLevel());
+        if (status.is5xxServerError()) {
+            event = event.setCause(ex);
         }
+        event.log("API error code={} status={} path={} correlationId={}",
+                code.code(), status.value(), instance(request).getPath(), correlationId(request));
     }
 }
