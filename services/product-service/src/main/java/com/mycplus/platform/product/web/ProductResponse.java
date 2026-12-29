@@ -1,5 +1,7 @@
 package com.mycplus.platform.product.web;
 
+import io.swagger.v3.oas.annotations.media.Schema;
+
 import java.util.UUID;
 
 /**
@@ -11,5 +13,6 @@ public record ProductResponse(
         String name,
         String price,
         UUID categoryId,
+        @Schema(description = "Publication status.", allowableValues = {"DRAFT", "ACTIVE", "ARCHIVED"})
         String status) {
 }
