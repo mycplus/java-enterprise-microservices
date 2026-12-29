@@ -2,13 +2,17 @@
 
 *Unit Testing Spring Boot Applications: JUnit, Mockito and MockMvc*
 
-The article uses the tag `article-07`. The commit, pull request, Release and article address are added
-here on `main` once they exist, because a tag cannot contain its own hash.
+The [published article](https://www.mycplus.com/programming/java/spring-boot-unit-testing-junit-mockito/) links to the tag `article-07`.
 
 | Item | Value |
 |---|---|
+| Tag | [`article-07`](https://github.com/mycplus/java-enterprise-microservices/tree/article-07), annotated, object `7c7f7a1e44ca5dda8157aee6992a59718a97b694` |
+| Commit | `ff44f01888cf356b5ef1477fe35300c0b3ab903b` |
+| Tree | `2e7b9ee5e4c551e952baee981e0aeae259297bce` |
+| Merged | [Pull request 18](https://github.com/mycplus/java-enterprise-microservices/pull/18), 2026-12-29 17:31:00 UTC |
+| Release | [article-07](https://github.com/mycplus/java-enterprise-microservices/releases/tag/article-07) |
 | Branch | `article/07-unit-testing` |
-| Compared with | `article-06` |
+| Changes | [Since `article-06`](https://github.com/mycplus/java-enterprise-microservices/compare/article-06...article-07) |
 
 ## Code shown in the article
 
