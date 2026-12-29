@@ -4,14 +4,16 @@ Product Service owns products, categories, publication status and prices. It doe
 reservations, orders or payments.
 
 It is a Spring Boot 4 application with a REST API. Products are kept in memory, so a restart brings back
-the starting catalog.
+the starting catalog. Article 08 adds the owned `product_db` schema and its Flyway migration; Article 09
+wires the application to MariaDB.
 
 **The admin routes have no login until Article 11.** For that reason `application.yml` sets
 `server.address` to `127.0.0.1`, and only your own machine can connect. Do not change it before then.
 
 ## Run it
 
-You need JDK 25. Run the commands from the repository root in a Linux shell.
+You need JDK 25 and, from Article 08 onward, Docker Engine 29 with Docker Compose 5. Run the commands
+from the repository root in a Linux shell.
 
 ```bash
 ./mvnw -B -ntp verify
@@ -47,6 +49,35 @@ java -jar services/product-service/target/product-service-0.0.1-SNAPSHOT.jar --s
 
 The page limits are the `catalog.paging` settings. The service does not start if they contradict each
 other.
+
+## Database
+
+Product Service owns `product_db` and the migration under `src/main/resources/db/migration`. The
+runtime still uses the in-memory catalog; the schema is verified now and Article 09 adds JPA, the
+DataSource and Flyway at application startup.
+
+Start the local MariaDB 12.3.4 service and apply the schema:
+
+```bash
+cp .env.example .env
+set -a; source .env; set +a
+docker compose --env-file .env -f infra/compose/compose.yaml up -d --wait
+./mvnw -B -ntp -pl services/product-service -Pdb-migrate flyway:migrate
+```
+
+The Compose service creates only `product_db` and the `product_app` user, whose grants cover only that
+schema. The port is bound to `127.0.0.1`. `.env` is ignored by Git and `.env.example` holds local
+placeholder values. The migration creates `category`, `product` and Flyway's `flyway_schema_history`,
+including the unique SKU, foreign keys, checks and indexes. Running the Flyway command again reports
+that the schema is up to date. Reset the local data with:
+
+```bash
+docker compose --env-file .env -f infra/compose/compose.yaml down -v
+```
+
+The next start creates an empty schema; run the migration again. The automated schema tests start
+their own disposable `mariadb:12.3.4` container and do not use `.env` or the Compose volume. The
+design is described in [data ownership](../../docs/architecture/data-ownership.md).
 
 ## API
 
@@ -144,20 +175,23 @@ curl -X POST http://localhost:8080/api/v1/admin/products/<id>/publish
 | `config` | Wiring, page limits, JSON settings and OpenAPI documentation |
 
 The in-memory catalog lets one request at a time touch its maps. Two administrators who edit the same
-product can still overwrite each other. Articles 08 and 09 bring a database.
+product can still overwrite each other. The `product_db` schema is ready; Article 09 maps it with JPA
+and replaces the in-memory adapter.
 
 ## Tests
 
-`./mvnw -B -ntp verify` runs everything and writes a coverage report to
-`services/product-service/target/site/jacoco/index.html`. Some smaller commands:
+`./mvnw -B -ntp verify` runs 234 unit and slice tests plus 22 MariaDB tests, and writes a coverage report
+to `services/product-service/target/site/jacoco/index.html`. Docker is required for `verify`.
+`./mvnw test` runs only the 234 tests that do not start a container. Some smaller commands:
 
 ```bash
-./mvnw -B -ntp -Dgroups=failure-demo test
+./mvnw -B -ntp -Dgroups=failure-demo verify
 ./mvnw -B -ntp -Dtest=CatalogQueryServiceTest test
 ./mvnw -B -ntp -Dtest=OpenApiContractTest test
 ./mvnw -B -ntp -Dtest=TopKMeasurement test
 ```
 
-The first shows what goes wrong without the code from each article. The second searches real products. The
-third compares the API with its contract. The fourth compares a full sort with a heap and is not part of
-the normal build. The [testing conventions](../../docs/testing/README.md) say which kind of test to write.
+The first runs the 11 failure demos, including the MariaDB shared-table demo; `test` would stop at the 9
+older demos. The second searches real products. The third compares the API with its contract. The fourth
+compares a full sort with a heap and is not part of the normal build. The
+[testing conventions](../../docs/testing/README.md) say which kind of test to write.

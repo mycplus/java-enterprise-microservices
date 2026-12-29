@@ -17,16 +17,33 @@ port, category tree traversal and a paged product query. Article 05 turns Produc
 runnable Spring Boot application with public catalog reads, admin product writes and a health
 endpoint. Article 06 adds Swagger UI, an OpenAPI contract that a test compares with the code, and one
 format for all errors. Article 07 sorts the tests by what they can find, passes the time into the code and
-adds a coverage report. The API does not change.
+adds a coverage report. Article 08 adds the ownership map, the first Flyway migration for `product_db`
+and a local MariaDB service. Product Service still keeps its catalog in memory until Article 09. The API
+does not change.
 
 The [series page](https://www.mycplus.com/programming/java/java-enterprise-microservices-tutorial/) lists all
 28 articles, published and planned.
 
-With JDK 25 installed, build it from the repository root:
+With JDK 25 and Docker Engine 29 with Docker Compose 5 installed, run the build from the repository
+root:
 
 ```bash
 ./mvnw -B -ntp verify
 ```
+
+From Article 08 onward, the build starts disposable `mariadb:12.3.4` containers for the schema tests
+and the shared-table failure demo. To start the local database and apply the Product schema:
+
+```bash
+cp .env.example .env
+set -a; source .env; set +a
+docker compose --env-file .env -f infra/compose/compose.yaml up -d --wait
+./mvnw -B -ntp -pl services/product-service -Pdb-migrate flyway:migrate
+```
+
+`.env` is ignored by Git; `.env.example` holds local placeholder values. Reset the local database
+with `docker compose --env-file .env -f infra/compose/compose.yaml down -v`, then start and migrate
+again. The automated build does not use the Compose database or its volume.
 
 Start the service with the local sample catalog:
 
@@ -47,7 +64,9 @@ The last request returns an error with the code `INVALID_REQUEST`.
 The default profile starts with the categories and no products; the `local` profile adds sample
 products. Admin routes under `/api/v1/admin/**` have no authentication until Article 11, so the
 service accepts connections only from your own machine. See the [Product Service README](services/product-service/README.md) for the
-endpoints, profiles and sample data.
+endpoints, profiles and sample data. The service reads its catalog from memory until Article 09; the
+`product_db` schema introduced in Article 08 is described in the
+[Product Service README](services/product-service/README.md#database).
 
 | No. | Article | Code | Release |
 |---:|---|---|---|
@@ -91,6 +110,8 @@ processing and no cloud deployment.
 - [Requirements](docs/requirements.md) covers the scope, the business rules and what is left out.
 - [Traceability](docs/traceability.md) shows which articles build and test each requirement.
 - [Architecture overview](docs/architecture/overview.md) describes the planned design.
+- [Data ownership and schemas](docs/architecture/data-ownership.md) maps each table to one service and
+  shows the ER diagrams.
 - [Decision records](docs/adr/README.md) give the reasons behind the main choices.
 - [OpenAPI contracts](contracts/openapi/README.md) and the [Product Service contract](contracts/openapi/product-service.yaml)
   describe the API and how generated docs are compared with the reviewed file.
