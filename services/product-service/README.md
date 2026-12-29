@@ -27,11 +27,10 @@ curl -i 'http://localhost:8080/api/v1/products?size=101'
 ```
 
 The first request returns Adjustable Stool, Task Chair and Writing Desk, with `totalElements` 9. Product
-ids are generated at startup and differ between runs. The last request shows the documented
-`INVALID_REQUEST` Problem Details body for a page size above 100.
+ids are generated at startup and differ between runs. The last request asks for too large a page and
+gets an error with the code `INVALID_REQUEST`.
 
-Open `http://localhost:8080/swagger-ui.html` for the Product Service API in Swagger UI. The UI and
-the raw `/v3/api-docs` and `/v3/api-docs.yaml` documents are available only in the `local` profile.
+Swagger UI is at `http://localhost:8080/swagger-ui.html`, only in the `local` profile.
 
 To run the packaged jar instead:
 
@@ -86,22 +85,12 @@ ignored.
 
 ## Errors and contract
 
-Failures return RFC 9457 Problem Details with `Content-Type: application/problem+json`. The body has
-`type`, `title`, `status`, `detail`, `instance`, a stable `code` and `correlationId`; validation
-failures also include sorted `errors` with `field` and `message`. Every response carries an
-`X-Correlation-ID` header. Send a safe value to keep your own trace ID, or let the service generate
-a UUID. Unexpected failures return a fixed generic detail and no stack trace or internal message.
+Every error is a Problem Details body with a stable `code` and a `correlationId`. The
+[error codes](../../docs/api/error-codes.md) list them all.
 
-The reviewed OpenAPI 3.1 contract is
-[contracts/openapi/product-service.yaml](../../contracts/openapi/product-service.yaml); its
-[contract notes](../../contracts/openapi/README.md) describe the generated view and comparison
-limits. The complete code list, envelope and logging policy are in the
-[error catalog](../../docs/api/error-codes.md). Changes follow the
-[API versioning rule](../../docs/api/versioning.md).
-
-The admin routes still have no authentication until Article 11. Swagger UI and the generated
-document are local development aids, not a deployment feature. API payloads are JSON only;
-`/v3/api-docs.yaml` is a generated document endpoint, not another API representation.
+The [OpenAPI contract](../../contracts/openapi/product-service.yaml) describes the API, and a test compares it
+with the code. See the [contract notes](../../contracts/openapi/README.md) before you change a route or a
+field.
 
 ## Sample catalog
 

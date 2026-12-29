@@ -62,21 +62,4 @@ The full catalog is in [error-codes.md](error-codes.md). Adding a new error code
 operation is a minor change under the client rule above. Removing a code, changing a type URI, or
 changing a code's status or meaning is breaking.
 
-## Changing the contract
-
-1. Edit the contract first and review the change against this rule.
-2. Update the controller, DTOs, advice, `ApiErrorCode` or OpenAPI customizer to match.
-3. Update the error catalog, README or versioning note when behavior or taxonomy changes.
-4. Run `./mvnw -B -ntp verify`. The `OpenApiContractTest` compares the generated `/v3/api-docs`
-   with the checked-in contract and fails when they drift.
-5. Update runtime error tests when a new failure path or code is added.
-
-The generated `/v3/api-docs` and Swagger UI are the implementation view, not the source of truth.
-The authored file in `contracts/openapi/` is the reviewed agreement. The comparison checks the
-structural API surface; deeper contract and integration testing belongs to Article 14.
-
-## Current scope
-
-All current routes are `/api/v1`. There is no `/api/v2` route and no deprecation header or media
-type versioning. Product Service is local only; its admin routes have no authentication until
-Article 11. This rule does not claim a production gateway or a published external API.
+[OpenAPI contracts](../../contracts/openapi/README.md) lists the steps for a change.

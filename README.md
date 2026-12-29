@@ -15,10 +15,8 @@ Articles 01 and 02 cover the requirements and the service design. Article 03 add
 prices and categories of Product Service. Article 04 adds an in-memory catalog behind the repository
 port, category tree traversal and a paged product query. Article 05 turns Product Service into a
 runnable Spring Boot application with public catalog reads, admin product writes and a health
-endpoint. Article 06 writes the OpenAPI 3.1 contract in `contracts/openapi/`, serves Swagger UI and
-`/v3/api-docs` in the local profile, and replaces the default error body with RFC 9457 Problem
-Details, stable error codes and correlation IDs. It also compares the generated document with the
-contract.
+endpoint. Article 06 adds Swagger UI, an OpenAPI contract that a test compares with the code, and one
+format for all errors.
 
 The [series page](https://www.mycplus.com/programming/java/java-enterprise-microservices-tutorial/) lists all
 28 articles, published and planned.
@@ -35,8 +33,8 @@ Start the service with the local sample catalog:
 ./mvnw -B -ntp -pl services/product-service spring-boot:run -Dspring-boot.run.profiles=local
 ```
 
-Open `http://localhost:8080/swagger-ui.html` for the local Swagger UI. The default profile does not
-serve it. In another shell, request a page of products, check health and send a bad page size:
+Open `http://localhost:8080/swagger-ui.html` to see and try the API. In another shell, request a page of
+products, check health and send a bad page size:
 
 ```bash
 curl 'http://localhost:8080/api/v1/products?size=3&sort=PRICE_ASC'
@@ -44,7 +42,7 @@ curl http://localhost:8080/actuator/health
 curl -i 'http://localhost:8080/api/v1/products?size=101'
 ```
 
-The last request returns the documented `INVALID_REQUEST` Problem Details body.
+The last request returns an error with the code `INVALID_REQUEST`.
 The default profile starts with the categories and no products; the `local` profile adds sample
 products. Admin routes under `/api/v1/admin/**` have no authentication until Article 11, so the
 service accepts connections only from your own machine. See the [Product Service README](services/product-service/README.md) for the
@@ -63,7 +61,7 @@ To look at the project as it was for an article, check out its tag:
 ```text
 git clone https://github.com/mycplus/java-enterprise-microservices.git
 cd java-enterprise-microservices
-git switch --detach article-05-v1.1
+git switch --detach article-06
 ```
 
 ## What the application does
