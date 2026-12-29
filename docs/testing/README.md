@@ -1,12 +1,14 @@
 # Testing Conventions
 
 ```bash
-./mvnw -B -ntp verify                                  # everything, plus the coverage report
-./mvnw -B -ntp -Dgroups=failure-demo test              # what goes wrong without the code from each article
+./mvnw -B -ntp verify                                  # unit, slice and MariaDB tests, plus coverage
+./mvnw -B -ntp -Dgroups=failure-demo verify            # what goes wrong without the code from each article
 ./mvnw -B -ntp -Dtest=CatalogQueryServiceTest test     # one class
 ```
 
 The coverage report is `services/product-service/target/site/jacoco/index.html`. CI attaches it to each run.
+From Article 08 onward, `verify` needs Docker: the `*IT` tests and the MariaDB failure demo start a
+`mariadb:12.3.4` container with Testcontainers. `./mvnw test` skips those and runs the rest.
 
 ## Which kind of test
 
@@ -19,6 +21,7 @@ Use the first one in this list that runs the code you are worried about.
 | Service test with a mocked repository | `CatalogAdminServiceTest` | Failures that are hard to cause, and "nothing was saved" |
 | Web slice | `ProductControllerWebTest`, `AdminProductControllerWebTest` | Paths, JSON, validation, status codes |
 | Whole application | `CatalogApiIntegrationTest`, `ApiErrorContractTest`, `OpenApiContractTest` | Wiring, filters, the API contract |
+| Database | `ProductSchemaIT` | Flyway from an empty MariaDB, constraints, indexes and the schema user |
 
 A mock returns what the test told it to return. It can't show a mistake in the class it replaces.
 
@@ -45,6 +48,17 @@ Spring Boot 4. `@MockBean` no longer exists; `@MockitoBean` is part of Spring Fr
 
 Each different set of annotations starts another Spring context. Reuse an existing setup where you can.
 
+## Database tests
+
+`ProductSchemaIT` runs in the Failsafe phase of `verify`. Testcontainers is a test library that starts a
+real Docker container for the test, waits for it to be ready, gives the test a JDBC URL and removes it
+afterward. It is not an in-memory database: Flyway, foreign keys, check constraints, unique indexes and
+the MariaDB error codes are the real ones. The container runs `mariadb:12.3.4`; Docker is required.
+
+The migration is applied with Flyway from an empty `product_db`. Tests then insert rows with JDBC and
+expect specific SQL states and constraint names. They use their own container and never the local
+Compose database or `.env`.
+
 ## Time and test data
 
 `CatalogAdminService` reads a `Clock`, and `Product` gets the time as an argument. Nothing in `domain` or
@@ -64,4 +78,6 @@ line can still be wrong: every line of `CatalogQueryService.search` stays covere
 ## Failure demos
 
 A demo with a deliberately wrong class lives in a test package such as `com.mycplus.article07.naive`, has the
-tag `failure-demo` and passes. It never goes into `src/main`.
+tag `failure-demo` and passes. The shared-table demo in `com.mycplus.article08.naive` is an `*IT` because
+it starts MariaDB, so run `-Dgroups=failure-demo verify`; `-Dgroups=failure-demo test` reaches only the
+non-container demos. A demo never goes into `src/main`.

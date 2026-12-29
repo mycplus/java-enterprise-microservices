@@ -1,0 +1,127 @@
+# Data Ownership and Schemas
+
+**Status:** Target logical model for the six business services. `product_db` is the first executable
+schema from Article 08; the other schemas are added with their owning services. Only `product_db`
+and its migration are built now.
+
+Each service owns one schema and one database user. The local MariaDB server hosts several
+schemas, but that is a deployment choice: a schema has one writer, and no service reads another
+service's tables. There are no cross-schema foreign keys, views, triggers or joins.
+
+## Ownership map
+
+![Six service boxes own separate schemas; Order holds copies of product and contact values.](diagrams/data-ownership.svg)
+
+*Figure 1. One schema per service. Order keeps copies of product and contact values, not a join.*
+
+| Owner | Schema | Tables in the target model | Notes |
+|---|---|---|---|
+| User | `user_db` | `customer_profile`, `customer_address` | Keycloak owns credentials and roles. User stores the subject link only |
+| Product | `product_db` | `category`, `product` | Schema built in Article 08; no stock or order columns |
+| Inventory | `inventory_db` | `inventory_item`, `stock_reservation`, `stock_reservation_line` | Stock and reservations; `product_id` is a reference |
+| Order | `order_db` | `orders`, `order_line`, `order_status_history` | Lines, history and snapshots; no Product or User foreign keys |
+| Payment | `payment_db` | `payment`, `refund` | Provider references only; no card data and no Order foreign key |
+| Notification | `notification_db` | `notification` | Recipient copied from the order; no Order foreign key |
+| Keycloak | `keycloak_db` | Keycloak-owned | App services never query it or hold grants on it |
+
+The API Gateway, Kafka and Redis hold no persistent business data. The Gateway routes requests;
+Kafka carries messages; Redis is a cache that can be rebuilt.
+
+`order_saga` belongs to Article 24. `outbox_message` and `processed_message` belong to Article 23.
+They are not part of this model or the Article 08 migration.
+
+## References, copies and joins
+
+A **reference** is a UUID copied across a service boundary. It is never a foreign key and does not
+prove that the referenced row still exists. The owning service answers questions about its own data
+through its API or messages.
+
+A **snapshot** is a value copied on purpose because later changes must not rewrite history. A
+snapshot is not kept in sync with its source. Order uses snapshots for product name, unit price,
+currency and line total, and for contact email and shipping address. The values are accepted once
+and read from `order_db` alone.
+
+| Change at the owner | What the consumer stores | Kind | Effect on the stored value |
+|---|---|---|---|
+| Product changes its price or name | `order_line.product_name`, `unit_price`, `currency`, `line_total` | Snapshot | Existing orders keep the old values; new orders copy the new ones |
+| User changes a profile or address | `orders.contact_email` and the shipping fields | Snapshot | Existing orders keep the values accepted at checkout |
+| Product exists | `inventory_item.product_id`, `stock_reservation_line.product_id`, `order_line.product_id` | Reference | No Product foreign key. Inventory and Order validate their own state |
+| Keycloak user exists | `customer_profile.keycloak_subject`, `orders.customer_id` | Reference | No foreign key to Keycloak or User. The subject is the identity link |
+| Order exists | `stock_reservation.order_id`, `payment.order_id`, `notification.order_id` | Reference | No Order foreign key; each owner enforces its own uniqueness |
+
+`orders.customer_id` stores the Keycloak subject. User Service maps that subject to one
+`customer_profile` through the unique `keycloak_subject`. Order can accept an order without calling
+User Service and keeps its own copy of the contact and address values.
+
+## ER diagrams
+
+Each diagram shows only relationships inside its own schema. Reference lines between services are
+deliberately absent. User, Inventory, Order and Payment show the target tables for their owning
+articles; Product is the schema executed by Article 08.
+
+### Product
+
+![ER diagram: category has a parent; product has unique SKU, price, category and timestamps. One category classifies many products.](diagrams/database-product.svg)
+
+*Figure 2. Product Service owns both tables. Keys and checks cover one row; category cycles stay in the domain.*
+
+The migration is
+[`V1__create_product_catalog.sql`](../../services/product-service/src/main/resources/db/migration/V1__create_product_catalog.sql).
+`product_db` contains `category`, `product` and Flyway's `flyway_schema_history`. Names use
+`utf8mb4_uca1400_as_ci`; `sku`, `status` and `currency` use `ascii_bin`. Identifiers use MariaDB's
+native `UUID` type. Prices use `DECIMAL(19,2)` and a USD check.
+
+The database enforces keys, the unique SKU, both foreign keys, the allowed status names, a positive
+price, USD currency, the SKU format and names that are more than spaces. A price with a third decimal is
+rounded, not rejected; `Money` rejects it. The database does not enforce publication transitions,
+archived immutability, name trimming or multi-row category cycles. Most of these rules need earlier
+state or several rows, so `Product`, `PublicationStatus` and `CategoryTree` keep them. `version` is reserved
+for the optimistic locking added with JPA in Article 09; it is not part of the domain yet.
+
+The indexes cover the active-only list in name and price order, category lookup and the foreign keys.
+A name or SKU search that starts with `%` cannot use a normal B-tree index; at this catalog size it
+scans the matching active rows. Article 09 checks the query plans and parity with the in-memory
+sorting behavior.
+
+There is no `slug` column and no unique category name. The domain and API have neither, and equal
+category names are allowed today.
+
+### User
+
+![ER diagram: customer_profile has a unique keycloak_subject and default address; one profile owns many customer_address rows.](diagrams/database-user.svg)
+
+*Figure 3. A profile owns its addresses. The single default pointer gives at most one default, checked in the User transaction.*
+
+### Inventory
+
+![ER diagram: inventory_item has on_hand and reserved; one reservation has many lines. product_id is an opaque reference.](diagrams/database-inventory.svg)
+
+*Figure 4. Inventory owns stock and reservations. It stores product_id as a reference, with no Product price or name.*
+
+### Order
+
+![ER diagram: orders holds contact and address copies; order_line keeps name and price snapshots; order_status_history records changes.](diagrams/database-order.svg)
+
+*Figure 5. Order owns its lines, history and snapshots. A later Product or User change cannot rewrite an accepted order.*
+
+### Payment
+
+![ER diagram: payment has a unique order_id and provider idempotency key; refund has a unique order_id and one payment. No card data.](diagrams/database-payment.svg)
+
+*Figure 6. Payment owns charges and refunds, with provider references and an opaque order_id. It stores no card data.*
+
+## Migrations
+
+Flyway owns every schema. Each service keeps its migration files under
+`services/<service>/src/main/resources/db/migration/` and has its own `flyway_schema_history` table
+inside its schema. Applied migrations are never edited; later schema changes add a new version.
+
+Article 08 applies the Product migration through the Maven profile `db-migrate` against the local
+Compose database and from an empty `mariadb:12.3.4` container in the integration test. The Product
+Service runtime still keeps its catalog in memory until Article 09 wires the DataSource, JPA and
+Flyway startup. The local database is reset with `docker compose ... down -v`; the initialization
+scripts run again only when the data volume is empty.
+
+The command and the connection variables are documented in the
+[Product Service README](../../services/product-service/README.md) and the
+[root README](../../README.md).

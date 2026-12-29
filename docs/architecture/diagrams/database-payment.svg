@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 430" width="800" height="453" style="width:100%; min-width:600px; height:auto;" role="img" aria-label="ER diagram: payment has a unique order_id and provider idempotency key; refund has a unique order_id and one payment. No card data.">
+<rect width="760" height="430" fill="#F4F5F7"/>
+<text x="380.0" y="32" font-family="Arial, Helvetica, sans-serif" font-size="20.5" font-weight="700" fill="#1F2937" text-anchor="middle">Payment Service: payment_db</text>
+<text x="380.0" y="54" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="400" fill="#4B5563" text-anchor="middle">One payment per order and at most one refund. order_id is an opaque Order reference.</text>
+<rect x="40" y="96" width="310" height="226" rx="10" fill="#FFFFFF" stroke="#1A6FD4" stroke-width="1.8"/>
+<text x="52" y="119" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="700" fill="#1F2937" text-anchor="start">payment</text>
+<line x1="50" y1="130" x2="340" y2="130" stroke="#D6E4F7" stroke-width="1.2"/>
+<text x="52" y="147" font-family="DejaVu Sans Mono, Consolas, monospace" font-size="12.5" font-weight="400" fill="#1F2937" text-anchor="start">id</text>
+<text x="338" y="147" font-family="Arial, Helvetica, sans-serif" font-size="10" font-weight="700" fill="#1A6FD4" text-anchor="end">PK</text>
+<text x="52" y="170" font-family="DejaVu Sans Mono, Consolas, monospace" font-size="12.5" font-weight="400" fill="#1F2937" text-anchor="start">order_id</text>
+<text x="338" y="170" font-family="Arial, Helvetica, sans-serif" font-size="10" font-weight="700" fill="#1A6FD4" text-anchor="end">UQ</text>
+<text x="52" y="193" font-family="DejaVu Sans Mono, Consolas, monospace" font-size="12.5" font-weight="400" fill="#1F2937" text-anchor="start">amount</text>
+<text x="52" y="216" font-family="DejaVu Sans Mono, Consolas, monospace" font-size="12.5" font-weight="400" fill="#1F2937" text-anchor="start">currency</text>
+<text x="52" y="239" font-family="DejaVu Sans Mono, Consolas, monospace" font-size="12.5" font-weight="400" fill="#1F2937" text-anchor="start">status</text>
+<text x="52" y="262" font-family="DejaVu Sans Mono, Consolas, monospace" font-size="12.5" font-weight="400" fill="#1F2937" text-anchor="start">provider_idempotency_key</text>
+<text x="338" y="262" font-family="Arial, Helvetica, sans-serif" font-size="10" font-weight="700" fill="#1A6FD4" text-anchor="end">UQ</text>
+<text x="52" y="285" font-family="DejaVu Sans Mono, Consolas, monospace" font-size="12.5" font-weight="400" fill="#1F2937" text-anchor="start">provider_reference</text>
+<text x="52" y="308" font-family="DejaVu Sans Mono, Consolas, monospace" font-size="12.5" font-weight="400" fill="#1F2937" text-anchor="start">version</text>
+<rect x="430" y="96" width="290" height="203" rx="10" fill="#FFFFFF" stroke="#1A6FD4" stroke-width="1.8"/>
+<text x="442" y="119" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="700" fill="#1F2937" text-anchor="start">refund</text>
+<line x1="440" y1="130" x2="710" y2="130" stroke="#D6E4F7" stroke-width="1.2"/>
+<text x="442" y="147" font-family="DejaVu Sans Mono, Consolas, monospace" font-size="12.5" font-weight="400" fill="#1F2937" text-anchor="start">id</text>
+<text x="708" y="147" font-family="Arial, Helvetica, sans-serif" font-size="10" font-weight="700" fill="#1A6FD4" text-anchor="end">PK</text>
+<text x="442" y="170" font-family="DejaVu Sans Mono, Consolas, monospace" font-size="12.5" font-weight="400" fill="#1F2937" text-anchor="start">payment_id</text>
+<text x="708" y="170" font-family="Arial, Helvetica, sans-serif" font-size="10" font-weight="700" fill="#1A6FD4" text-anchor="end">FK</text>
+<text x="442" y="193" font-family="DejaVu Sans Mono, Consolas, monospace" font-size="12.5" font-weight="400" fill="#1F2937" text-anchor="start">order_id</text>
+<text x="708" y="193" font-family="Arial, Helvetica, sans-serif" font-size="10" font-weight="700" fill="#1A6FD4" text-anchor="end">UQ</text>
+<text x="442" y="216" font-family="DejaVu Sans Mono, Consolas, monospace" font-size="12.5" font-weight="400" fill="#1F2937" text-anchor="start">amount</text>
+<text x="442" y="239" font-family="DejaVu Sans Mono, Consolas, monospace" font-size="12.5" font-weight="400" fill="#1F2937" text-anchor="start">currency</text>
+<text x="442" y="262" font-family="DejaVu Sans Mono, Consolas, monospace" font-size="12.5" font-weight="400" fill="#1F2937" text-anchor="start">status</text>
+<text x="442" y="285" font-family="DejaVu Sans Mono, Consolas, monospace" font-size="12.5" font-weight="400" fill="#1F2937" text-anchor="start">provider_idempotency_key</text>
+<text x="708" y="285" font-family="Arial, Helvetica, sans-serif" font-size="10" font-weight="700" fill="#1A6FD4" text-anchor="end">UQ</text>
+<line x1="350" y1="170" x2="430" y2="170" stroke="#4B5563" stroke-width="1.8"/>
+<polygon points="430,170 423,166 423,174" fill="#4B5563"/>
+<text x="390" y="158" font-family="Arial, Helvetica, sans-serif" font-size="11" font-weight="700" fill="#4B5563" text-anchor="middle">0..1</text>
+<text x="390" y="189" font-family="Arial, Helvetica, sans-serif" font-size="11" font-weight="700" fill="#4B5563" text-anchor="middle">refund</text>
+<text x="40" y="350" font-family="Arial, Helvetica, sans-serif" font-size="11.5" font-weight="400" fill="#4B5563" text-anchor="start">order_id is an opaque Order reference.</text>
+<text x="40" y="370" font-family="Arial, Helvetica, sans-serif" font-size="11.5" font-weight="400" fill="#4B5563" text-anchor="start">At most one payment per order.</text>
+<text x="40" y="390" font-family="Arial, Helvetica, sans-serif" font-size="11.5" font-weight="400" fill="#4B5563" text-anchor="start">No card data, only provider references.</text>
+<text x="430" y="350" font-family="Arial, Helvetica, sans-serif" font-size="11.5" font-weight="400" fill="#4B5563" text-anchor="start">At most one full refund per order.</text>
+<text x="430" y="370" font-family="Arial, Helvetica, sans-serif" font-size="11.5" font-weight="400" fill="#4B5563" text-anchor="start">Refund amount equals the captured amount.</text>
+<text x="430" y="390" font-family="Arial, Helvetica, sans-serif" font-size="11.5" font-weight="400" fill="#4B5563" text-anchor="start">Only a SUCCEEDED payment is refundable.</text>
+</svg>

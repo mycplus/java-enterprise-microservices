@@ -122,6 +122,7 @@ for learning and unsuitable for production.
 | Subject | Articles |
 |---|---|
 | Service boundaries and communication | 02: [context](context.md), [boundaries](service-boundaries.md), [communication](communication.md) |
+| Data ownership, schemas and ER diagrams | 08: [data ownership](data-ownership.md) |
 | Domain types | 03 |
 | REST API, contracts and errors | 05, 06 |
 | Schemas, migrations and persistence | 08, 09 |

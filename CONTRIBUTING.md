@@ -44,6 +44,8 @@ Follow the package layout already used by the service you are changing. Test the
 success, because most of this series is about what happens when something goes wrong.
 
 The [testing conventions](docs/testing/README.md) help you choose the kind of test.
+From Article 08 onward, run `./mvnw -B -ntp verify` with Docker available: the MariaDB migration and
+constraint tests use Testcontainers. The smaller `./mvnw test` command skips those container tests.
 
 Use made-up data. Never commit passwords, tokens, private keys, card numbers or real personal data. An
 `.env.example` file may show the names of settings, without real values.
