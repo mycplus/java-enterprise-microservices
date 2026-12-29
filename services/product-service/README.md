@@ -66,10 +66,13 @@ docker compose --env-file .env -f infra/compose/compose.yaml up -d --wait --wait
 ```
 
 The Compose service creates only `product_db` and the `product_app` user, whose grants cover only that
-schema. The port is bound to `127.0.0.1`. `.env` is ignored by Git and `.env.example` holds local
-placeholder values. The migration creates `category`, `product` and Flyway's `flyway_schema_history`,
-including the unique SKU, foreign keys, checks and indexes. Running the Flyway command again reports
-that the schema is up to date. Reset the local data with:
+schema. The port is bound to `127.0.0.1`. If port 3306 is taken, change `PRODUCT_DB_PORT` in `.env` and
+load the file again; the connection URL follows it. `.env` is ignored by Git and `.env.example` holds
+local placeholder values.
+
+The migration creates `category`, `product` and Flyway's `flyway_schema_history`, including the unique
+SKU, foreign keys, checks and indexes. Running the Flyway command again reports that the schema is up to
+date. Reset the local data with:
 
 ```bash
 docker compose --env-file .env -f infra/compose/compose.yaml down -v
@@ -180,7 +183,7 @@ and replaces the in-memory adapter.
 
 ## Tests
 
-`./mvnw -B -ntp verify` runs 234 unit, slice and full-context tests plus 22 MariaDB tests, and writes a coverage report
+`./mvnw -B -ntp verify` runs 234 unit, slice and full-context tests plus 26 MariaDB tests, and writes a coverage report
 to `services/product-service/target/site/jacoco/index.html`. Docker is required for `verify`.
 `./mvnw test` runs only the 234 tests that do not start a container. Some smaller commands:
 
