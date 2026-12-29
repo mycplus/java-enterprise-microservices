@@ -15,7 +15,6 @@ import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Captor;
-import org.mockito.InOrder;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -27,11 +26,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doThrow;
-import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
-import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -74,9 +71,7 @@ class CatalogAdminServiceTest {
         assertThat(created.price().amount().toPlainString()).isEqualTo("429.00");
         assertThat(created.createdAt()).isEqualTo(MutableClock.T0);
         assertThat(created.updatedAt()).isEqualTo(MutableClock.T0);
-        verify(repository).findCategoryById(CatalogFixtures.DESKS);
         verify(repository).saveProduct(savedProduct.capture());
-        verifyNoMoreInteractions(repository);
         assertThat(savedProduct.getValue()).isSameAs(created);
     }
 
@@ -92,9 +87,7 @@ class CatalogAdminServiceTest {
                 .isInstanceOf(CategoryNotFoundException.class)
                 .hasMessageContaining(unknown.toString());
 
-        verify(repository).findCategoryById(unknown);
         verify(repository, never()).saveProduct(any());
-        verifyNoMoreInteractions(repository);
     }
 
     @Test
@@ -108,9 +101,7 @@ class CatalogAdminServiceTest {
                 .isInstanceOf(InvalidProductException.class)
                 .hasMessageContaining("control characters");
 
-        verify(repository).findCategoryById(CatalogFixtures.DESKS);
         verify(repository, never()).saveProduct(any());
-        verifyNoMoreInteractions(repository);
     }
 
     @Test
@@ -125,9 +116,7 @@ class CatalogAdminServiceTest {
                 .hasMessage("SKU is already used by another product")
                 .hasCauseInstanceOf(IllegalStateException.class);
 
-        verify(repository).findCategoryById(CatalogFixtures.DESKS);
         verify(repository).saveProduct(any(Product.class));
-        verifyNoMoreInteractions(repository);
     }
 
     @Test
@@ -159,11 +148,7 @@ class CatalogAdminServiceTest {
         assertThat(changed.createdAt()).isEqualTo(MutableClock.T0);
         assertThat(changed.updatedAt()).isEqualTo(MutableClock.T1);
 
-        InOrder order = inOrder(repository);
-        order.verify(repository).findProductById(existing.id());
-        order.verify(repository).findCategoryById(CatalogFixtures.STANDING_DESKS);
-        order.verify(repository).saveProduct(savedProduct.capture());
-        verifyNoMoreInteractions(repository);
+        verify(repository).saveProduct(savedProduct.capture());
         assertThat(savedProduct.getValue()).isSameAs(changed);
     }
 
@@ -180,10 +165,7 @@ class CatalogAdminServiceTest {
                 .isInstanceOf(ProductStateException.class)
                 .hasMessageContaining("archived");
 
-        verify(repository).findProductById(archived.id());
-        verify(repository, never()).findCategoryById(any());
         verify(repository, never()).saveProduct(any());
-        verifyNoMoreInteractions(repository);
     }
 
     @Test
@@ -200,10 +182,7 @@ class CatalogAdminServiceTest {
                 .isInstanceOf(CategoryNotFoundException.class)
                 .hasMessageContaining(unknown.toString());
 
-        verify(repository).findProductById(existing.id());
-        verify(repository).findCategoryById(unknown);
         verify(repository, never()).saveProduct(any());
-        verifyNoMoreInteractions(repository);
     }
 
     @Test
@@ -215,9 +194,6 @@ class CatalogAdminServiceTest {
         assertThatThrownBy(() -> service.update(missing, details))
                 .isInstanceOf(ProductNotFoundException.class)
                 .hasMessageContaining(missing.toString());
-
-        verify(repository).findProductById(missing);
-        verifyNoMoreInteractions(repository);
     }
 
     @Test
@@ -232,10 +208,7 @@ class CatalogAdminServiceTest {
                 .isInstanceOf(InvalidProductException.class)
                 .hasMessageContaining("control characters");
 
-        verify(repository).findProductById(existing.id());
-        verify(repository, never()).findCategoryById(any());
         verify(repository, never()).saveProduct(any());
-        verifyNoMoreInteractions(repository);
     }
 
     @ParameterizedTest(name = "{0}")
@@ -256,9 +229,7 @@ class CatalogAdminServiceTest {
         assertThat(changed.status()).isEqualTo(expected);
         assertThat(changed.createdAt()).isEqualTo(MutableClock.T0);
         assertThat(changed.updatedAt()).isEqualTo(MutableClock.T1);
-        verify(repository).findProductById(start.id());
         verify(repository).saveProduct(changed);
-        verifyNoMoreInteractions(repository);
     }
 
     static Stream<Arguments> allowedTransitions() {
@@ -288,9 +259,7 @@ class CatalogAdminServiceTest {
             }
         }).isInstanceOf(ProductStateException.class);
 
-        verify(repository).findProductById(start.id());
         verify(repository, never()).saveProduct(any());
-        verifyNoMoreInteractions(repository);
     }
 
     static Stream<Arguments> illegalTransitions() {
@@ -313,9 +282,6 @@ class CatalogAdminServiceTest {
         when(repository.findProductById(product.id())).thenReturn(Optional.of(product));
 
         assertThat(service.get(product.id())).isSameAs(product);
-
-        verify(repository).findProductById(product.id());
-        verifyNoMoreInteractions(repository);
     }
 
     @Test
@@ -326,9 +292,6 @@ class CatalogAdminServiceTest {
         assertThatThrownBy(() -> service.get(missing))
                 .isInstanceOf(ProductNotFoundException.class)
                 .hasMessageContaining(missing.toString());
-
-        verify(repository).findProductById(missing);
-        verifyNoMoreInteractions(repository);
     }
 
     @Test

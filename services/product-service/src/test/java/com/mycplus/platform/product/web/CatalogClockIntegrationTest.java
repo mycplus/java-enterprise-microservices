@@ -21,7 +21,8 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Proves the production Clock bean and the @Primary test clock are wired through the real context.
+ * Checks that the assembled application takes its time from the injected clock. The test clock
+ * replaces the system clock here.
  */
 @SpringBootTest
 @AutoConfigureMockMvc

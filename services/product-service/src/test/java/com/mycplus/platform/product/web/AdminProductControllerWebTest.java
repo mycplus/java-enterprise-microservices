@@ -134,7 +134,9 @@ class AdminProductControllerWebTest {
         ArgumentCaptor<ProductDetails> details = ArgumentCaptor.forClass(ProductDetails.class);
         verify(adminService).update(eq(id), details.capture());
         verifyNoMoreInteractions(adminService);
+        assertThat(details.getValue().sku().value()).isEqualTo("DSK-WEB-UPDATE");
         assertThat(details.getValue().name()).isEqualTo("Updated Desk");
+        assertThat(details.getValue().categoryId()).isEqualTo(CatalogFixtures.DESKS);
         assertThat(details.getValue().price().amount().toPlainString()).isEqualTo("525.50");
     }
 
