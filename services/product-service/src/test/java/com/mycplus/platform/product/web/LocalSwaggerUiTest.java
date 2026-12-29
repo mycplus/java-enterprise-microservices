@@ -46,6 +46,11 @@ class LocalSwaggerUiTest {
                 "#/components/responses/InternalError",
                 "X-Correlation-ID",
                 "\"operationId\":\"createProduct\"");
+
+        mockMvc.perform(get("/v3/api-docs.yaml"))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Content-Type",
+                        org.hamcrest.Matchers.containsString("application/vnd.oai.openapi")));
     }
 
     @Test

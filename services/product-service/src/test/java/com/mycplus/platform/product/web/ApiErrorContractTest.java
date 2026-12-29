@@ -76,6 +76,21 @@ class ApiErrorContractTest {
     }
 
     @Test
+    void validationStillReturnsProblemDetailsForAnHtmlAcceptHeader() throws Exception {
+        MvcResult result = expectProblem(
+                post("/api/v1/admin/products")
+                        .accept(MediaType.TEXT_HTML)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"sku":"","name":"Desk","price":"10.00","categoryId":"%s"}
+                                """.formatted(CatalogFixtures.DESKS)),
+                ApiErrorCode.VALIDATION_FAILED,
+                "One or more fields are invalid.",
+                "/api/v1/admin/products");
+        assertThat(bodyOf(result)).contains("must not be blank");
+    }
+
+    @Test
     void malformedBodiesAndWrongTypesReturnInvalidRequest() throws Exception {
         expectProblem(
                 post("/api/v1/admin/products")
@@ -290,12 +305,51 @@ class ApiErrorContractTest {
     }
 
     @Test
+    void yamlIsForGeneratedDocsNotApiPayloads() throws Exception {
+        expectProblem(
+                get("/api/v1/products").accept(MediaType.valueOf("application/yaml")),
+                ApiErrorCode.NOT_ACCEPTABLE,
+                "No acceptable response representation is available.",
+                "/api/v1/products");
+
+        expectProblem(
+                post("/api/v1/admin/products")
+                        .contentType(MediaType.valueOf("application/yaml"))
+                        .content("""
+                                sku: DSK-YAML-06
+                                name: YAML Desk
+                                price: "10.00"
+                                categoryId: "%s"
+                                """.formatted(CatalogFixtures.DESKS)),
+                ApiErrorCode.UNSUPPORTED_MEDIA_TYPE,
+                "The request Content-Type is not supported.",
+                "/api/v1/admin/products");
+    }
+
+    @Test
     void unacceptableRepresentationsReturnProblemDetails() throws Exception {
         expectProblem(
                 get("/api/v1/products").accept(MediaType.APPLICATION_XML),
                 ApiErrorCode.NOT_ACCEPTABLE,
                 "No acceptable response representation is available.",
                 "/api/v1/products");
+    }
+
+    @Test
+    void otherStandardClientErrorsKeepTheirStatusUnderRequestRejected() throws Exception {
+        MvcResult result = mockMvc.perform(get("/api/v1/test/rejected"))
+                .andExpect(status().isTooManyRequests())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(header().exists("X-Correlation-ID"))
+                .andExpect(jsonPath("$.type").value("urn:mycplus:problem:request-rejected"))
+                .andExpect(jsonPath("$.title").value("Request rejected"))
+                .andExpect(jsonPath("$.status").value(429))
+                .andExpect(jsonPath("$.detail").value("The request could not be processed."))
+                .andExpect(jsonPath("$.instance").value("/api/v1/test/rejected"))
+                .andExpect(jsonPath("$.code").value("REQUEST_REJECTED"))
+                .andReturn();
+        assertThat((String) JsonPath.read(bodyOf(result), "$.correlationId"))
+                .isEqualTo(result.getResponse().getHeader("X-Correlation-ID"));
     }
 
     @Test

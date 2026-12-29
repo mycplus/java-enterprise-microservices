@@ -1,9 +1,11 @@
 package com.mycplus.article06.support;
 
 import jakarta.validation.constraints.Min;
+import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.server.ResponseStatusException;
 
 /**
  * Test-only routes that fail in ways the production API does not expose. They live outside the
@@ -25,6 +27,11 @@ public class ExplodingController {
 
     @GetMapping("/api/v1/test/required-parameter")
     public String requiredParameter(@RequestParam String q) {
-        return q;
+        return "received";
+    }
+
+    @GetMapping("/api/v1/test/rejected")
+    public String rejected() {
+        throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, "test-only fallback");
     }
 }

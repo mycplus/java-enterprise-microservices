@@ -93,8 +93,12 @@ final class OpenApiContractComparator {
 
         Map<String, Object> responses = new TreeMap<>();
         for (Map.Entry<String, Object> rawResponse : mapOrEmpty(operation.get("responses")).entrySet()) {
-            Map<String, Object> response = resolveReference(document, mapOrEmpty(rawResponse.getValue()));
+            Map<String, Object> responseReference = mapOrEmpty(rawResponse.getValue());
+            Map<String, Object> response = resolveReference(document, responseReference);
             Map<String, Object> responseProjection = new TreeMap<>();
+            if (responseReference.get("$ref") != null) {
+                responseProjection.put("ref", responseReference.get("$ref"));
+            }
 
             Map<String, Object> headers = new TreeMap<>();
             for (Map.Entry<String, Object> rawHeader : mapOrEmpty(response.get("headers")).entrySet()) {

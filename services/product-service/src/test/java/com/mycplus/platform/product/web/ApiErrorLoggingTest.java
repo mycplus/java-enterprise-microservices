@@ -33,7 +33,7 @@ class ApiErrorLoggingTest {
     private MockMvc mockMvc;
 
     @Test
-    void usesTheCatalogLogLevelsAndNeverLogsUnexpectedExceptionDetailsAsTheMessage() throws Exception {
+    void usesTheCatalogLogLevelsAndKeepsUnexpectedDetailsOutOfTheFormattedMessage() throws Exception {
         Logger logger = (Logger) LoggerFactory.getLogger(ApiExceptionHandler.class);
         Level previous = logger.getLevel();
         ListAppender<ILoggingEvent> appender = new ListAppender<>();

@@ -116,6 +116,19 @@ class OpenApiContractTest {
                 value.contains("ProblemDetails.properties.code.enum") && value.contains("INTERNAL_ERROR"));
     }
 
+    @Test
+    void comparisonDetectsAWrongSharedErrorReference() throws Exception {
+        Map<String, Object> generated = generated();
+        Map<String, Object> create = map(map(generated.get("paths")).get("/api/v1/admin/products"));
+        Map<String, Object> responses = map(map(create.get("post")).get("responses"));
+        map(responses.get("400")).put("$ref", "#/components/responses/InternalError");
+
+        List<String> differences = OpenApiContractComparator.differences(contract(), generated);
+        assertThat(differences).anyMatch(value ->
+                value.contains("/api/v1/admin/products.post.responses.400.ref")
+                        && value.contains("InternalError"));
+    }
+
     private Map<String, Object> generated() throws Exception {
         MvcResult result = mockMvc.perform(get("/v3/api-docs"))
                 .andExpect(status().isOk())
