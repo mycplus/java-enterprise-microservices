@@ -75,7 +75,8 @@ The product list takes these query parameters:
 
 A write has four fields: `sku`, `name`, `price` and `categoryId`. The price is a string such as
 `"549.00"`, and a JSON number is refused. The server chooses the id and the status. Other fields are
-ignored.
+ignored. The service also records internal `createdAt` and `updatedAt` instants from an injected
+`Clock`; they are not in the response or the API contract.
 
 | Status | When |
 |---|---|
@@ -148,16 +149,20 @@ product can still overwrite each other. Articles 08 and 09 bring a database.
 
 ## Tests
 
-`./mvnw -B -ntp verify` runs everything. Four smaller commands:
+`./mvnw -B -ntp verify` runs the 231 domain, service, slice and full-context tests, then writes the
+JaCoCo report to `target/site/jacoco/index.html` in this service. No coverage percentage gates the
+build. Four smaller commands:
 
 ```bash
 ./mvnw -B -ntp -Dgroups=failure-demo test
+./mvnw -B -ntp -Dtest=CatalogQueryServiceTest test
+./mvnw -B -ntp -Dtest=ProductControllerWebTest test
 ./mvnw -B -ntp -Dtest=OpenApiContractTest test
-./mvnw -B -ntp -Dtest=CategoryTreeTest test
-./mvnw -B -ntp -Dtest=TopKMeasurement test
 ```
 
 The first shows what goes wrong without the code from each article, including two demos of Boot's
-default error responses. The second compares the generated API document with the checked-in
-contract. The third prints the category tree in two orders. The fourth compares a full sort with a
-heap and is not part of the normal build.
+default error responses and the Article 07 draft-visibility defect. The second runs the state-based
+query tests with real products. The third runs the public controller slice with a mocked query
+service. The fourth compares the generated API document with the checked-in contract. The
+[testing conventions](../../docs/testing/README.md) explain the levels, builders, test clock and
+failure demos.

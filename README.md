@@ -16,7 +16,9 @@ prices and categories of Product Service. Article 04 adds an in-memory catalog b
 port, category tree traversal and a paged product query. Article 05 turns Product Service into a
 runnable Spring Boot application with public catalog reads, admin product writes and a health
 endpoint. Article 06 adds Swagger UI, an OpenAPI contract that a test compares with the code, and one
-format for all errors.
+format for all errors. Article 07 reorganizes the Product Service test suite into domain, service and
+web-slice tests, records internal product timestamps through an injected `Clock`, and adds a JaCoCo
+coverage report. The API and its contract do not change.
 
 The [series page](https://www.mycplus.com/programming/java/java-enterprise-microservices-tutorial/) lists all
 28 articles, published and planned.
@@ -96,6 +98,8 @@ processing and no cloud deployment.
   shared error format and change rules.
 - [Release records](docs/articles/article-milestones.yml) list the commit, pull request and Release of
   every published tag.
+- [Testing conventions](docs/testing/README.md) explain the test levels, web slices, builders,
+  deterministic time and coverage report used from Article 07 onward.
 
 ## The series
 
