@@ -147,6 +147,8 @@ class ProductSchemaIT {
                         "USD", "DRAFT", "ck_product_sku_format"),
                 Arguments.of("sku too short", "DS", "Bad SKU", new BigDecimal("10.00"),
                         "USD", "DRAFT", "ck_product_sku_format"),
+                Arguments.of("line break after sku", "DSK-BAD-01\n", "Bad SKU", new BigDecimal("10.00"),
+                        "USD", "DRAFT", "ck_product_sku_format"),
                 Arguments.of("zero price", "DSK-BAD-01", "Bad Price", new BigDecimal("0.00"),
                         "USD", "DRAFT", "ck_product_price_positive"),
                 Arguments.of("negative price", "DSK-BAD-01", "Bad Price", new BigDecimal("-1.00"),
@@ -159,7 +161,9 @@ class ProductSchemaIT {
                         new BigDecimal("10.00"), "USD", "active", "ck_product_status"),
                 Arguments.of("unknown status", "DSK-BAD-01", "Bad Status",
                         new BigDecimal("10.00"), "USD", "PUBLISHED", "ck_product_status"),
-                Arguments.of("blank name", "DSK-BAD-01", "", new BigDecimal("10.00"),
+                Arguments.of("empty name", "DSK-BAD-01", "", new BigDecimal("10.00"),
+                        "USD", "DRAFT", "ck_product_name_not_blank"),
+                Arguments.of("name of spaces", "DSK-BAD-01", "   ", new BigDecimal("10.00"),
                         "USD", "DRAFT", "ck_product_name_not_blank"));
     }
 
@@ -212,6 +216,23 @@ class ProductSchemaIT {
                     "SELECT IFNULL(CAST(parent_id AS CHAR), 'null') FROM category WHERE id = '" + categoryId + "'"))
                     .isEqualTo("null");
         }
+    }
+
+    @Test
+    void mariaDbRoundsAThirdDecimalInsteadOfRejectingIt() throws Exception {
+        UUID categoryId = insertCategory("Desks", null);
+        UUID productId = UUID.randomUUID();
+        insertProduct(productId, uniqueSku(), "Desk", new BigDecimal("10.999"), "USD", categoryId, "DRAFT");
+
+        try (Connection connection = connection()) {
+            assertThat(sqlValue(connection, "SELECT price FROM product WHERE id = '" + productId + "'"))
+                    .isEqualTo("11.00");
+        }
+    }
+
+    @Test
+    void categoryNeedsAName() {
+        assertSqlFailure(() -> insertCategory("   ", null), 4025, "23000", "ck_category_name_not_blank");
     }
 
     @Test
