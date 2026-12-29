@@ -28,5 +28,3 @@ springdoc:
     version: openapi-3-1
   swagger-ui:
     enabled: false
-  default-produces-media-type: application/json
-  default-consumes-media-type: application/json

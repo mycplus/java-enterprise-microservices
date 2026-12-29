@@ -76,18 +76,19 @@ class ApiErrorContractTest {
     }
 
     @Test
-    void validationStillReturnsProblemDetailsForAnHtmlAcceptHeader() throws Exception {
-        MvcResult result = expectProblem(
+    void aRequestThatOnlyAcceptsHtmlIsRefusedBeforeAnythingIsSaved() throws Exception {
+        String body = productBody("DSK-HTML-06", "HTML Desk", "10.00", CatalogFixtures.DESKS);
+        expectProblem(
                 post("/api/v1/admin/products")
                         .accept(MediaType.TEXT_HTML)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                                {"sku":"","name":"Desk","price":"10.00","categoryId":"%s"}
-                                """.formatted(CatalogFixtures.DESKS)),
-                ApiErrorCode.VALIDATION_FAILED,
-                "One or more fields are invalid.",
+                        .content(body),
+                ApiErrorCode.NOT_ACCEPTABLE,
+                "No acceptable response representation is available.",
                 "/api/v1/admin/products");
-        assertThat(bodyOf(result)).contains("must not be blank");
+
+        mockMvc.perform(post("/api/v1/admin/products").contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isCreated());
     }
 
     @Test
@@ -330,6 +331,18 @@ class ApiErrorContractTest {
     void unacceptableRepresentationsReturnProblemDetails() throws Exception {
         expectProblem(
                 get("/api/v1/products").accept(MediaType.APPLICATION_XML),
+                ApiErrorCode.NOT_ACCEPTABLE,
+                "No acceptable response representation is available.",
+                "/api/v1/products");
+    }
+
+    @Test
+    void successIsNeverLabeledAsAProblem() throws Exception {
+        mockMvc.perform(get("/api/v1/products").header("Accept", "application/problem+json, application/json"))
+                .andExpect(status().isOk())
+                .andExpect(content().contentType(MediaType.APPLICATION_JSON));
+        expectProblem(
+                get("/api/v1/products").accept(MediaType.APPLICATION_PROBLEM_JSON),
                 ApiErrorCode.NOT_ACCEPTABLE,
                 "No acceptable response representation is available.",
                 "/api/v1/products");

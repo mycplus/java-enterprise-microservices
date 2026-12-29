@@ -6,6 +6,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -23,7 +24,7 @@ import java.util.UUID;
  * Admin product writes. These routes have no authentication until Article 11; use them locally only.
  */
 @RestController
-@RequestMapping("/api/v1/admin/products")
+@RequestMapping(path = "/api/v1/admin/products", produces = MediaType.APPLICATION_JSON_VALUE)
 @Tag(name = "Admin products", description = "Local-only product management. No login until Article 11.")
 public class AdminProductController {
 
@@ -43,7 +44,7 @@ public class AdminProductController {
 
     @Operation(operationId = "createProduct", summary = "Create a draft product")
     @ResponseStatus(HttpStatus.CREATED)
-    @PostMapping
+    @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<ProductResponse> create(@Valid @RequestBody ProductRequest request) {
         Product product = adminService.create(CatalogWebMapper.toDetails(request));
         return ResponseEntity.created(URI.create(BASE_PATH + product.id()))
@@ -51,7 +52,7 @@ public class AdminProductController {
     }
 
     @Operation(operationId = "updateProduct", summary = "Replace a product's editable fields")
-    @PutMapping("/{id}")
+    @PutMapping(path = "/{id}", consumes = MediaType.APPLICATION_JSON_VALUE)
     public ProductResponse update(@PathVariable UUID id, @Valid @RequestBody ProductRequest request) {
         Product product = adminService.update(id, CatalogWebMapper.toDetails(request));
         return CatalogWebMapper.toResponse(product);
