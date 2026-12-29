@@ -23,10 +23,15 @@ In another shell:
 ```bash
 curl 'http://localhost:8080/api/v1/products?size=3&sort=PRICE_ASC'
 curl http://localhost:8080/actuator/health
+curl -i 'http://localhost:8080/api/v1/products?size=101'
 ```
 
 The first request returns Adjustable Stool, Task Chair and Writing Desk, with `totalElements` 9. Product
-ids are generated at startup and differ between runs.
+ids are generated at startup and differ between runs. The last request shows the documented
+`INVALID_REQUEST` Problem Details body for a page size above 100.
+
+Open `http://localhost:8080/swagger-ui.html` for the Product Service API in Swagger UI. The UI and
+the raw `/v3/api-docs` and `/v3/api-docs.yaml` documents are available only in the `local` profile.
 
 To run the packaged jar instead:
 
@@ -79,7 +84,23 @@ ignored.
 | 404 | The product in the path does not exist, or is not public |
 | 409 | The SKU belongs to another product, or the status change is not allowed |
 
-The error body is Spring Boot's default. Article 06 replaces it, so do not build a client on it.
+## Errors and contract
+
+Failures return RFC 9457 Problem Details with `Content-Type: application/problem+json`. The body has
+`type`, `title`, `status`, `detail`, `instance`, a stable `code` and `correlationId`; validation
+failures also include sorted `errors` with `field` and `message`. Every response carries an
+`X-Correlation-ID` header. Send a safe value to keep your own trace ID, or let the service generate
+a UUID. Unexpected failures return a fixed generic detail and no stack trace or internal message.
+
+The reviewed OpenAPI 3.1 contract is
+[contracts/openapi/product-service.yaml](../../contracts/openapi/product-service.yaml); its
+[contract notes](../../contracts/openapi/README.md) describe the generated view and comparison
+limits. The complete code list, envelope and logging policy are in the
+[error catalog](../../docs/api/error-codes.md). Changes follow the
+[API versioning rule](../../docs/api/versioning.md).
+
+The admin routes still have no authentication until Article 11. Swagger UI and the generated
+document are local development aids, not a deployment feature.
 
 ## Sample catalog
 
@@ -129,21 +150,24 @@ curl -X POST http://localhost:8080/api/v1/admin/products/<id>/publish
 | `domain` | Products, prices, SKUs and the category tree. No Spring |
 | `application` | Use cases, the page type and the repository interface. No Spring |
 | `infrastructure` | The in-memory catalog and its sample data |
-| `web` | Controllers, request and response records |
-| `config` | Wiring, page limits and JSON settings |
+| `web` | Controllers, DTOs, Problem Details handler, error codes and correlation filter |
+| `config` | Wiring, page limits, JSON settings and OpenAPI documentation |
 
 The in-memory catalog lets one request at a time touch its maps. Two administrators who edit the same
 product can still overwrite each other. Articles 08 and 09 bring a database.
 
 ## Tests
 
-`./mvnw -B -ntp verify` runs everything. Three smaller commands:
+`./mvnw -B -ntp verify` runs everything. Four smaller commands:
 
 ```bash
 ./mvnw -B -ntp -Dgroups=failure-demo test
+./mvnw -B -ntp -Dtest=OpenApiContractTest test
 ./mvnw -B -ntp -Dtest=CategoryTreeTest test
 ./mvnw -B -ntp -Dtest=TopKMeasurement test
 ```
 
-The first shows what goes wrong without the code from each article. The second prints the category tree in
-two orders. The third compares a full sort with a heap and is not part of the normal build.
+The first shows what goes wrong without the code from each article, including two demos of Boot's
+default error responses. The second compares the generated API document with the checked-in
+contract. The third prints the category tree in two orders. The fourth compares a full sort with a
+heap and is not part of the normal build.

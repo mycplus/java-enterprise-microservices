@@ -15,7 +15,10 @@ Articles 01 and 02 cover the requirements and the service design. Article 03 add
 prices and categories of Product Service. Article 04 adds an in-memory catalog behind the repository
 port, category tree traversal and a paged product query. Article 05 turns Product Service into a
 runnable Spring Boot application with public catalog reads, admin product writes and a health
-endpoint.
+endpoint. Article 06 writes the OpenAPI 3.1 contract in `contracts/openapi/`, serves Swagger UI and
+`/v3/api-docs` in the local profile, and replaces the default error body with RFC 9457 Problem
+Details, stable error codes and correlation IDs. It also compares the generated document with the
+contract.
 
 The [series page](https://www.mycplus.com/programming/java/java-enterprise-microservices-tutorial/) lists all
 28 articles, published and planned.
@@ -32,13 +35,16 @@ Start the service with the local sample catalog:
 ./mvnw -B -ntp -pl services/product-service spring-boot:run -Dspring-boot.run.profiles=local
 ```
 
-In another shell, request a page of products and check health:
+Open `http://localhost:8080/swagger-ui.html` for the local Swagger UI. The default profile does not
+serve it. In another shell, request a page of products, check health and send a bad page size:
 
 ```bash
 curl 'http://localhost:8080/api/v1/products?size=3&sort=PRICE_ASC'
 curl http://localhost:8080/actuator/health
+curl -i 'http://localhost:8080/api/v1/products?size=101'
 ```
 
+The last request returns the documented `INVALID_REQUEST` Problem Details body.
 The default profile starts with the categories and no products; the `local` profile adds sample
 products. Admin routes under `/api/v1/admin/**` have no authentication until Article 11, so the
 service accepts connections only from your own machine. See the [Product Service README](services/product-service/README.md) for the
@@ -85,6 +91,10 @@ processing and no cloud deployment.
 - [Traceability](docs/traceability.md) shows which articles build and test each requirement.
 - [Architecture overview](docs/architecture/overview.md) describes the planned design.
 - [Decision records](docs/adr/README.md) give the reasons behind the main choices.
+- [OpenAPI contracts](contracts/openapi/README.md) and the [Product Service contract](contracts/openapi/product-service.yaml)
+  describe the API and how generated docs are compared with the reviewed file.
+- [API error codes](docs/api/error-codes.md) and [API versioning](docs/api/versioning.md) define the
+  shared error format and change rules.
 - [Release records](docs/articles/article-milestones.yml) list the commit, pull request and Release of
   every published tag.
 
