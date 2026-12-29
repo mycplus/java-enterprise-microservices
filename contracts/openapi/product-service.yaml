@@ -360,7 +360,7 @@ components:
       description: Optional caller-supplied correlation identifier; otherwise generated.
       schema:
         type: string
-        pattern: "[A-Za-z0-9._:-]{1,64}"
+        pattern: "^[A-Za-z0-9._:-]{1,64}$"
   headers:
     CorrelationId:
       description: Correlation identifier, also present as correlationId in an error body.
@@ -443,7 +443,7 @@ components:
           description: Uppercase SKU with hyphen-separated groups, 3 to 24 characters.
           minLength: 3
           maxLength: 24
-          pattern: "[A-Z0-9]+(?:-[A-Z0-9]+)*"
+          pattern: "^[A-Z0-9]+(?:-[A-Z0-9]+)*$"
           example: DSK-CORNER-01
         name:
           type: string
@@ -453,7 +453,8 @@ components:
         price:
           type: string
           description: USD amount from 0.01, with one or two decimals when a decimal part is present.
-          pattern: "[0-9]{1,17}(\\.[0-9]{1,2})?"
+          minLength: 1
+          pattern: "^[0-9]{1,17}(\\.[0-9]{1,2})?$"
           example: "429.00"
         categoryId:
           type: string
@@ -463,6 +464,7 @@ components:
     ProductResponse:
       type: object
       description: The product shape returned by public and admin endpoints.
+      required: [id, sku, name, price, categoryId, status]
       properties:
         id:
           type: string
@@ -491,6 +493,7 @@ components:
     ProductPageResponse:
       type: object
       description: A stable page envelope, independent of the repository adapter.
+      required: [content, page, size, totalElements, totalPages]
       properties:
         content:
           type: array
@@ -511,6 +514,7 @@ components:
     CategoryNodeResponse:
       type: object
       description: A category and its children.
+      required: [id, name, children]
       properties:
         id:
           type: string

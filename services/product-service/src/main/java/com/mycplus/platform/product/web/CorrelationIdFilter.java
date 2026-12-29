@@ -29,7 +29,7 @@ final class CorrelationIdFilter extends OncePerRequestFilter {
     static final String HEADER = "X-Correlation-ID";
     static final String ATTRIBUTE = CorrelationIdFilter.class.getName() + ".correlationId";
     static final String MDC_KEY = "correlationId";
-    static final String PATTERN = "[A-Za-z0-9._:-]{1,64}";
+    static final String PATTERN = "^[A-Za-z0-9._:-]{1,64}$";
 
     private static final Pattern SAFE_VALUE = Pattern.compile(PATTERN);
 

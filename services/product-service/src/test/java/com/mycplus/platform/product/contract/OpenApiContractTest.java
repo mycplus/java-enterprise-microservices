@@ -103,6 +103,17 @@ class OpenApiContractTest {
     }
 
     @Test
+    void comparisonDetectsATighterLimit() throws Exception {
+        Map<String, Object> generated = generated();
+        Map<String, Object> schemas = map(map(generated.get("components")).get("schemas"));
+        map(map(map(schemas.get("ProductRequest")).get("properties")).get("name")).put("maxLength", 80);
+
+        List<String> differences = OpenApiContractComparator.differences(contract(), generated);
+        assertThat(differences)
+                .containsExactly("schemas.ProductRequest.properties.name.maxLength differs: expected 120, got 80");
+    }
+
+    @Test
     void comparisonDetectsAChangedErrorCodeEnum() throws Exception {
         Map<String, Object> generated = generated();
         Map<String, Object> schemas = map(map(generated.get("components")).get("schemas"));

@@ -45,6 +45,9 @@ class OpenApiConfiguration {
     private static final String PROBLEM_JSON = "application/problem+json";
     private static final String CORRELATION_HEADER = "X-Correlation-ID";
 
+    private static final List<String> RESPONSE_SCHEMAS =
+            List.of("ProductResponse", "ProductPageResponse", "CategoryNodeResponse");
+
     private static final Map<String, List<String>> OPERATION_ERRORS = Map.ofEntries(
             Map.entry("listProducts", List.of("400", "406", "500")),
             Map.entry("getProduct", List.of("400", "404", "406", "500")),
@@ -62,6 +65,7 @@ class OpenApiConfiguration {
     }
 
     private void customize(OpenAPI openApi) {
+        requireResponseFields(openApi);
         addProblemSchema(openApi);
         addErrorResponses(openApi);
         for (PathItem pathItem : openApi.getPaths().values()) {
@@ -104,7 +108,7 @@ class OpenApiConfiguration {
                 .in("header")
                 .required(false)
                 .description("Optional caller-supplied correlation identifier; otherwise generated.")
-                .schema(new StringSchema().pattern("[A-Za-z0-9._:-]{1,64}")));
+                .schema(new StringSchema().pattern("^[A-Za-z0-9._:-]{1,64}$")));
     }
 
     private static String responseName(String status) {
@@ -117,6 +121,14 @@ class OpenApiConfiguration {
             case "500" -> "InternalError";
             default -> throw new IllegalArgumentException("No shared response for status " + status);
         };
+    }
+
+    /** Every response field is always sent. Without this, a generated client treats each one as optional. */
+    private static void requireResponseFields(OpenAPI openApi) {
+        for (String name : RESPONSE_SCHEMAS) {
+            Schema<?> schema = openApi.getComponents().getSchemas().get(name);
+            schema.setRequired(List.copyOf(schema.getProperties().keySet()));
+        }
     }
 
     private static void addProblemSchema(OpenAPI openApi) {

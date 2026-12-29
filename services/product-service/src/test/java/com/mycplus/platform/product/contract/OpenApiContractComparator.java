@@ -14,14 +14,14 @@ import java.util.TreeSet;
 
 /**
  * Projects two OpenAPI documents onto the part of the API that clients can rely on and reports
- * structural differences. Descriptions, examples, servers and validation-limit keywords are
- * deliberately outside the projection; the error suite covers runtime behavior.
+ * the differences. Descriptions, examples and server addresses are left out.
  */
 final class OpenApiContractComparator {
 
     private static final Set<String> METHODS = Set.of(
             "get", "put", "post", "delete", "patch", "head", "options", "trace");
-    private static final List<String> SCHEMA_SCALARS = List.of("type", "format");
+    private static final List<String> SCHEMA_SCALARS = List.of(
+            "type", "format", "pattern", "minLength", "maxLength", "minimum", "maximum", "default");
 
     private OpenApiContractComparator() {
     }
@@ -161,8 +161,10 @@ final class OpenApiContractComparator {
             return result;
         }
         for (String key : SCHEMA_SCALARS) {
-            if (schema.get(key) != null) {
-                result.put(key, schema.get(key));
+            Object value = schema.get(key);
+            // Bean Validation's @Size(max) also writes minLength 0, which limits nothing.
+            if (value != null && !(key.equals("minLength") && value.equals(0))) {
+                result.put(key, value);
             }
         }
         if (schema.get("properties") != null) {
