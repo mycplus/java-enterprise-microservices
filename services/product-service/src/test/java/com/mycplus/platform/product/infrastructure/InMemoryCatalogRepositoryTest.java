@@ -65,7 +65,7 @@ class InMemoryCatalogRepositoryTest {
 
         Product renamed = original.withDetails(
                 original.sku(), "Standing Desk Pro", Money.usd("349.00"),
-                CatalogFixtures.STANDING_DESKS);
+                CatalogFixtures.STANDING_DESKS, CatalogFixtures.FIXED_TIME);
         repository.saveProduct(renamed);
         assertThat(repository.findAllProducts()).hasSize(1);
         assertThat(repository.findProductById(original.id())).get()
@@ -73,7 +73,7 @@ class InMemoryCatalogRepositoryTest {
 
         Product resku = renamed.withDetails(
                 new Sku("REPO-002"), "Standing Desk Pro", Money.usd("349.00"),
-                CatalogFixtures.STANDING_DESKS);
+                CatalogFixtures.STANDING_DESKS, CatalogFixtures.FIXED_TIME);
         repository.saveProduct(resku);
         assertThat(repository.findAllProducts()).hasSize(1);
         assertThat(repository.findProductById(original.id())).get()
@@ -114,7 +114,8 @@ class InMemoryCatalogRepositoryTest {
         repository.saveProduct(second);
 
         Product conflict = second.withDetails(
-                first.sku(), "Corner Desk", Money.usd("349.00"), CatalogFixtures.CORNER_DESKS);
+                first.sku(), "Corner Desk", Money.usd("349.00"), CatalogFixtures.CORNER_DESKS,
+                CatalogFixtures.FIXED_TIME);
         assertThatThrownBy(() -> repository.saveProduct(conflict))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("REPO-001")
