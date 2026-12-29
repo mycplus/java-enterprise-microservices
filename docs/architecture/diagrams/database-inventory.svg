@@ -28,7 +28,7 @@
 <text x="708" y="324" font-family="Arial, Helvetica, sans-serif" font-size="10" font-weight="700" fill="#1A6FD4" text-anchor="end">PK</text>
 <text x="442" y="347" font-family="DejaVu Sans Mono, Consolas, monospace" font-size="12.5" font-weight="400" fill="#1F2937" text-anchor="start">quantity</text>
 <line x1="575" y1="206" x2="575" y2="250" stroke="#4B5563" stroke-width="1.8"/>
-<polygon points="575,250 582,246 582,254" fill="#4B5563"/>
+<polygon points="575,250 571,243 579,243" fill="#4B5563"/>
 <text x="628" y="224" font-family="Arial, Helvetica, sans-serif" font-size="11" font-weight="700" fill="#4B5563" text-anchor="middle">1 : N</text>
 <text x="40" y="254" font-family="Arial, Helvetica, sans-serif" font-size="11.5" font-weight="400" fill="#4B5563" text-anchor="start">product_id is an opaque Product reference.</text>
 <text x="40" y="274" font-family="Arial, Helvetica, sans-serif" font-size="11.5" font-weight="400" fill="#4B5563" text-anchor="start">No price, name or SKU is stored here.</text>

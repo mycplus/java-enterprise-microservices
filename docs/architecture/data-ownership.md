@@ -72,9 +72,10 @@ The migration is
 native `UUID` type. Prices use `DECIMAL(19,2)` and a USD check.
 
 The database enforces keys, the unique SKU, both foreign keys, the allowed status names, a positive
-price, USD currency, the SKU format and non-empty names. It does not enforce publication transitions,
-archived immutability, name trimming or multi-row category cycles. Those rules need earlier state or
-several rows, so `Product`, `PublicationStatus` and `CategoryTree` keep them. `version` is reserved
+price, USD currency, the SKU format and names that are more than spaces. A price with a third decimal is
+rounded, not rejected; `Money` rejects it. The database does not enforce publication transitions,
+archived immutability, name trimming or multi-row category cycles. Most of these rules need earlier
+state or several rows, so `Product`, `PublicationStatus` and `CategoryTree` keep them. `version` is reserved
 for the optimistic locking added with JPA in Article 09; it is not part of the domain yet.
 
 The indexes cover the active-only list in name and price order, category lookup and the foreign keys.
@@ -83,8 +84,7 @@ scans the matching active rows. Article 09 checks the query plans and parity wit
 sorting behavior.
 
 There is no `slug` column and no unique category name. The domain and API have neither, and equal
-category names are allowed today. The logical model needs a separate decision before a slug can be
-added.
+category names are allowed today.
 
 ### User
 
