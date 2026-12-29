@@ -77,13 +77,14 @@ endpoints, profiles and sample data. The service reads its catalog from memory u
 | 05 | [A REST API with Spring Boot](https://www.mycplus.com/programming/java/spring-boot-rest-api/) | [article-05-v1.1](https://github.com/mycplus/java-enterprise-microservices/tree/article-05-v1.1) | [Release](https://github.com/mycplus/java-enterprise-microservices/releases/tag/article-05-v1.1) |
 | 06 | [Swagger UI, an API contract and one error format](https://www.mycplus.com/programming/java/spring-boot-openapi-error-handling/) | [article-06](https://github.com/mycplus/java-enterprise-microservices/tree/article-06) | [Release](https://github.com/mycplus/java-enterprise-microservices/releases/tag/article-06) |
 | 07 | [Unit tests with JUnit, Mockito and MockMvc](https://www.mycplus.com/programming/java/spring-boot-unit-testing-junit-mockito/) | [article-07](https://github.com/mycplus/java-enterprise-microservices/tree/article-07) | [Release](https://github.com/mycplus/java-enterprise-microservices/releases/tag/article-07) |
+| 08 | [Database per service, with a first Flyway migration](https://www.mycplus.com/software-development/microservices-database-design/) | [article-08](https://github.com/mycplus/java-enterprise-microservices/tree/article-08) | [Release](https://github.com/mycplus/java-enterprise-microservices/releases/tag/article-08) |
 
 To look at the project as it was for an article, check out its tag:
 
 ```text
 git clone https://github.com/mycplus/java-enterprise-microservices.git
 cd java-enterprise-microservices
-git switch --detach article-07
+git switch --detach article-08
 ```
 
 ## What the application does

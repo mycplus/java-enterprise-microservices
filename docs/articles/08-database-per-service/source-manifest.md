@@ -2,15 +2,17 @@
 
 *Database per Service: Schema Design, ER Diagrams and Flyway Migrations*
 
-The article links to the tag `article-08`. The commit and Release are added here after publication, because
-a tag cannot contain its own commit.
+The [published article](https://www.mycplus.com/software-development/microservices-database-design/) links to the tag `article-08`.
 
 | Item | Value |
 |---|---|
+| Tag | [`article-08`](https://github.com/mycplus/java-enterprise-microservices/tree/article-08), annotated, object `45c51dfe2c6219c9aa209ef5728a1eb5e51a6bc6` |
+| Commit | `b55fd73ec5c6d08367a507979a6124e327cd8c58` |
+| Tree | `e9441feb4d587319bcca878018d2d0f56a2cea8e` |
+| Merged | [Pull request 20](https://github.com/mycplus/java-enterprise-microservices/pull/20), 2026-12-29 20:17:58 UTC |
+| Release | [article-08](https://github.com/mycplus/java-enterprise-microservices/releases/tag/article-08) |
 | Branch | `article/08-database-per-service` |
-| Pull request | [Pull request 20](https://github.com/mycplus/java-enterprise-microservices/pull/20) |
-| Base | `907a2b4c4a6d6da5ad7d339077298b277b5df97a` on `main` |
-| Planned article URL | https://www.mycplus.com/software-development/microservices-database-design/ |
+| Changes | [Since `article-07`](https://github.com/mycplus/java-enterprise-microservices/compare/article-07...article-08) |
 
 ## Code shown in the article
 
