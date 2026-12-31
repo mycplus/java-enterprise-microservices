@@ -81,11 +81,12 @@ stale save becomes `PRODUCT_VERSION_CONFLICT` (409).
 
 The indexes cover the active-only list in name and price order, category lookup and the foreign keys.
 The JPA list query fetches the category in the page query, runs a separate count query and keeps
-`LIMIT` and `OFFSET` in MariaDB. `EXPLAIN` on the local data chose `ix_product_status_name` for the
-name order and the count, `ix_product_status_price` for price order and `ix_product_category` for a
-category subtree; a name search still examines the matching active rows because a leading substring
-cannot use a normal B-tree lookup. The query-count test measures two statements without a category
-filter and three with one.
+`LIMIT` and `OFFSET` in MariaDB. `EXPLAIN` on the product table alone chose `ix_product_status_name`
+for the name order and the count, `ix_product_status_price` for price order and `ix_product_category`
+for a category subtree; a name search still examines the matching active rows because a non-prefix
+substring cannot use a normal B-tree lookup. The page statement joins `category` and returns all
+product columns, so its plan is not covered by the name index. The query-count test measures two
+statements without a category filter and three with one.
 
 Java and MariaDB do not order every name or UUID tie the same way. With `utf8mb4_uca1400_as_ci`,
 Éclair sorts before Zebra; Java's `CASE_INSENSITIVE_ORDER` sorts Éclair after Zebra. MariaDB compares

@@ -25,8 +25,10 @@ a tag cannot contain its own commit.
 | Version conflict test | `services/product-service/src/test/java/com/mycplus/platform/product/persistence/CatalogPersistenceIT.java` | 209 to 214 |
 | Query-count assertions | `services/product-service/src/test/java/com/mycplus/platform/product/persistence/CatalogPersistenceIT.java` | 335 to 343 |
 
-The article also links to `CategoryNPlusOneFailureDemoIT.java`, the V2 category seed, the JPA adapter, the
-API contract and the source files in full. Its setup commands use `infra/compose/compose.yaml` and
+The article's eight GitHub links are the versioning rule, `CategoryNPlusOneFailureDemoIT.java`,
+`ProductEntity.java`, `ProductJpaRepository.java`, `CatalogQueryService.java`, `CatalogAdminService.java`
+and the two `CatalogPersistenceIT.java` ranges. The V2 category seed, the JPA adapter and the API contract
+are discussed in the text but are not linked. Its setup commands use `infra/compose/compose.yaml` and
 `.env.example`.
 
 ## Tests
