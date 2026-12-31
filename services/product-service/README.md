@@ -188,34 +188,34 @@ so it does not add the sample rows again.
 |---|---|
 | `domain` | Products, prices, SKUs and the category tree. No Spring |
 | `application` | Use cases, the `ProductWithCategory` read model, page type and repository port |
-| `infrastructure` | The in-memory test adapter, sample data, JPA entities, Spring Data repositories and the JPA adapter |
+| `infrastructure` | Sample data, JPA entities, Spring Data repositories and the JPA adapter |
 | `infrastructure.persistence` | Hibernate entities and the adapter from `CatalogRepository` to `product_db` |
 | `web` | Controllers, DTOs, Problem Details handler, error codes and correlation filter |
 | `config` | Wiring, page limits, JSON settings, OpenAPI documentation and the local sample seeder |
 
-The write use cases are transactional. `ProductEntity` has a Hibernate `@Version` column; if another
-request saves the product first, the stale update returns 409 `PRODUCT_VERSION_CONFLICT` instead of
-overwriting it. The public list uses a join fetch for the category and runs paging in MariaDB; the
+The write use cases are transactional. `ProductEntity` has a Hibernate `@Version` column; when two
+requests change one product at the same moment, the slower one gets 409 `PRODUCT_VERSION_CONFLICT`. The API
+does not carry the version, so an administrator who saves an old form still overwrites a newer change. The public list uses a join fetch for the category and runs paging in MariaDB; the
 query-count tests measure two statements without a category filter and three with one. Locking under
 contention and stock writes are covered in Article 12.
 
 ## Tests
 
-`./mvnw -B -ntp verify` runs 237 unit, slice and full-context tests plus 39 MariaDB tests, and writes a
+`./mvnw -B -ntp verify` runs 237 unit, slice and full-context tests plus 41 MariaDB tests, and writes a
 coverage report to `services/product-service/target/site/jacoco/index.html`. Docker is required for
 `verify`. `./mvnw test` runs only the 237 tests that do not start a container or need a database. Some
 smaller commands:
 
 ```bash
 ./mvnw -B -ntp -Dgroups=failure-demo verify
-./mvnw -B -ntp -Dit.test=CatalogPersistenceIT verify
+./mvnw -B -ntp -pl services/product-service -Dit.test=CatalogPersistenceIT verify
 ./mvnw -B -ntp -Dtest=CatalogQueryServiceTest test
 ./mvnw -B -ntp -Dtest=OpenApiContractTest test
 ./mvnw -B -ntp -Dtest=TopKMeasurement test
 ```
 
 The first runs the 12 failure demos, including the MariaDB shared-table and N+1 demos; `test` would
-stop at the 9 non-container demos. The second runs the JPA persistence tests. The third searches real
+stop at the 9 non-container demos. The second runs the normal tests and then only the JPA persistence tests. The third searches real
 products. The fourth compares the API with its contract. The fifth compares a full sort with a heap
 and is not part of the normal build. The
 [testing conventions](../../docs/testing/README.md) say which kind of test to write.
