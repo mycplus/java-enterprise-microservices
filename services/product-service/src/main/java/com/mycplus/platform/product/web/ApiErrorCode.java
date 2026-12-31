@@ -28,6 +28,8 @@ public enum ApiErrorCode {
     SKU_CONFLICT(HttpStatus.CONFLICT, "sku-conflict", "SKU conflict", Level.INFO),
     PRODUCT_STATE_CONFLICT(
             HttpStatus.CONFLICT, "product-state-conflict", "Product state conflict", Level.INFO),
+    PRODUCT_VERSION_CONFLICT(
+            HttpStatus.CONFLICT, "product-version-conflict", "Product version conflict", Level.INFO),
     UNSUPPORTED_MEDIA_TYPE(
             HttpStatus.UNSUPPORTED_MEDIA_TYPE,
             "unsupported-media-type",

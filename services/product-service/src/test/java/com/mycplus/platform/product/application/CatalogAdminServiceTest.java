@@ -48,6 +48,10 @@ class CatalogAdminServiceTest {
     private final MutableClock clock = new MutableClock(MutableClock.T0);
     private CatalogAdminService service;
 
+    private static ProductWithCategory view(Product product) {
+        return new ProductWithCategory(product, "Desks");
+    }
+
     @BeforeEach
     void setUp() {
         clock.set(MutableClock.T0);
@@ -63,7 +67,7 @@ class CatalogAdminServiceTest {
                 .withPrice("429.00")
                 .build();
 
-        Product created = service.create(details);
+        Product created = service.create(details).product();
 
         assertThat(created.status()).isEqualTo(PublicationStatus.DRAFT);
         assertThat(created.sku().value()).isEqualTo("DSK-SERVICE-01");
@@ -127,7 +131,7 @@ class CatalogAdminServiceTest {
                 .withPrice("100.00")
                 .build();
         clock.set(MutableClock.T1);
-        when(repository.findProductById(existing.id())).thenReturn(Optional.of(existing));
+        when(repository.findProductWithCategoryById(existing.id())).thenReturn(Optional.of(view(existing)));
         when(repository.findCategoryById(CatalogFixtures.STANDING_DESKS))
                 .thenReturn(Optional.of(STANDING_DESKS));
         ProductDetails details = ProductDetailsBuilder.aProductDetails()
@@ -137,7 +141,7 @@ class CatalogAdminServiceTest {
                 .withCategoryId(CatalogFixtures.STANDING_DESKS)
                 .build();
 
-        Product changed = service.update(existing.id(), details);
+        Product changed = service.update(existing.id(), details).product();
 
         assertThat(changed.id()).isEqualTo(existing.id());
         assertThat(changed.status()).isEqualTo(PublicationStatus.ACTIVE);
@@ -158,7 +162,7 @@ class CatalogAdminServiceTest {
                 .withSku("DSK-ARC-01")
                 .build();
         clock.set(MutableClock.T1);
-        when(repository.findProductById(archived.id())).thenReturn(Optional.of(archived));
+        when(repository.findProductWithCategoryById(archived.id())).thenReturn(Optional.of(view(archived)));
         ProductDetails details = ProductDetailsBuilder.aProductDetails().build();
 
         assertThatThrownBy(() -> service.update(archived.id(), details))
@@ -172,7 +176,7 @@ class CatalogAdminServiceTest {
     void updateRejectsAnUnknownCategoryWithoutSaving() {
         UUID unknown = UUID.randomUUID();
         Product existing = ProductBuilder.anActiveProduct().build();
-        when(repository.findProductById(existing.id())).thenReturn(Optional.of(existing));
+        when(repository.findProductWithCategoryById(existing.id())).thenReturn(Optional.of(view(existing)));
         when(repository.findCategoryById(unknown)).thenReturn(Optional.empty());
         ProductDetails details = ProductDetailsBuilder.aProductDetails()
                 .withCategoryId(unknown)
@@ -188,7 +192,7 @@ class CatalogAdminServiceTest {
     @Test
     void updateRejectsAMissingProduct() {
         UUID missing = UUID.randomUUID();
-        when(repository.findProductById(missing)).thenReturn(Optional.empty());
+        when(repository.findProductWithCategoryById(missing)).thenReturn(Optional.empty());
         ProductDetails details = ProductDetailsBuilder.aProductDetails().build();
 
         assertThatThrownBy(() -> service.update(missing, details))
@@ -199,7 +203,7 @@ class CatalogAdminServiceTest {
     @Test
     void updateRejectsInvalidDomainDetailsWithoutSaving() {
         Product existing = ProductBuilder.anActiveProduct().build();
-        when(repository.findProductById(existing.id())).thenReturn(Optional.of(existing));
+        when(repository.findProductWithCategoryById(existing.id())).thenReturn(Optional.of(view(existing)));
         ProductDetails details = ProductDetailsBuilder.aProductDetails()
                 .withName("Desk\u0007")
                 .build();
@@ -216,12 +220,12 @@ class CatalogAdminServiceTest {
     void allowedTransitionsSaveAtTheCurrentClockInstant(
             String name, Product start, String action, PublicationStatus expected) {
         clock.set(MutableClock.T1);
-        when(repository.findProductById(start.id())).thenReturn(Optional.of(start));
+        when(repository.findProductWithCategoryById(start.id())).thenReturn(Optional.of(view(start)));
 
         Product changed = switch (action) {
-            case "publish" -> service.publish(start.id());
-            case "unpublish" -> service.unpublish(start.id());
-            case "archive" -> service.archive(start.id());
+            case "publish" -> service.publish(start.id()).product();
+            case "unpublish" -> service.unpublish(start.id()).product();
+            case "archive" -> service.archive(start.id()).product();
             default -> throw new IllegalArgumentException(action);
         };
 
@@ -248,7 +252,7 @@ class CatalogAdminServiceTest {
     @MethodSource("illegalTransitions")
     void illegalTransitionsThrowWithoutSaving(String name, Product start, String action) {
         clock.set(MutableClock.T1);
-        when(repository.findProductById(start.id())).thenReturn(Optional.of(start));
+        when(repository.findProductWithCategoryById(start.id())).thenReturn(Optional.of(view(start)));
 
         assertThatThrownBy(() -> {
             switch (action) {
@@ -279,15 +283,15 @@ class CatalogAdminServiceTest {
     @Test
     void getReturnsTheStoredProduct() {
         Product product = ProductBuilder.anActiveProduct().build();
-        when(repository.findProductById(product.id())).thenReturn(Optional.of(product));
+        when(repository.findProductWithCategoryById(product.id())).thenReturn(Optional.of(view(product)));
 
-        assertThat(service.get(product.id())).isSameAs(product);
+        assertThat(service.get(product.id()).product()).isSameAs(product);
     }
 
     @Test
     void getRejectsAMissingProduct() {
         UUID missing = UUID.randomUUID();
-        when(repository.findProductById(missing)).thenReturn(Optional.empty());
+        when(repository.findProductWithCategoryById(missing)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> service.get(missing))
                 .isInstanceOf(ProductNotFoundException.class)

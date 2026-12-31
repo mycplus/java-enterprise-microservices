@@ -1,16 +1,22 @@
 package com.mycplus.platform.product.infrastructure;
 
 import com.mycplus.platform.product.application.CatalogRepository;
+import com.mycplus.platform.product.application.Page;
+import com.mycplus.platform.product.application.ProductQuery;
+import com.mycplus.platform.product.application.ProductWithCategory;
 import com.mycplus.platform.product.domain.Category;
 import com.mycplus.platform.product.domain.CategoryTree;
 import com.mycplus.platform.product.domain.Product;
+import com.mycplus.platform.product.domain.PublicationStatus;
 import com.mycplus.platform.product.domain.Sku;
 
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -88,5 +94,48 @@ public final class InMemoryCatalogRepository implements CatalogRepository {
     @Override
     public List<Category> findAllCategories() {
         return categoryTree.depthFirst();
+    }
+
+    @Override
+    public synchronized Optional<ProductWithCategory> findProductWithCategoryById(UUID id) {
+        if (id == null) {
+            throw new IllegalArgumentException("product id must not be null");
+        }
+        Product product = productsById.get(id);
+        return product == null ? Optional.empty() : Optional.of(toView(product));
+    }
+
+    @Override
+    public synchronized Page<ProductWithCategory> searchActive(ProductQuery query, Set<UUID> categoryIds) {
+        if (query == null) {
+            throw new IllegalArgumentException("query must not be null");
+        }
+        if (categoryIds != null && categoryIds.isEmpty()) {
+            return new Page<>(List.of(), query.page(), query.size(), 0);
+        }
+        String search = query.search();
+        List<Product> matched = productsById.values().stream()
+                .filter(product -> product.status() == PublicationStatus.ACTIVE)
+                .filter(product -> categoryIds == null || categoryIds.contains(product.categoryId()))
+                .filter(product -> search.isEmpty() || matches(product, search))
+                .sorted(query.sort().comparator())
+                .toList();
+        long offset = (long) query.page() * query.size();
+        List<ProductWithCategory> content = offset >= matched.size()
+                ? List.of()
+                : matched.stream().skip(offset).limit(query.size()).map(this::toView).toList();
+        return new Page<>(content, query.page(), query.size(), matched.size());
+    }
+
+    private ProductWithCategory toView(Product product) {
+        Category category = categoryTree.findById(product.categoryId())
+                .orElseThrow(() -> new IllegalStateException(
+                        "category " + product.categoryId() + " does not exist"));
+        return new ProductWithCategory(product, category.name());
+    }
+
+    private static boolean matches(Product product, String search) {
+        return product.name().toLowerCase(Locale.ROOT).contains(search)
+                || product.sku().value().toLowerCase(Locale.ROOT).contains(search);
     }
 }

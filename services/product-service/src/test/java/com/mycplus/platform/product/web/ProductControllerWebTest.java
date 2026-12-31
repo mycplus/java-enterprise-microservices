@@ -5,6 +5,7 @@ import com.mycplus.platform.product.application.CatalogQueryService;
 import com.mycplus.platform.product.application.Page;
 import com.mycplus.platform.product.application.ProductQuery;
 import com.mycplus.platform.product.application.ProductSort;
+import com.mycplus.platform.product.application.ProductWithCategory;
 import com.mycplus.platform.product.config.PagingProperties;
 import com.mycplus.platform.product.config.WebSliceTestConfiguration;
 import com.mycplus.platform.product.domain.CategoryTree;
@@ -61,7 +62,7 @@ class ProductControllerWebTest {
                 .withPrice("429.00")
                 .build();
         when(queryService.search(any(ProductQuery.class)))
-                .thenReturn(new Page<>(List.of(product), 0, 3, 1));
+                .thenReturn(new Page<>(List.of(new ProductWithCategory(product, "Chairs")), 0, 3, 1));
 
         mockMvc.perform(get("/api/v1/products"))
                 .andExpect(status().isOk())
@@ -71,6 +72,7 @@ class ProductControllerWebTest {
                 .andExpect(jsonPath("$.content[0].id").value(product.id().toString()))
                 .andExpect(jsonPath("$.content[0].sku").value("DSK-WEB-01"))
                 .andExpect(jsonPath("$.content[0].price").value("429.00"))
+                .andExpect(jsonPath("$.content[0].categoryName").value("Chairs"))
                 .andExpect(jsonPath("$.content[0].status").value("ACTIVE"))
                 .andExpect(jsonPath("$.content[0].createdAt").doesNotExist())
                 .andExpect(jsonPath("$.content[0].updatedAt").doesNotExist())
@@ -162,13 +164,15 @@ class ProductControllerWebTest {
                 .withName("Public Desk")
                 .withPrice("275.00")
                 .build();
-        when(queryService.findActiveProduct(product.id())).thenReturn(Optional.of(product));
+        when(queryService.findActiveProduct(product.id()))
+                .thenReturn(Optional.of(new ProductWithCategory(product, "Chairs")));
 
         mockMvc.perform(get("/api/v1/products/{id}", product.id()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.sku").value("DSK-WEB-02"))
                 .andExpect(jsonPath("$.name").value("Public Desk"))
                 .andExpect(jsonPath("$.price").value("275.00"))
+                .andExpect(jsonPath("$.categoryName").value("Chairs"))
                 .andExpect(jsonPath("$.status").value("ACTIVE"))
                 .andExpect(jsonPath("$.createdAt").doesNotExist())
                 .andExpect(jsonPath("$.updatedAt").doesNotExist());

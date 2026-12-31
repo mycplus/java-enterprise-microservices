@@ -13,6 +13,8 @@ public record ProductResponse(
         String name,
         String price,
         UUID categoryId,
+        @Schema(description = "Category name. Always sent; optional in the contract so older clients can ignore it.")
+        String categoryName,
         @Schema(description = "Publication status.", allowableValues = {"DRAFT", "ACTIVE", "ARCHIVED"})
         String status) {
 }

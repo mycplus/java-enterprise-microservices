@@ -1,6 +1,8 @@
 package com.mycplus.platform.product.application;
 
+import com.mycplus.platform.product.domain.Category;
 import com.mycplus.platform.product.domain.Product;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
 import java.time.Instant;
@@ -15,7 +17,7 @@ import java.util.function.BiFunction;
  * failures into application exceptions so callers do not depend on their internal exception
  * types.
  */
-public final class CatalogAdminService {
+public class CatalogAdminService {
 
     private final CatalogRepository repository;
     private final Clock clock;
@@ -31,15 +33,17 @@ public final class CatalogAdminService {
         this.clock = clock;
     }
 
-    public Product get(UUID id) {
+    @Transactional(readOnly = true)
+    public ProductWithCategory get(UUID id) {
         return requireProduct(id);
     }
 
-    public Product create(ProductDetails details) {
+    @Transactional
+    public ProductWithCategory create(ProductDetails details) {
         if (details == null) {
             throw new IllegalArgumentException("details must not be null");
         }
-        requireCategory(details.categoryId());
+        Category category = requireCategory(details.categoryId());
         Instant now = clock.instant();
         Product product;
         try {
@@ -49,14 +53,16 @@ public final class CatalogAdminService {
             throw new InvalidProductException(ex.getMessage(), ex);
         }
         save(product);
-        return product;
+        return new ProductWithCategory(product, category.name());
     }
 
-    public Product update(UUID id, ProductDetails details) {
+    @Transactional
+    public ProductWithCategory update(UUID id, ProductDetails details) {
         if (details == null) {
             throw new IllegalArgumentException("details must not be null");
         }
-        Product existing = requireProduct(id);
+        ProductWithCategory current = requireProduct(id);
+        Product existing = current.product();
         Instant now = clock.instant();
         Product updated;
         try {
@@ -67,50 +73,53 @@ public final class CatalogAdminService {
         } catch (IllegalArgumentException ex) {
             throw new InvalidProductException(ex.getMessage(), ex);
         }
-        requireCategory(details.categoryId());
+        Category category = requireCategory(details.categoryId());
         save(updated);
-        return updated;
+        return new ProductWithCategory(updated, category.name());
     }
 
-    public Product publish(UUID id) {
+    @Transactional
+    public ProductWithCategory publish(UUID id) {
         return transition(id, (product, now) -> product.publish(now));
     }
 
-    public Product unpublish(UUID id) {
+    @Transactional
+    public ProductWithCategory unpublish(UUID id) {
         return transition(id, (product, now) -> product.unpublish(now));
     }
 
-    public Product archive(UUID id) {
+    @Transactional
+    public ProductWithCategory archive(UUID id) {
         return transition(id, (product, now) -> product.archive(now));
     }
 
-    private Product transition(UUID id, BiFunction<Product, Instant, Product> action) {
-        Product existing = requireProduct(id);
+    private ProductWithCategory transition(UUID id, BiFunction<Product, Instant, Product> action) {
+        ProductWithCategory current = requireProduct(id);
         Instant now = clock.instant();
         Product changed;
         try {
-            changed = action.apply(existing, now);
+            changed = action.apply(current.product(), now);
         } catch (IllegalStateException ex) {
             throw new ProductStateException(ex.getMessage(), ex);
         }
         save(changed);
-        return changed;
+        return new ProductWithCategory(changed, current.categoryName());
     }
 
-    private Product requireProduct(UUID id) {
+    private ProductWithCategory requireProduct(UUID id) {
         if (id == null) {
             throw new IllegalArgumentException("product id must not be null");
         }
-        return repository.findProductById(id).orElseThrow(() -> new ProductNotFoundException(id));
+        return repository.findProductWithCategoryById(id)
+                .orElseThrow(() -> new ProductNotFoundException(id));
     }
 
-    private void requireCategory(UUID categoryId) {
+    private Category requireCategory(UUID categoryId) {
         if (categoryId == null) {
             throw new IllegalArgumentException("category id must not be null");
         }
-        if (repository.findCategoryById(categoryId).isEmpty()) {
-            throw new CategoryNotFoundException(categoryId);
-        }
+        return repository.findCategoryById(categoryId)
+                .orElseThrow(() -> new CategoryNotFoundException(categoryId));
     }
 
     private void save(Product product) {

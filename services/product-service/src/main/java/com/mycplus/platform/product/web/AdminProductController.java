@@ -1,7 +1,7 @@
 package com.mycplus.platform.product.web;
 
 import com.mycplus.platform.product.application.CatalogAdminService;
-import com.mycplus.platform.product.domain.Product;
+import com.mycplus.platform.product.application.ProductWithCategory;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -46,15 +46,15 @@ public class AdminProductController {
     @ResponseStatus(HttpStatus.CREATED)
     @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<ProductResponse> create(@Valid @RequestBody ProductRequest request) {
-        Product product = adminService.create(CatalogWebMapper.toDetails(request));
-        return ResponseEntity.created(URI.create(BASE_PATH + product.id()))
+        ProductWithCategory product = adminService.create(CatalogWebMapper.toDetails(request));
+        return ResponseEntity.created(URI.create(BASE_PATH + product.product().id()))
                 .body(CatalogWebMapper.toResponse(product));
     }
 
     @Operation(operationId = "updateProduct", summary = "Replace a product's editable fields")
     @PutMapping(path = "/{id}", consumes = MediaType.APPLICATION_JSON_VALUE)
     public ProductResponse update(@PathVariable UUID id, @Valid @RequestBody ProductRequest request) {
-        Product product = adminService.update(id, CatalogWebMapper.toDetails(request));
+        ProductWithCategory product = adminService.update(id, CatalogWebMapper.toDetails(request));
         return CatalogWebMapper.toResponse(product);
     }
 

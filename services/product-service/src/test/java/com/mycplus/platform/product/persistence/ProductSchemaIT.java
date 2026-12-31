@@ -62,34 +62,47 @@ class ProductSchemaIT {
     @BeforeEach
     void clearRows() throws Exception {
         execute("DELETE FROM product");
-        execute("DELETE FROM category");
+        execute("DELETE FROM category WHERE parent_id IS NOT NULL "
+                + "AND id NOT IN ('00000000-0000-0000-0000-000000000001', "
+                + "'00000000-0000-0000-0000-000000000002', "
+                + "'00000000-0000-0000-0000-000000000003', "
+                + "'00000000-0000-0000-0000-000000000004', "
+                + "'00000000-0000-0000-0000-000000000005', "
+                + "'00000000-0000-0000-0000-000000000006')");
+        execute("DELETE FROM category WHERE parent_id IS NULL "
+                + "AND id NOT IN ('00000000-0000-0000-0000-000000000001', "
+                + "'00000000-0000-0000-0000-000000000002', "
+                + "'00000000-0000-0000-0000-000000000003', "
+                + "'00000000-0000-0000-0000-000000000004', "
+                + "'00000000-0000-0000-0000-000000000005', "
+                + "'00000000-0000-0000-0000-000000000006')");
     }
 
     @Test
     void migratesEmptyProductDatabaseAndKeepsItsHistoryThere() throws Exception {
         assertThat(tablesBeforeMigration).isEmpty();
-        assertThat(firstMigration.migrationsExecuted).isOne();
+        assertThat(firstMigration.migrationsExecuted).isEqualTo(2);
         assertThat(firstMigration.success).isTrue();
-        assertThat(firstMigration.migrations).singleElement()
-                .satisfies(migration -> {
-                    assertThat(migration.version).isEqualTo("1");
-                    assertThat(migration.description).isEqualTo("create product catalog");
-                });
+        assertThat(firstMigration.migrations).extracting(migration -> migration.version)
+                .containsExactly("1", "2");
+        assertThat(firstMigration.migrations).extracting(migration -> migration.description)
+                .containsExactly("create product catalog", "seed categories");
 
         try (Connection connection = connection()) {
             assertThat(userTables(connection)).containsExactlyInAnyOrder("category", "product");
-            assertThat(rowCount(connection, "category")).isZero();
+            assertThat(rowCount(connection, "category")).isEqualTo(6);
             assertThat(rowCount(connection, "product")).isZero();
             assertThat(sqlValue(connection,
                     "SELECT table_schema FROM information_schema.tables "
                             + "WHERE table_name = 'flyway_schema_history'"))
                     .isEqualTo("product_db");
-            assertThat(sqlValue(connection,
-                    "SELECT CONCAT(version, ':', success) FROM product_db.flyway_schema_history"))
-                    .isEqualTo("1:1");
-            assertThat(flyway.info().applied()).hasSize(1);
+            assertThat(sqlValues(connection,
+                    "SELECT CONCAT(version, ':', success) FROM product_db.flyway_schema_history "
+                            + "ORDER BY installed_rank"))
+                    .containsExactly("1:1", "2:1");
+            assertThat(flyway.info().applied()).hasSize(2);
             assertThat(flyway.info().pending()).isEmpty();
-            assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("1");
+            assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("2");
             flyway.validate();
         }
     }
@@ -101,7 +114,7 @@ class ProductSchemaIT {
         assertThat(second.migrationsExecuted).isZero();
         assertThat(second.success).isTrue();
         try (Connection connection = connection()) {
-            assertThat(rowCount(connection, "flyway_schema_history")).isOne();
+            assertThat(rowCount(connection, "flyway_schema_history")).isEqualTo(2);
         }
     }
 

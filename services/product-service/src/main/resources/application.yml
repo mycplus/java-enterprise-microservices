@@ -1,6 +1,21 @@
 spring:
   application:
     name: product-service
+  datasource:
+    url: ${PRODUCT_DB_URL:jdbc:mariadb://127.0.0.1:3306/product_db}
+    username: ${PRODUCT_DB_USER:product_app}
+    password: ${PRODUCT_DB_PASSWORD:}
+    driver-class-name: org.mariadb.jdbc.Driver
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+  flyway:
+    enabled: true
 server:
   # The admin routes have no login until Article 11, so only this machine can connect.
   address: 127.0.0.1

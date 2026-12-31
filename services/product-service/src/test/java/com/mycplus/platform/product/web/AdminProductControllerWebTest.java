@@ -7,6 +7,8 @@ import com.mycplus.platform.product.application.InvalidProductException;
 import com.mycplus.platform.product.application.ProductDetails;
 import com.mycplus.platform.product.application.ProductNotFoundException;
 import com.mycplus.platform.product.application.ProductStateException;
+import com.mycplus.platform.product.application.ProductVersionConflictException;
+import com.mycplus.platform.product.application.ProductWithCategory;
 import com.mycplus.platform.product.application.SkuConflictException;
 import com.mycplus.platform.product.config.WebSliceTestConfiguration;
 import com.mycplus.platform.product.domain.Product;
@@ -56,6 +58,10 @@ class AdminProductControllerWebTest {
     @MockitoBean
     private CatalogAdminService adminService;
 
+    private static ProductWithCategory view(Product product, String categoryName) {
+        return new ProductWithCategory(product, categoryName);
+    }
+
     @Test
     void createsADraftAndReturnsTheLocationOfTheSavedProduct() throws Exception {
         Product created = ProductBuilder.aDraftProduct()
@@ -63,7 +69,8 @@ class AdminProductControllerWebTest {
                 .withName("Created Desk")
                 .withPrice("549.00")
                 .build();
-        when(adminService.create(any(ProductDetails.class))).thenReturn(created);
+        when(adminService.create(any(ProductDetails.class)))
+                .thenReturn(view(created, "Standing Desks"));
         String body = """
                 {"id":"11111111-1111-1111-1111-111111111111","sku":"DSK-WEB-CREATE","name":"Created Desk",
                  "price":"549.00","categoryId":"%s","status":"ACTIVE"}
@@ -79,6 +86,7 @@ class AdminProductControllerWebTest {
                 .andExpect(jsonPath("$.sku").value("DSK-WEB-CREATE"))
                 .andExpect(jsonPath("$.name").value("Created Desk"))
                 .andExpect(jsonPath("$.price").value("549.00"))
+                .andExpect(jsonPath("$.categoryName").value("Standing Desks"))
                 .andExpect(jsonPath("$.status").value("DRAFT"))
                 .andExpect(jsonPath("$.createdAt").doesNotExist())
                 .andExpect(jsonPath("$.updatedAt").doesNotExist());
@@ -98,11 +106,12 @@ class AdminProductControllerWebTest {
                 .withSku("DSK-WEB-GET")
                 .withName("Draft Desk")
                 .build();
-        when(adminService.get(draft.id())).thenReturn(draft);
+        when(adminService.get(draft.id())).thenReturn(view(draft, "Desks"));
 
         mockMvc.perform(get("/api/v1/admin/products/{id}", draft.id()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.sku").value("DSK-WEB-GET"))
+                .andExpect(jsonPath("$.categoryName").value("Desks"))
                 .andExpect(jsonPath("$.status").value("DRAFT"));
         verify(adminService).get(draft.id());
         verifyNoMoreInteractions(adminService);
@@ -116,7 +125,8 @@ class AdminProductControllerWebTest {
                 .withName("Updated Desk")
                 .withPrice("525.50")
                 .build();
-        when(adminService.update(eq(id), any(ProductDetails.class))).thenReturn(updated);
+        when(adminService.update(eq(id), any(ProductDetails.class)))
+                .thenReturn(view(updated, "Desks"));
 
         mockMvc.perform(put("/api/v1/admin/products/{id}", id)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -129,6 +139,7 @@ class AdminProductControllerWebTest {
                 .andExpect(jsonPath("$.id").value(updated.id().toString()))
                 .andExpect(jsonPath("$.name").value("Updated Desk"))
                 .andExpect(jsonPath("$.price").value("525.50"))
+                .andExpect(jsonPath("$.categoryName").value("Desks"))
                 .andExpect(jsonPath("$.status").value("ACTIVE"));
 
         ArgumentCaptor<ProductDetails> details = ArgumentCaptor.forClass(ProductDetails.class);
@@ -146,11 +157,11 @@ class AdminProductControllerWebTest {
         UUID unpublishId = UUID.randomUUID();
         UUID archiveId = UUID.randomUUID();
         when(adminService.publish(publishId)).thenReturn(
-                ProductBuilder.anActiveProduct().withSku("DSK-WEB-PUBLISH").build());
+                view(ProductBuilder.anActiveProduct().withSku("DSK-WEB-PUBLISH").build(), "Desks"));
         when(adminService.unpublish(unpublishId)).thenReturn(
-                ProductBuilder.aDraftProduct().withSku("DSK-WEB-UNPUBLISH").build());
+                view(ProductBuilder.aDraftProduct().withSku("DSK-WEB-UNPUBLISH").build(), "Desks"));
         when(adminService.archive(archiveId)).thenReturn(
-                ProductBuilder.anArchivedProduct().withSku("DSK-WEB-ARCHIVE").build());
+                view(ProductBuilder.anArchivedProduct().withSku("DSK-WEB-ARCHIVE").build(), "Desks"));
 
         mockMvc.perform(post("/api/v1/admin/products/{id}/publish", publishId))
                 .andExpect(status().isOk())
@@ -257,7 +268,14 @@ class AdminProductControllerWebTest {
                                 new IllegalStateException("archived")),
                         409, "PRODUCT_STATE_CONFLICT", "Product state conflict",
                         "urn:mycplus:problem:product-state-conflict",
-                        "an archived product cannot be edited"));
+                        "an archived product cannot be edited"),
+                Arguments.of("version conflict",
+                        new ProductVersionConflictException(
+                                "The product changed since it was loaded. Read it again and retry.",
+                                new IllegalStateException("Record has changed since last read")),
+                        409, "PRODUCT_VERSION_CONFLICT", "Product version conflict",
+                        "urn:mycplus:problem:product-version-conflict",
+                        "The product changed since it was loaded. Read it again and retry."));
     }
 
     @Test

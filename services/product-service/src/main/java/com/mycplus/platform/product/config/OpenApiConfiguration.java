@@ -22,6 +22,7 @@ import org.springdoc.core.customizers.OpenApiCustomizer;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
@@ -35,7 +36,7 @@ import java.util.Map;
 @Configuration(proxyBeanMethods = false)
 @OpenAPIDefinition(info = @Info(
         title = "Product Service API",
-        version = "1.0.0",
+        version = "1.1.0",
         description = "Read the public product catalog and manage products as an administrator. "
                 + "Admin routes have no authentication until Article 11; use them locally only. "
                 + "Wrong methods and unknown paths also return application/problem+json; "
@@ -123,11 +124,18 @@ class OpenApiConfiguration {
         };
     }
 
-    /** Every response field is always sent. Without this, a generated client treats each one as optional. */
+    /**
+     * Every response field is always sent, except {@code categoryName}, which stays optional in
+     * the contract as an additive field for older clients.
+     */
     private static void requireResponseFields(OpenAPI openApi) {
         for (String name : RESPONSE_SCHEMAS) {
             Schema<?> schema = openApi.getComponents().getSchemas().get(name);
-            schema.setRequired(List.copyOf(schema.getProperties().keySet()));
+            List<String> required = new ArrayList<>(schema.getProperties().keySet());
+            if ("ProductResponse".equals(name)) {
+                required.remove("categoryName");
+            }
+            schema.setRequired(List.copyOf(required));
         }
     }
 
@@ -144,7 +152,8 @@ class OpenApiConfiguration {
         openApi.getComponents().addResponses("NotFound", problemResponse(
                 "The product does not exist or is not visible."));
         openApi.getComponents().addResponses("Conflict", problemResponse(
-                "The request conflicts with an existing SKU or the product's current state."));
+                "The request conflicts with an existing SKU, the product's current state or "
+                        + "another update to the same product."));
         openApi.getComponents().addResponses("UnsupportedMediaType", problemResponse(
                 "The request Content-Type is not supported."));
         openApi.getComponents().addResponses("NotAcceptable", problemResponse(

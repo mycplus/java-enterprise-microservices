@@ -1,10 +1,12 @@
 package com.mycplus.platform.product.web;
 
 import com.jayway.jsonpath.JsonPath;
+import com.mycplus.platform.product.support.CatalogTestConfiguration;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
@@ -20,7 +22,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @SpringBootTest
 @AutoConfigureMockMvc
-@ActiveProfiles("local")
+@ActiveProfiles({"local", "test"})
+@Import(CatalogTestConfiguration.class)
 class LocalSwaggerUiTest {
 
     @Autowired
@@ -35,7 +38,7 @@ class LocalSwaggerUiTest {
         String body = result.getResponse().getContentAsString(StandardCharsets.UTF_8);
         assertThat((String) JsonPath.read(body, "$.openapi")).isEqualTo("3.1.0");
         assertThat((String) JsonPath.read(body, "$.info.title")).isEqualTo("Product Service API");
-        assertThat((String) JsonPath.read(body, "$.info.version")).isEqualTo("1.0.0");
+        assertThat((String) JsonPath.read(body, "$.info.version")).isEqualTo("1.1.0");
         assertThat((String) JsonPath.read(body, "$.paths['/api/v1/products'].get.operationId"))
                 .isEqualTo("listProducts");
         assertThat((String) JsonPath.read(body, "$.paths['/api/v1/admin/products'].post.operationId"))

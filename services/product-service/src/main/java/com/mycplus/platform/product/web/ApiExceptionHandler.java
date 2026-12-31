@@ -4,6 +4,7 @@ import com.mycplus.platform.product.application.CategoryNotFoundException;
 import com.mycplus.platform.product.application.InvalidProductException;
 import com.mycplus.platform.product.application.ProductNotFoundException;
 import com.mycplus.platform.product.application.ProductStateException;
+import com.mycplus.platform.product.application.ProductVersionConflictException;
 import com.mycplus.platform.product.application.SkuConflictException;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.ConstraintViolation;
@@ -15,6 +16,7 @@ import org.slf4j.spi.LoggingEventBuilder;
 import org.springframework.beans.TypeMismatchException;
 import org.springframework.context.MessageSourceResolvable;
 import org.springframework.core.MethodParameter;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
@@ -69,6 +71,8 @@ class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     private static final String MEDIA_TYPE_DETAIL = "The request Content-Type is not supported.";
     private static final String NOT_ACCEPTABLE_DETAIL = "No acceptable response representation is available.";
     private static final String UNEXPECTED_DETAIL = "An unexpected error occurred.";
+    private static final String VERSION_CONFLICT_DETAIL =
+            "The product changed since it was loaded. Read it again and retry.";
 
     @ExceptionHandler(ProductNotFoundException.class)
     ResponseEntity<Object> handleProductNotFound(ProductNotFoundException ex, WebRequest request) {
@@ -93,6 +97,26 @@ class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler(ProductStateException.class)
     ResponseEntity<Object> handleProductStateConflict(ProductStateException ex, WebRequest request) {
         return respond(ApiErrorCode.PRODUCT_STATE_CONFLICT, ex.getMessage(), new HttpHeaders(), request, ex);
+    }
+
+    @ExceptionHandler(OptimisticLockingFailureException.class)
+    ResponseEntity<Object> handleVersionConflict(OptimisticLockingFailureException ex, WebRequest request) {
+        return respond(
+                ApiErrorCode.PRODUCT_VERSION_CONFLICT,
+                VERSION_CONFLICT_DETAIL,
+                new HttpHeaders(),
+                request,
+                ex);
+    }
+
+    @ExceptionHandler(ProductVersionConflictException.class)
+    ResponseEntity<Object> handleProductVersionConflict(ProductVersionConflictException ex, WebRequest request) {
+        return respond(
+                ApiErrorCode.PRODUCT_VERSION_CONFLICT,
+                VERSION_CONFLICT_DETAIL,
+                new HttpHeaders(),
+                request,
+                ex);
     }
 
     @ExceptionHandler(InvalidRequestException.class)

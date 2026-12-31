@@ -74,6 +74,24 @@ public final class Product {
                 UUID.randomUUID(), sku, name, price, categoryId, PublicationStatus.DRAFT, now, now);
     }
 
+    /**
+     * Restores a stored product without replaying its publication history.
+     *
+     * <p>The persistence adapter uses this factory after reading a row. The product rules still
+     * validate its values; only the status transitions are not replayed.
+     */
+    public static Product reconstitute(
+            UUID id,
+            Sku sku,
+            String name,
+            Money price,
+            UUID categoryId,
+            PublicationStatus status,
+            Instant createdAt,
+            Instant updatedAt) {
+        return new Product(id, sku, name, price, categoryId, status, createdAt, updatedAt);
+    }
+
     public Product withDetails(
             Sku newSku, String newName, Money newPrice, UUID newCategoryId, Instant now) {
         if (status == PublicationStatus.ARCHIVED) {

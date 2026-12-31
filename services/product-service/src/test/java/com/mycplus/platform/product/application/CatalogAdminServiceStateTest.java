@@ -36,7 +36,7 @@ class CatalogAdminServiceStateTest {
                 .withSku("DSK-STATE-01")
                 .withName("State Desk")
                 .withPrice("349.00")
-                .build());
+                .build()).product();
 
         assertThat(created.status()).isEqualTo(PublicationStatus.DRAFT);
         assertThat(created.createdAt()).isEqualTo(MutableClock.T0);
@@ -45,13 +45,14 @@ class CatalogAdminServiceStateTest {
         assertThat(queries.findActiveProduct(created.id())).isEmpty();
 
         clock.set(MutableClock.T1);
-        Product published = service.publish(created.id());
+        Product published = service.publish(created.id()).product();
 
         assertThat(published.status()).isEqualTo(PublicationStatus.ACTIVE);
         assertThat(published.createdAt()).isEqualTo(MutableClock.T0);
         assertThat(published.updatedAt()).isEqualTo(MutableClock.T1);
         assertThat(repository.findProductById(created.id())).contains(published);
-        assertThat(queries.findActiveProduct(created.id())).contains(published);
+        assertThat(queries.findActiveProduct(created.id())).map(ProductWithCategory::product)
+                .contains(published);
     }
 
     @Test
@@ -59,9 +60,9 @@ class CatalogAdminServiceStateTest {
         Product created = service.create(ProductDetailsBuilder.aProductDetails()
                 .withSku("DSK-STATE-02")
                 .withName("Original Desk")
-                .build());
+                .build()).product();
         clock.set(MutableClock.T1);
-        Product published = service.publish(created.id());
+        Product published = service.publish(created.id()).product();
         clock.set(MutableClock.T2);
 
         Product changed = service.update(published.id(), ProductDetailsBuilder.aProductDetails()
@@ -69,7 +70,7 @@ class CatalogAdminServiceStateTest {
                 .withName("Renamed Desk")
                 .withPrice("425.50")
                 .withCategoryId(CatalogFixtures.STANDING_DESKS)
-                .build());
+                .build()).product();
 
         assertThat(changed.id()).isEqualTo(published.id());
         assertThat(changed.status()).isEqualTo(PublicationStatus.ACTIVE);
@@ -87,15 +88,15 @@ class CatalogAdminServiceStateTest {
         Product created = service.create(ProductDetailsBuilder.aProductDetails()
                 .withSku("DSK-STATE-04")
                 .withName("Lifecycle Desk")
-                .build());
+                .build()).product();
         clock.set(MutableClock.T1);
 
         assertThatThrownBy(() -> service.unpublish(created.id()))
                 .isInstanceOf(ProductStateException.class);
-        Product published = service.publish(created.id());
+        Product published = service.publish(created.id()).product();
         assertThat(published.status()).isEqualTo(PublicationStatus.ACTIVE);
 
-        Product archived = service.archive(published.id());
+        Product archived = service.archive(published.id()).product();
         assertThat(archived.status()).isEqualTo(PublicationStatus.ARCHIVED);
         assertThat(archived.createdAt()).isEqualTo(MutableClock.T0);
         assertThat(archived.updatedAt()).isEqualTo(MutableClock.T1);
@@ -111,7 +112,7 @@ class CatalogAdminServiceStateTest {
                 .isInstanceOf(ProductStateException.class);
         assertThatThrownBy(() -> service.archive(archived.id()))
                 .isInstanceOf(ProductStateException.class);
-        assertThat(service.get(archived.id())).isEqualTo(archived);
+        assertThat(service.get(archived.id()).product()).isEqualTo(archived);
         assertThat(repository.findAllProducts()).containsExactly(archived);
     }
 
@@ -120,7 +121,7 @@ class CatalogAdminServiceStateTest {
         Product first = service.create(ProductDetailsBuilder.aProductDetails()
                 .withSku("DSK-STATE-06")
                 .withName("First Desk")
-                .build());
+                .build()).product();
         clock.set(MutableClock.T1);
 
         assertThatThrownBy(() -> service.create(ProductDetailsBuilder.aProductDetails()
@@ -139,21 +140,21 @@ class CatalogAdminServiceStateTest {
         Product first = service.create(ProductDetailsBuilder.aProductDetails()
                 .withSku("DSK-STATE-07")
                 .withName("First Desk")
-                .build());
+                .build()).product();
         Product second = service.create(ProductDetailsBuilder.aProductDetails()
                 .withSku("DSK-STATE-08")
                 .withName("Second Desk")
-                .build());
+                .build()).product();
         clock.set(MutableClock.T1);
 
         Product renamed = service.update(second.id(), ProductDetailsBuilder.aProductDetails()
                 .withSku("DSK-STATE-09")
                 .withName("Second Desk Renamed")
-                .build());
+                .build()).product();
         Product reused = service.create(ProductDetailsBuilder.aProductDetails()
                 .withSku("DSK-STATE-08")
                 .withName("Reused Sku Desk")
-                .build());
+                .build()).product();
 
         assertThat(renamed.sku().value()).isEqualTo("DSK-STATE-09");
         assertThat(reused.sku().value()).isEqualTo("DSK-STATE-08");
@@ -183,11 +184,11 @@ class CatalogAdminServiceStateTest {
         Product draft = service.create(ProductDetailsBuilder.aProductDetails()
                 .withSku("DSK-STATE-11")
                 .withName("Active Desk")
-                .build());
+                .build()).product();
         assertThatThrownBy(() -> service.unpublish(draft.id()))
                 .isInstanceOf(ProductStateException.class);
 
-        Product active = service.publish(draft.id());
+        Product active = service.publish(draft.id()).product();
         assertThatThrownBy(() -> service.publish(active.id()))
                 .isInstanceOf(ProductStateException.class);
         assertThat(repository.findAllProducts()).containsExactly(active);

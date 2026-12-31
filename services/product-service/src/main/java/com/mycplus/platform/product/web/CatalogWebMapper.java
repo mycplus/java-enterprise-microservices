@@ -3,10 +3,10 @@ package com.mycplus.platform.product.web;
 import com.mycplus.platform.product.application.InvalidProductException;
 import com.mycplus.platform.product.application.Page;
 import com.mycplus.platform.product.application.ProductDetails;
+import com.mycplus.platform.product.application.ProductWithCategory;
 import com.mycplus.platform.product.domain.Category;
 import com.mycplus.platform.product.domain.CategoryTree;
 import com.mycplus.platform.product.domain.Money;
-import com.mycplus.platform.product.domain.Product;
 import com.mycplus.platform.product.domain.Sku;
 
 import java.util.List;
@@ -31,17 +31,18 @@ final class CatalogWebMapper {
         }
     }
 
-    static ProductResponse toResponse(Product product) {
+    static ProductResponse toResponse(ProductWithCategory view) {
         return new ProductResponse(
-                product.id(),
-                product.sku().value(),
-                product.name(),
-                product.price().amount().toPlainString(),
-                product.categoryId(),
-                product.status().name());
+                view.product().id(),
+                view.product().sku().value(),
+                view.product().name(),
+                view.product().price().amount().toPlainString(),
+                view.product().categoryId(),
+                view.categoryName(),
+                view.product().status().name());
     }
 
-    static ProductPageResponse toPage(Page<Product> page) {
+    static ProductPageResponse toPage(Page<ProductWithCategory> page) {
         return new ProductPageResponse(
                 page.content().stream().map(CatalogWebMapper::toResponse).toList(),
                 page.page(),
