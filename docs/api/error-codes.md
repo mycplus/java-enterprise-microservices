@@ -38,6 +38,7 @@ without the query string. A client should decide by `code`, and by the status wh
 | `NOT_ACCEPTABLE` | 406 | DEBUG | The client does not accept JSON |
 | `SKU_CONFLICT` | 409 | INFO | Another product has this SKU |
 | `PRODUCT_STATE_CONFLICT` | 409 | INFO | The product's status does not allow the change |
+| `PRODUCT_VERSION_CONFLICT` | 409 | INFO | Another request changed the product after this one loaded it |
 | `UNSUPPORTED_MEDIA_TYPE` | 415 | DEBUG | The body is not `application/json`. `Accept` names the type that works |
 | `REQUEST_REJECTED` | other 4xx | DEBUG | Any other client error Spring reports. No route uses it today |
 | `INTERNAL_ERROR` | 500 | ERROR | Everything else |

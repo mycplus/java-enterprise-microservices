@@ -18,7 +18,8 @@ The contract version in `info.version` is semantic and aligned to the path major
 | Breaking change | `/api/v2` | `2.0.0` | add `product-service-v2.yaml`; keep the v1 file while v1 is served |
 
 The contract version is separate from the Maven artifact version. Product Service's current contract
-is `1.0.0`; its Maven artifact version is `0.0.1-SNAPSHOT`.
+is `1.1.0`; its Maven artifact version is `0.0.1-SNAPSHOT`. Version `1.1.0` adds the optional
+`categoryName` response field and the `PRODUCT_VERSION_CONFLICT` error code.
 
 ## Additive changes that stay in v1
 

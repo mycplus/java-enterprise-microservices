@@ -3,6 +3,9 @@
 Each service has one OpenAPI 3.1 file here, written by hand and reviewed like code. So far there is one,
 [product-service.yaml](product-service.yaml).
 
+The current contract is `1.1.0`. It adds the optional `categoryName` response field and the
+`PRODUCT_VERSION_CONFLICT` error code to the v1 API.
+
 The running service can also generate a document from its controllers. In the `local` profile it is at
 `/v3/api-docs`, and Swagger UI at `/swagger-ui.html` displays it. The other profiles return 404 for both.
 The file in this folder decides what is right. The generated document shows what the code does.
