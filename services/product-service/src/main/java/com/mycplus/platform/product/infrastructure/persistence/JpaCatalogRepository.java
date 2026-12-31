@@ -126,22 +126,30 @@ public class JpaCatalogRepository implements CatalogRepository {
             return new Page<>(List.of(), query.page(), query.size(), 0);
         }
         Pageable pageable = PageRequest.of(query.page(), query.size(), sort(query.sort()));
-        boolean asciiSearch = isAscii(query.search());
-        org.springframework.data.domain.Page<ProductEntity> result;
-        if (categoryIds == null) {
-            result = asciiSearch
-                    ? products.searchActive(query.search(), pageable)
-                    : products.searchActiveByName(query.search(), pageable);
-        } else {
-            result = asciiSearch
-                    ? products.searchActiveInCategories(query.search(), categoryIds, pageable)
-                    : products.searchActiveInCategoriesByName(query.search(), categoryIds, pageable);
+        if (pageable.getOffset() > Integer.MAX_VALUE) {
+            // Hibernate takes the offset as an int. No catalog reaches that far, so the page is empty.
+            long total = findActive(query.search(), categoryIds, PageRequest.of(0, 1)).getTotalElements();
+            return new Page<>(List.of(), query.page(), query.size(), total);
         }
+        var result = findActive(query.search(), categoryIds, pageable);
         return new Page<>(
                 result.getContent().stream().map(this::toView).toList(),
-                result.getNumber(),
-                result.getSize(),
+                query.page(),
+                query.size(),
                 result.getTotalElements());
+    }
+
+    private org.springframework.data.domain.Page<ProductEntity> findActive(
+            String search, Set<UUID> categoryIds, Pageable pageable) {
+        boolean asciiSearch = isAscii(search);
+        if (categoryIds == null) {
+            return asciiSearch
+                    ? products.searchActive(search, pageable)
+                    : products.searchActiveByName(search, pageable);
+        }
+        return asciiSearch
+                ? products.searchActiveInCategories(search, categoryIds, pageable)
+                : products.searchActiveInCategoriesByName(search, categoryIds, pageable);
     }
 
     private ProductWithCategory toView(ProductEntity entity) {

@@ -48,14 +48,20 @@ import org.testcontainers.mariadb.MariaDBContainer;
 
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -291,6 +297,50 @@ class CatalogPersistenceIT {
 
         assertThat(queryService.findActiveProduct(draft.product().id())).isEmpty();
         assertThat(queryService.findActiveProduct(archived.product().id())).isEmpty();
+    }
+
+    @Test
+    void aPageFarBeyondTheEndIsEmpty() throws Exception {
+        createActive("FAR-001", "Far Desk", "10.00", DESKS);
+
+        mockMvc.perform(get("/api/v1/products").param("page", "2147483647").param("size", "100"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content").isEmpty())
+                .andExpect(jsonPath("$.page").value(2147483647))
+                .andExpect(jsonPath("$.totalElements").value(1));
+    }
+
+    @Test
+    void updatesAtTheSameMomentNeverOverwriteEachOther() throws Exception {
+        UUID id = adminService.create(details("SAME-01", "Shared Desk", "100.00", DESKS)).product().id();
+        int writers = 8;
+        CountDownLatch start = new CountDownLatch(1);
+        List<Future<Integer>> answers = new ArrayList<>();
+        try (ExecutorService pool = Executors.newFixedThreadPool(writers)) {
+            for (int writer = 0; writer < writers; writer++) {
+                String body = """
+                        {"sku":"SAME-01","name":"Writer %d","price":"100.00","categoryId":"%s"}
+                        """.formatted(writer, DESKS);
+                answers.add(pool.submit(() -> {
+                    start.await();
+                    return mockMvc.perform(put("/api/v1/admin/products/" + id)
+                                    .contentType(MediaType.APPLICATION_JSON)
+                                    .content(body))
+                            .andReturn().getResponse().getStatus();
+                }));
+            }
+            start.countDown();
+        }
+
+        long saved = 0;
+        for (Future<Integer> answer : answers) {
+            assertThat(answer.get()).isIn(200, 409);
+            if (answer.get() == 200) {
+                saved++;
+            }
+        }
+        assertThat(saved).isPositive();
+        assertThat(versionOf(id)).isEqualTo(saved);
     }
 
     @Test
