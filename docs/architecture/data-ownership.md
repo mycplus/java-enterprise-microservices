@@ -1,8 +1,8 @@
 # Data Ownership and Schemas
 
 **Status:** Target logical model for the six business services. `product_db` is the first executable
-schema from Article 08; the other schemas are added with their owning services. Only `product_db`
-and its migration are built now.
+schema from Article 08 and is mapped by the Product Service runtime from Article 09. The other schemas
+are added with their owning services. Only `product_db` and its migrations are built now.
 
 Each service owns one schema and one database user. The local MariaDB server hosts several
 schemas, but that is a deployment choice: a schema has one writer, and no service reads another
@@ -17,7 +17,7 @@ service's tables. There are no cross-schema foreign keys, views, triggers or joi
 | Owner | Schema | Tables in the target model | Notes |
 |---|---|---|---|
 | User | `user_db` | `customer_profile`, `customer_address` | Keycloak owns credentials and roles. User stores the subject link only |
-| Product | `product_db` | `category`, `product` | Schema built in Article 08; no stock or order columns |
+| Product | `product_db` | `category`, `product` | Schema built in Article 08 and mapped in Article 09; no stock or order columns |
 | Inventory | `inventory_db` | `inventory_item`, `stock_reservation`, `stock_reservation_line` | Stock and reservations; `product_id` is a reference |
 | Order | `order_db` | `orders`, `order_line`, `order_status_history` | Lines, history and snapshots; no Product or User foreign keys |
 | Payment | `payment_db` | `payment`, `refund` | Provider references only; no card data and no Order foreign key |
@@ -75,13 +75,23 @@ The database enforces keys, the unique SKU, both foreign keys, the allowed statu
 price, USD currency, the SKU format and names that are more than spaces. A price with a third decimal is
 rounded, not rejected; `Money` rejects it. The database does not enforce publication transitions,
 archived immutability, name trimming or multi-row category cycles. Most of these rules need earlier
-state or several rows, so `Product`, `PublicationStatus` and `CategoryTree` keep them. `version` is reserved
-for the optimistic locking added with JPA in Article 09; it is not part of the domain yet.
+state or several rows, so `Product`, `PublicationStatus` and `CategoryTree` keep them. The `version`
+column is Hibernate's optimistic lock in the JPA adapter; it is not part of the domain or the API. A
+stale save becomes `PRODUCT_VERSION_CONFLICT` (409).
 
 The indexes cover the active-only list in name and price order, category lookup and the foreign keys.
-A name or SKU search that starts with `%` cannot use a normal B-tree index; at this catalog size it
-scans the matching active rows. Article 09 checks the query plans and parity with the in-memory
-sorting behavior.
+The JPA list query fetches the category in the page query, runs a separate count query and keeps
+`LIMIT` and `OFFSET` in MariaDB. `EXPLAIN` on the product table alone chose `ix_product_status_name`
+for the name order and the count, `ix_product_status_price` for price order and `ix_product_category`
+for a category subtree; a name search still examines the matching active rows because a non-prefix
+substring cannot use a normal B-tree lookup. The page statement joins `category` and returns all
+product columns, so its plan is not covered by the name index. The query-count test measures two
+statements without a category filter and three with one.
+
+Java and MariaDB do not order every name or UUID tie the same way. With `utf8mb4_uca1400_as_ci`,
+Éclair sorts before Zebra; Java's `CASE_INSENSITIVE_ORDER` sorts Éclair after Zebra. MariaDB compares
+UUID bytes, while `UUID.compareTo` compares signed bits, so a same-name tie can reverse. The API keeps
+id as the last sort key and uses MariaDB's order after Article 09.
 
 There is no `slug` column and no unique category name. The domain and API have neither, and equal
 category names are allowed today.
@@ -117,10 +127,12 @@ Flyway owns every schema. Each service keeps its migration files under
 inside its schema. Applied migrations are never edited; later schema changes add a new version.
 
 Article 08 applies the Product migration through the Maven profile `db-migrate` against the local
-Compose database and from an empty `mariadb:12.3.4` container in the integration test. The Product
-Service runtime still keeps its catalog in memory until Article 09 wires the DataSource, JPA and
-Flyway startup. The local database is reset with `docker compose ... down -v`; the initialization
-scripts run again only when the data volume is empty.
+Compose database and from an empty `mariadb:12.3.4` container in the integration test. Article 09 runs
+Flyway at application startup and checks the entity mapping with `ddl-auto=validate`. V1 stays
+unchanged; `V2__seed_categories.sql` inserts the six base categories. The `local` profile seeds its
+sample products once when the table is empty. The local database is reset with
+`docker compose ... down -v`; the initialization scripts run again only when the data volume is
+empty.
 
 The command and the connection variables are documented in the
 [Product Service README](../../services/product-service/README.md) and the

@@ -43,7 +43,7 @@ public class ProductController {
             @Parameter(description = "Include products in this category and its descendants.")
             @RequestParam(required = false) UUID categoryId,
             @Parameter(
-                    description = "Allowlisted sort order.",
+                    description = "Allowlisted sort order. The database decides the alphabet; products that tie are ordered by id.",
                     schema = @Schema(
                             type = "string",
                             allowableValues = {"NAME_ASC", "NAME_DESC", "PRICE_ASC", "PRICE_DESC"},

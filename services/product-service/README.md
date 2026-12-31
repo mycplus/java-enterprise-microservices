@@ -3,19 +3,23 @@
 Product Service owns products, categories, publication status and prices. It does not own stock,
 reservations, orders or payments.
 
-It is a Spring Boot 4 application with a REST API. Products are kept in memory, so a restart brings back
-the starting catalog. Article 08 adds the owned `product_db` schema and its Flyway migration; Article 09
-wires the application to MariaDB.
+It is a Spring Boot 4 application with a REST API. Products and categories are stored in the owned
+`product_db` schema through Spring Data JPA and Hibernate, so a restart keeps them. Article 08 added the
+schema and Flyway migration; Article 09 maps it and moves the catalog out of memory.
 
 **The admin routes have no login until Article 11.** For that reason `application.yml` sets
 `server.address` to `127.0.0.1`, and only your own machine can connect. Do not change it before then.
 
 ## Run it
 
-You need JDK 25 and, from Article 08 onward, Docker Engine 29 with Docker Compose 5. Run the commands
-from the repository root in a Linux shell.
+You need JDK 25, Docker Engine 29 with Docker Compose 5 and a running `product_db` for the application.
+Run the commands from the repository root in a Linux shell. Load `.env` before starting the service;
+Flyway applies the migrations when the application starts.
 
 ```bash
+cp .env.example .env
+set -a; source .env; set +a
+docker compose --env-file .env -f infra/compose/compose.yaml up -d --wait --wait-timeout 300
 ./mvnw -B -ntp verify
 ./mvnw -B -ntp -pl services/product-service spring-boot:run -Dspring-boot.run.profiles=local
 ```
@@ -28,9 +32,10 @@ curl http://localhost:8080/actuator/health
 curl -i 'http://localhost:8080/api/v1/products?size=101'
 ```
 
-The first request returns Adjustable Stool, Task Chair and Writing Desk, with `totalElements` 9. Product
-ids are generated at startup and differ between runs. The last request asks for too large a page and
-gets an error with the code `INVALID_REQUEST`.
+The first request returns Adjustable Stool, Task Chair and Writing Desk, with `totalElements` 9 and a
+`categoryName` on each product. Product ids are generated when the local sample is seeded and stay the
+same on later starts. The last request asks for too large a page and gets an error with the code
+`INVALID_REQUEST`.
 
 Swagger UI is at `http://localhost:8080/swagger-ui.html`, only in the `local` profile.
 
@@ -44,17 +49,20 @@ java -jar services/product-service/target/product-service-0.0.1-SNAPSHOT.jar --s
 | Profile | Catalog | Default page size | Largest page |
 |---|---|---:|---:|
 | none | Six categories, no products | 20 | 100 |
-| `local` | Six categories, 12 sample products | 20 | 100 |
-| `test` | Fixtures from the test sources | 3 | 5 |
+| `local` | Six categories, 12 sample products seeded once | 20 | 100 |
+| `test` | Fixtures from the test sources, no database | 3 | 5 |
 
-The page limits are the `catalog.paging` settings. The service does not start if they contradict each
-other.
+The `none` and `local` profiles need the Compose database and the `.env` values. The page limits are
+the `catalog.paging` settings. The service does not start if they contradict each other, if the
+database is unreachable, or if the entities do not match the schema that Flyway applied.
 
 ## Database
 
-Product Service owns `product_db` and the migration under `src/main/resources/db/migration`. The
-runtime still uses the in-memory catalog; the schema is verified now and Article 09 adds JPA, the
-DataSource and Flyway at application startup.
+Product Service owns `product_db` and the migrations under `src/main/resources/db/migration`. The
+runtime uses the JPA adapter. Flyway runs at application startup and applies
+`V1__create_product_catalog.sql` and `V2__seed_categories.sql`; Hibernate runs with
+`ddl-auto=validate` and checks the entity mapping against the resulting tables. The `db-migrate`
+Maven profile remains available for running the same migrations from the command line.
 
 Start the local MariaDB 12.3.4 service and apply the schema:
 
@@ -70,17 +78,18 @@ schema. The port is bound to `127.0.0.1`. If port 3306 is taken, change `PRODUCT
 load the file again; the connection URL follows it. `.env` is ignored by Git and `.env.example` holds
 local placeholder values.
 
-The migration creates `category`, `product` and Flyway's `flyway_schema_history`, including the unique
-SKU, foreign keys, checks and indexes. Running the Flyway command again reports that the schema is up to
-date. Reset the local data with:
+V1 creates `category`, `product` and Flyway's `flyway_schema_history`, including the unique SKU,
+foreign keys, checks and indexes. V2 inserts the six base categories. The `local` profile also saves
+the twelve sample products once, when the product table is empty. Running the migration command again,
+or starting the application again, reports that the schema is up to date. Reset the local data with:
 
 ```bash
 docker compose --env-file .env -f infra/compose/compose.yaml down -v
 ```
 
-The next start creates an empty schema; run the migration again. The automated schema tests start
-their own disposable `mariadb:12.3.4` container and do not use `.env` or the Compose volume. The
-design is described in [data ownership](../../docs/architecture/data-ownership.md).
+The next start creates an empty schema, and the application applies V1 and V2 at startup. The
+automated tests start their own disposable `mariadb:12.3.4` containers and do not use `.env` or the
+Compose volume. The design is described in [data ownership](../../docs/architecture/data-ownership.md).
 
 ## API
 
@@ -110,12 +119,14 @@ The product list takes these query parameters:
 A write has four fields: `sku`, `name`, `price` and `categoryId`. The price is a string such as
 `"549.00"`, and a JSON number is refused. The server chooses the id and the status. Other fields are
 ignored. The service also notes when a product was created and changed, but does not return it yet.
+Every product response contains `categoryId` and `categoryName`; the name is always sent even though
+the contract marks it optional for older clients.
 
 | Status | When |
 |---|---|
 | 400 | A field, parameter or category is not valid |
 | 404 | The product in the path does not exist, or is not public |
-| 409 | The SKU belongs to another product, or the status change is not allowed |
+| 409 | The SKU belongs to another product, the status change is not allowed, or another request saved the product after this one loaded it |
 
 ## Errors and contract
 
@@ -124,12 +135,13 @@ Every error is a Problem Details body with a stable `code` and a `correlationId`
 
 The [OpenAPI contract](../../contracts/openapi/product-service.yaml) describes the API, and a test compares it
 with the code. See the [contract notes](../../contracts/openapi/README.md) before you change a route or a
-field.
+field. The contract is version `1.1.0`. A stale update returns `PRODUCT_VERSION_CONFLICT`.
 
 ## Sample catalog
 
-The `local` profile uses the same six categories as Article 04. Product ids are generated at startup;
-take an id from a list or create response. The category ids are fixed:
+The `local` profile uses the same six categories as Article 04; they come from V2. The twelve sample
+products are saved once when the product table is empty. Product ids are generated at that point and
+persist; take an id from a list or create response. The category ids are fixed:
 
 | Category | Id |
 |---|---|
@@ -167,34 +179,43 @@ curl -i -X POST http://localhost:8080/api/v1/admin/products \
 curl -X POST http://localhost:8080/api/v1/admin/products/<id>/publish
 ```
 
+The created product survives a restart. The local seeder runs only when the product table is empty,
+so it does not add the sample rows again.
+
 ## Code
 
 | Package | Contents |
 |---|---|
 | `domain` | Products, prices, SKUs and the category tree. No Spring |
-| `application` | Use cases, the page type and the repository interface. No Spring |
-| `infrastructure` | The in-memory catalog and its sample data |
+| `application` | Use cases, the `ProductWithCategory` read model, page type and repository port |
+| `infrastructure` | Sample data, JPA entities, Spring Data repositories and the JPA adapter |
+| `infrastructure.persistence` | Hibernate entities and the adapter from `CatalogRepository` to `product_db` |
 | `web` | Controllers, DTOs, Problem Details handler, error codes and correlation filter |
-| `config` | Wiring, page limits, JSON settings and OpenAPI documentation |
+| `config` | Wiring, page limits, JSON settings, OpenAPI documentation and the local sample seeder |
 
-The in-memory catalog lets one request at a time touch its maps. Two administrators who edit the same
-product can still overwrite each other. The `product_db` schema is ready; Article 09 maps it with JPA
-and replaces the in-memory adapter.
+The write use cases are transactional. `ProductEntity` has a Hibernate `@Version` column; when two
+requests change one product at the same moment, the slower one gets 409 `PRODUCT_VERSION_CONFLICT`. The API
+does not carry the version, so an administrator who saves an old form still overwrites a newer change. The public list uses a join fetch for the category and runs paging in MariaDB; the
+query-count tests measure two statements without a category filter and three with one. Locking under
+contention and stock writes are covered in Article 12.
 
 ## Tests
 
-`./mvnw -B -ntp verify` runs 234 unit, slice and full-context tests plus 26 MariaDB tests, and writes a coverage report
-to `services/product-service/target/site/jacoco/index.html`. Docker is required for `verify`.
-`./mvnw test` runs only the 234 tests that do not start a container. Some smaller commands:
+`./mvnw -B -ntp verify` runs 237 unit, slice and full-context tests plus 41 MariaDB tests, and writes a
+coverage report to `services/product-service/target/site/jacoco/index.html`. Docker is required for
+`verify`. `./mvnw test` runs only the 237 tests that do not start a container or need a database. Some
+smaller commands:
 
 ```bash
 ./mvnw -B -ntp -Dgroups=failure-demo verify
+./mvnw -B -ntp -pl services/product-service -Dit.test=CatalogPersistenceIT verify
 ./mvnw -B -ntp -Dtest=CatalogQueryServiceTest test
 ./mvnw -B -ntp -Dtest=OpenApiContractTest test
 ./mvnw -B -ntp -Dtest=TopKMeasurement test
 ```
 
-The first runs the 11 failure demos, including the MariaDB shared-table demo; `test` would stop at the 9
-older demos. The second searches real products. The third compares the API with its contract. The fourth
-compares a full sort with a heap and is not part of the normal build. The
+The first runs the 12 failure demos, including the MariaDB shared-table and N+1 demos; `test` would
+stop at the 9 non-container demos. The second runs the normal tests and then only the JPA persistence tests. The third searches real
+products. The fourth compares the API with its contract. The fifth compares a full sort with a heap
+and is not part of the normal build. The
 [testing conventions](../../docs/testing/README.md) say which kind of test to write.

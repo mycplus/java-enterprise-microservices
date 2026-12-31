@@ -30,6 +30,10 @@ answers twice.
 A service reads and writes only its own schema. There are no queries or foreign keys across services,
 and an API never returns a persistence entity.
 
+The [Product Service adapter boundary](diagrams/jpa-adapter.svg) shows the pattern: the web layer calls
+application services through the `CatalogRepository` port, and only the JPA adapter and its entities
+know Hibernate.
+
 Two examples show what this means in practice. Order Service copies the product name and price when an
 order is placed, so a later price change cannot alter an old order. The admin report counts orders from
 Order Service data alone and does not join customer or payment tables.
@@ -125,7 +129,7 @@ for learning and unsuitable for production.
 | Data ownership, schemas and ER diagrams | 08: [data ownership](data-ownership.md) |
 | Domain types | 03 |
 | REST API, contracts and errors | 05, 06 |
-| Schemas, migrations and persistence | 08, 09 |
+| Schemas, migrations and persistence | 08: [data ownership](data-ownership.md); 09: [JPA adapter](diagrams/jpa-adapter.svg) |
 | Sign-in, roles and service tokens | 11, 13, 15 |
 | Stock under concurrent orders | 12 |
 | Timeouts, retries and circuit breakers | 17 |

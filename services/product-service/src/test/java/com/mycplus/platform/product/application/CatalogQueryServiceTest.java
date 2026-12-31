@@ -44,8 +44,8 @@ class CatalogQueryServiceTest {
     private final CatalogQueryService service = new CatalogQueryService(
             new InMemoryCatalogRepository(CatalogFixtures.categories(), PRODUCTS));
 
-    private static List<String> names(Page<Product> page) {
-        return page.content().stream().map(Product::name).toList();
+    private static List<String> names(Page<ProductWithCategory> page) {
+        return page.content().stream().map(view -> view.product().name()).toList();
     }
 
     private static List<String> activeNamesByName() {
@@ -56,13 +56,16 @@ class CatalogQueryServiceTest {
 
     @Test
     void searchReturnsOnlyActiveProductsSortedByName() {
-        Page<Product> page = service.search(
+        Page<ProductWithCategory> page = service.search(
                 new ProductQuery(null, null, ProductSort.NAME_ASC, 0, 20));
 
         assertThat(names(page)).containsExactlyElementsOf(activeNamesByName());
         assertThat(page.content()).allMatch(
-                product -> product.status() == PublicationStatus.ACTIVE);
-        assertThat(page.content()).doesNotContain(DRAFT_LAMP, ARCHIVED_DESK);
+                view -> view.product().status() == PublicationStatus.ACTIVE);
+        assertThat(page.content()).extracting(ProductWithCategory::product)
+                .doesNotContain(DRAFT_LAMP, ARCHIVED_DESK);
+        assertThat(page.content()).extracting(ProductWithCategory::categoryName)
+                .contains("Corner Desks", "Chairs");
         assertThat(page.totalElements()).isEqualTo(6);
         assertThat(page.totalPages()).isEqualTo(1);
     }
@@ -85,17 +88,18 @@ class CatalogQueryServiceTest {
 
     @Test
     void categoryFilterIncludesDescendantsAndHidesOtherBranches() {
-        Page<Product> desks = service.search(new ProductQuery(
+        Page<ProductWithCategory> desks = service.search(new ProductQuery(
                 "", CatalogFixtures.DESKS, ProductSort.NAME_ASC, 0, 20));
-        Page<Product> seating = service.search(new ProductQuery(
+        Page<ProductWithCategory> seating = service.search(new ProductQuery(
                 "", CatalogFixtures.SEATING, ProductSort.NAME_ASC, 0, 20));
-        Page<Product> unknown = service.search(new ProductQuery(
+        Page<ProductWithCategory> unknown = service.search(new ProductQuery(
                 "", UUID.randomUUID(), ProductSort.NAME_ASC, 0, 20));
 
         assertThat(names(desks)).containsExactly(
                 "Corner Desk", "Desk Mat", "Electric Standing Desk", "Standing Desk");
         assertThat(names(seating)).containsExactly("Office Chair", "Side Table");
-        assertThat(desks.content()).doesNotContain(OFFICE_CHAIR, SIDE_TABLE);
+        assertThat(desks.content()).extracting(ProductWithCategory::product)
+                .doesNotContain(OFFICE_CHAIR, SIDE_TABLE);
         assertThat(unknown.content()).isEmpty();
         assertThat(unknown.totalElements()).isZero();
         assertThat(unknown.totalPages()).isZero();
@@ -103,13 +107,13 @@ class CatalogQueryServiceTest {
 
     @Test
     void searchPagesThroughAllMatchesAndReportsTotals() {
-        Page<Product> first = service.search(new ProductQuery(
+        Page<ProductWithCategory> first = service.search(new ProductQuery(
                 "", null, ProductSort.NAME_ASC, 0, 2));
-        Page<Product> second = service.search(new ProductQuery(
+        Page<ProductWithCategory> second = service.search(new ProductQuery(
                 "", null, ProductSort.NAME_ASC, 1, 2));
-        Page<Product> third = service.search(new ProductQuery(
+        Page<ProductWithCategory> third = service.search(new ProductQuery(
                 "", null, ProductSort.NAME_ASC, 2, 2));
-        Page<Product> beyond = service.search(new ProductQuery(
+        Page<ProductWithCategory> beyond = service.search(new ProductQuery(
                 "", null, ProductSort.NAME_ASC, 3, 2));
 
         assertThat(names(first)).containsExactly("Corner Desk", "Desk Mat");
@@ -172,7 +176,9 @@ class CatalogQueryServiceTest {
 
     @Test
     void findsOnlyActiveProductsById() {
-        assertThat(service.findActiveProduct(STANDING_DESK.id())).get().isEqualTo(STANDING_DESK);
+        assertThat(service.findActiveProduct(STANDING_DESK.id())).get()
+                .extracting(ProductWithCategory::product)
+                .isEqualTo(STANDING_DESK);
         assertThat(service.findActiveProduct(DRAFT_LAMP.id())).isEmpty();
         assertThat(service.findActiveProduct(ARCHIVED_DESK.id())).isEmpty();
         assertThat(service.findActiveProduct(UUID.randomUUID())).isEmpty();
@@ -227,7 +233,8 @@ class CatalogQueryServiceTest {
         expectedSearch.sort(ProductSort.PRICE_DESC.comparator());
         ProductQuery query = new ProductQuery(
                 "desk", CatalogFixtures.DESKS, ProductSort.PRICE_DESC, 0, 20);
-        assertThat(service.search(query).content()).containsExactlyElementsOf(expectedSearch);
+        assertThat(service.search(query).content()).extracting(ProductWithCategory::product)
+                .containsExactlyElementsOf(expectedSearch);
 
         List<Product> active = new ArrayList<>();
         for (Product product : allProducts) {

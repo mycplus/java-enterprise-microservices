@@ -7,8 +7,10 @@
 ```
 
 The coverage report is `services/product-service/target/site/jacoco/index.html`. CI attaches it to each run.
-From Article 08 onward, `verify` needs Docker: the `*IT` tests and the MariaDB failure demo start a
-`mariadb:12.3.4` container with Testcontainers. `./mvnw test` skips those and runs the rest.
+From Article 08 onward, `verify` needs Docker: the `*IT` tests and the MariaDB failure demos start
+`mariadb:12.3.4` containers with Testcontainers. `./mvnw test` skips those and runs the rest. From
+Article 09, the non-container tests use the `test` profile, which excludes the datasource, Hibernate,
+JPA repository and Flyway auto-configuration; they need no database.
 
 ## Which kind of test
 
@@ -22,6 +24,7 @@ Use the first one in this list that runs the code you are worried about.
 | Web slice | `ProductControllerWebTest`, `AdminProductControllerWebTest` | Paths, JSON, validation, status codes |
 | Whole application | `CatalogApiIntegrationTest`, `ApiErrorContractTest`, `OpenApiContractTest` | Wiring, filters, the API contract |
 | Database | `ProductSchemaIT` | Flyway from an empty MariaDB, constraints, indexes and the schema user |
+| JPA adapter and queries | `CatalogPersistenceIT` | Mapping, transactions, version conflicts, paging, search, sort, query counts and the restart check |
 
 A mock returns what the test told it to return. It can't show a mistake in the class it replaces.
 
@@ -50,14 +53,17 @@ Each different set of annotations starts another Spring context. Reuse an existi
 
 ## Database tests
 
-`ProductSchemaIT` runs in the Failsafe phase of `verify`. Testcontainers is a test library that starts a
-real Docker container for the test, waits for it to be ready, gives the test a JDBC URL and removes it
-afterward. It is not an in-memory database: Flyway, foreign keys, check constraints, unique indexes and
-the MariaDB error codes are the real ones. The container runs `mariadb:12.3.4`; Docker is required.
+`ProductSchemaIT`, `CatalogPersistenceIT` and the MariaDB failure demos run in the Failsafe phase of
+`verify`. Testcontainers is a test library that starts a real Docker container for the test, waits for
+it to be ready, gives the test a JDBC URL and removes it afterward. It is not an in-memory database:
+Flyway, foreign keys, check constraints, unique indexes, Hibernate validation and the MariaDB error
+codes are the real ones. The containers run `mariadb:12.3.4`; Docker is required.
 
-The migration is applied with Flyway from an empty `product_db`. Tests then insert rows with JDBC and
-expect specific SQL states and constraint names. They use their own container and never the local
-Compose database or `.env`.
+The migration is applied with Flyway from an empty `product_db`. `ProductSchemaIT` inserts rows with
+JDBC and expects specific SQL states and constraint names. `CatalogPersistenceIT` runs the application
+with the `it` profile, so Flyway and `ddl-auto=validate` run at startup, and exercises the JPA adapter
+through the application services and MockMvc. It measures Hibernate prepared statements on the real
+list endpoint. Every test class uses its own container and never the local Compose database or `.env`.
 
 ## Time and test data
 
@@ -68,7 +74,9 @@ The builders in `support` start with valid values, so a test sets only what it i
 goes through `create`, `publish` and `archive` and can't build a product that the service would refuse. Write
 broken JSON as text in the test.
 
-`createdAt` and `updatedAt` are not part of the API.
+`createdAt` and `updatedAt` are not part of the API. `categoryName` is part of every product response
+through the `ProductWithCategory` read model. The JPA `version` column is not part of the domain or the
+API; a stale update becomes `PRODUCT_VERSION_CONFLICT`, and the tests inspect the column in SQL.
 
 ## Coverage
 
@@ -77,7 +85,8 @@ line can still be wrong: every line of `CatalogQueryService.search` stays covere
 
 ## Failure demos
 
-A demo with a deliberately wrong class lives in a test package such as `com.mycplus.article07.naive`, has the
-tag `failure-demo` and passes. The shared-table demo in `com.mycplus.article08.naive` is an `*IT` because
-it starts MariaDB, so run `-Dgroups=failure-demo verify`; `-Dgroups=failure-demo test` reaches only the
-non-container demos. A demo never goes into `src/main`.
+A demo with a deliberately wrong class lives in a test package such as `com.mycplus.article07.naive`,
+has the tag `failure-demo` and passes. The shared-table demo in `com.mycplus.article08.naive` and the
+N+1 demo in `com.mycplus.article09.naive` are `*IT` classes because they start MariaDB, so run
+`-Dgroups=failure-demo verify`; `-Dgroups=failure-demo test` reaches only the nine non-container demos.
+A demo never goes into `src/main`.

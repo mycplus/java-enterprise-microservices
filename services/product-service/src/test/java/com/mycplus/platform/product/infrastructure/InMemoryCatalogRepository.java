@@ -1,28 +1,32 @@
 package com.mycplus.platform.product.infrastructure;
 
 import com.mycplus.platform.product.application.CatalogRepository;
+import com.mycplus.platform.product.application.Page;
+import com.mycplus.platform.product.application.ProductQuery;
+import com.mycplus.platform.product.application.ProductWithCategory;
 import com.mycplus.platform.product.domain.Category;
 import com.mycplus.platform.product.domain.CategoryTree;
 import com.mycplus.platform.product.domain.Product;
+import com.mycplus.platform.product.domain.PublicationStatus;
 import com.mycplus.platform.product.domain.Sku;
 
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 /**
- * A single-process catalog held in collections.
+ * A catalog held in collections, for tests that need stored products but no database.
  *
  * <p>Categories are seed data; no operation adds or removes them. Products are indexed by id and
  * by SKU. The SKU index stores the owning product id, so a product can replace itself and still
  * release its old SKU. Product iteration order is unspecified.
  *
- * <p>A web server calls this class from many threads, so the methods that touch the product maps
- * take turns. Reading a product and saving a changed copy are still two calls, and another request
- * can save in between.
+ * <p>The methods that touch the product maps take turns, so tests can call them from many threads.
  */
 public final class InMemoryCatalogRepository implements CatalogRepository {
 
@@ -88,5 +92,48 @@ public final class InMemoryCatalogRepository implements CatalogRepository {
     @Override
     public List<Category> findAllCategories() {
         return categoryTree.depthFirst();
+    }
+
+    @Override
+    public synchronized Optional<ProductWithCategory> findProductWithCategoryById(UUID id) {
+        if (id == null) {
+            throw new IllegalArgumentException("product id must not be null");
+        }
+        Product product = productsById.get(id);
+        return product == null ? Optional.empty() : Optional.of(toView(product));
+    }
+
+    @Override
+    public synchronized Page<ProductWithCategory> searchActive(ProductQuery query, Set<UUID> categoryIds) {
+        if (query == null) {
+            throw new IllegalArgumentException("query must not be null");
+        }
+        if (categoryIds != null && categoryIds.isEmpty()) {
+            return new Page<>(List.of(), query.page(), query.size(), 0);
+        }
+        String search = query.search();
+        List<Product> matched = productsById.values().stream()
+                .filter(product -> product.status() == PublicationStatus.ACTIVE)
+                .filter(product -> categoryIds == null || categoryIds.contains(product.categoryId()))
+                .filter(product -> search.isEmpty() || matches(product, search))
+                .sorted(query.sort().comparator())
+                .toList();
+        long offset = (long) query.page() * query.size();
+        List<ProductWithCategory> content = offset >= matched.size()
+                ? List.of()
+                : matched.stream().skip(offset).limit(query.size()).map(this::toView).toList();
+        return new Page<>(content, query.page(), query.size(), matched.size());
+    }
+
+    private ProductWithCategory toView(Product product) {
+        Category category = categoryTree.findById(product.categoryId())
+                .orElseThrow(() -> new IllegalStateException(
+                        "category " + product.categoryId() + " does not exist"));
+        return new ProductWithCategory(product, category.name());
+    }
+
+    private static boolean matches(Product product, String search) {
+        return product.name().toLowerCase(Locale.ROOT).contains(search)
+                || product.sku().value().toLowerCase(Locale.ROOT).contains(search);
     }
 }

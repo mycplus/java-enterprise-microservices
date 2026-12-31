@@ -49,7 +49,7 @@ class CatalogClockIntegrationTest {
         Product created = adminService.create(ProductDetailsBuilder.aProductDetails()
                 .withSku(uniqueSku("DSK-CLOCK-"))
                 .withName("Clock Desk")
-                .build());
+                .build()).product();
 
         assertThat(created.createdAt()).isEqualTo(MutableClock.T0);
         assertThat(created.updatedAt()).isEqualTo(MutableClock.T0);
@@ -63,10 +63,10 @@ class CatalogClockIntegrationTest {
         Product created = adminService.create(ProductDetailsBuilder.aProductDetails()
                 .withSku(uniqueSku("DSK-CLOCK-"))
                 .withName("Clock Lifecycle Desk")
-                .build());
+                .build()).product();
         clock.set(MutableClock.T1);
 
-        Product published = adminService.publish(created.id());
+        Product published = adminService.publish(created.id()).product();
         assertThat(published.createdAt()).isEqualTo(MutableClock.T0);
         assertThat(published.updatedAt()).isEqualTo(MutableClock.T1);
 
@@ -76,7 +76,7 @@ class CatalogClockIntegrationTest {
                 .withName("Clock Updated Desk")
                 .withPrice("250.00")
                 .withCategoryId(CatalogFixtures.STANDING_DESKS)
-                .build());
+                .build()).product();
         assertThat(updated.createdAt()).isEqualTo(MutableClock.T0);
         assertThat(updated.updatedAt()).isEqualTo(MutableClock.T2);
         assertThat(repository.findProductById(created.id())).get()

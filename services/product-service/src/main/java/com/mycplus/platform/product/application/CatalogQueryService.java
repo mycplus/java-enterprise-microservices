@@ -7,7 +7,6 @@ import com.mycplus.platform.product.domain.PublicationStatus;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -28,35 +27,22 @@ public final class CatalogQueryService {
         this.repository = repository;
     }
 
-    public Optional<Product> findActiveProduct(UUID id) {
+    public Optional<ProductWithCategory> findActiveProduct(UUID id) {
         if (id == null) {
             throw new IllegalArgumentException("product id must not be null");
         }
-        return repository.findProductById(id)
-                .filter(product -> product.status() == PublicationStatus.ACTIVE);
+        return repository.findProductWithCategoryById(id)
+                .filter(product -> product.product().status() == PublicationStatus.ACTIVE);
     }
 
-    public Page<Product> search(ProductQuery query) {
+    public Page<ProductWithCategory> search(ProductQuery query) {
         if (query == null) {
             throw new IllegalArgumentException("query must not be null");
         }
         Set<UUID> categoryIds = query.categoryId() == null
                 ? null
                 : categoryTree().subtreeIds(query.categoryId());
-        String search = query.search();
-
-        List<Product> matched = repository.findAllProducts().stream()
-                .filter(product -> product.status() == PublicationStatus.ACTIVE)
-                .filter(product -> categoryIds == null || categoryIds.contains(product.categoryId()))
-                .filter(product -> search.isEmpty() || matches(product, search))
-                .sorted(query.sort().comparator())
-                .toList();
-
-        long offset = (long) query.page() * query.size();
-        List<Product> content = offset >= matched.size()
-                ? List.of()
-                : matched.stream().skip(offset).limit(query.size()).toList();
-        return new Page<>(content, query.page(), query.size(), matched.size());
+        return repository.searchActive(query, categoryIds);
     }
 
     public CategoryTree categoryTree() {
@@ -84,8 +70,4 @@ public final class CatalogQueryService {
         return Collections.unmodifiableMap(result);
     }
 
-    private static boolean matches(Product product, String search) {
-        return product.name().toLowerCase(Locale.ROOT).contains(search)
-                || product.sku().value().toLowerCase(Locale.ROOT).contains(search);
-    }
 }

@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Product Service API
-  version: 1.0.0
+  version: 1.1.0
   description: >-
     Read the public product catalog and manage products as an administrator. Admin routes have
     no authentication until Article 11; use them locally only. Wrong methods and unknown paths
@@ -41,7 +41,7 @@ paths:
         - name: sort
           in: query
           required: false
-          description: Allowlisted sort order.
+          description: Allowlisted sort order. The database decides the alphabet; products that tie are ordered by id.
           schema:
             type: string
             enum:
@@ -393,7 +393,7 @@ components:
           schema:
             $ref: "#/components/schemas/ProblemDetails"
     Conflict:
-      description: The request conflicts with an existing SKU or the product's current state.
+      description: The request conflicts with an existing SKU, the product's current state or another update to the same product.
       headers:
         X-Correlation-ID:
           $ref: "#/components/headers/CorrelationId"
@@ -483,6 +483,9 @@ components:
           type: string
           format: uuid
           description: Category id.
+        categoryName:
+          type: string
+          description: Category name. Always sent; optional in the contract so older clients can ignore it.
         status:
           type: string
           description: Publication status.
@@ -569,6 +572,7 @@ components:
             - NOT_ACCEPTABLE
             - SKU_CONFLICT
             - PRODUCT_STATE_CONFLICT
+            - PRODUCT_VERSION_CONFLICT
             - UNSUPPORTED_MEDIA_TYPE
             - REQUEST_REJECTED
             - INTERNAL_ERROR
