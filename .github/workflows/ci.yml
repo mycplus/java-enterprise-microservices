@@ -104,3 +104,52 @@ jobs:
           fail-on-severity: high
           fail-on-scopes: runtime, development
           comment-summary-in-pr: never
+
+  docker-build:
+    name: docker-build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Prepare local environment
+        run: cp .env.example .env
+
+      - name: Show Docker versions
+        run: |
+          docker version
+          docker compose version
+
+      - name: Check Compose configuration
+        run: docker compose --env-file .env -f infra/compose/compose.yaml config --quiet
+
+      - name: Build the Product Service image
+        run: docker compose --env-file .env -f infra/compose/compose.yaml build product-service
+
+      - name: Start the stack
+        run: docker compose --env-file .env -f infra/compose/compose.yaml up -d --wait --wait-timeout 300
+
+      - name: Read the product list and health
+        run: |
+          curl -fsS 'http://127.0.0.1:8080/api/v1/products?size=3&sort=PRICE_ASC' -o /tmp/products.json
+          curl -fsS http://127.0.0.1:8080/actuator/health/liveness
+          curl -fsS http://127.0.0.1:8080/actuator/health/readiness
+          python3 - <<'PY'
+          import json
+          data = json.load(open("/tmp/products.json"))
+          assert data["totalElements"] == 9, data
+          assert len(data["content"]) == 3, data
+          assert all(product.get("categoryName") for product in data["content"]), data
+          print("products", data["totalElements"], "returned", len(data["content"]))
+          PY
+
+      - name: Show container logs on failure
+        if: failure()
+        run: docker compose --env-file .env -f infra/compose/compose.yaml logs --no-color || true
+
+      - name: Stop the stack
+        if: always()
+        run: docker compose --env-file .env -f infra/compose/compose.yaml down -v --remove-orphans
