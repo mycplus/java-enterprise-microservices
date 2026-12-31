@@ -41,7 +41,7 @@ paths:
         - name: sort
           in: query
           required: false
-          description: Allowlisted sort order.
+          description: Allowlisted sort order. The database decides the alphabet; products that tie are ordered by id.
           schema:
             type: string
             enum:

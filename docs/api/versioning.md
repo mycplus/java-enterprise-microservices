@@ -19,7 +19,9 @@ The contract version in `info.version` is semantic and aligned to the path major
 
 The contract version is separate from the Maven artifact version. Product Service's current contract
 is `1.1.0`; its Maven artifact version is `0.0.1-SNAPSHOT`. Version `1.1.0` adds the optional
-`categoryName` response field and the `PRODUCT_VERSION_CONFLICT` error code.
+`categoryName` response field and the `PRODUCT_VERSION_CONFLICT` error code. MariaDB now sorts the names,
+so accented names can move in the list: Éclair comes before Zebra. The contract never promised an exact
+alphabet, so this stays in v1.
 
 ## Additive changes that stay in v1
 
