@@ -1,54 +1,29 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 628" width="800" height="558" style="width:100%; min-width:600px; height:auto;" role="img" aria-label="Layered diagram: web controllers call application services; CatalogRepository is the port, and JPA entities and the adapter stay below it.">
-<rect width="900" height="628" fill="#F4F5F7"/>
-<text x="450.0" y="31" font-family="Arial, Helvetica, sans-serif" font-size="20.5" font-weight="700" fill="#1F2937" text-anchor="middle">The entity stops at the adapter</text>
-<text x="450.0" y="53" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="400" fill="#4B5563" text-anchor="middle">CatalogRepository is the boundary; ProductWithCategory carries the category name across it.</text>
-<rect x="28" y="74" width="844" height="96" rx="12" fill="#FFFFFF" stroke="#8A94A3" stroke-width="1.5"/>
-<text x="44" y="95" font-family="Arial, Helvetica, sans-serif" font-size="12.5" font-weight="700" fill="#0E4FA3" text-anchor="start">Web and API</text>
-<rect x="140" y="100" width="190" height="46" rx="9" fill="#FFFFFF" stroke="#1A6FD4" stroke-width="1.8"/>
-<text x="235.0" y="127.5" font-family="Arial, Helvetica, sans-serif" font-size="12.5" font-weight="700" fill="#1F2937" text-anchor="middle">ProductController</text>
-<rect x="352" y="100" width="220" height="46" rx="9" fill="#FFFFFF" stroke="#1A6FD4" stroke-width="1.8"/>
-<text x="462.0" y="127.5" font-family="Arial, Helvetica, sans-serif" font-size="12.5" font-weight="700" fill="#1F2937" text-anchor="middle">AdminProductController</text>
-<rect x="600" y="100" width="220" height="46" rx="9" fill="#FFFFFF" stroke="#1A6FD4" stroke-width="1.8"/>
-<text x="710.0" y="120" font-family="Arial, Helvetica, sans-serif" font-size="12.5" font-weight="700" fill="#1F2937" text-anchor="middle">ProductResponse</text>
-<text x="710.0" y="136" font-family="Arial, Helvetica, sans-serif" font-size="10.2" font-weight="400" fill="#4B5563" text-anchor="middle">+ categoryName, always sent</text>
-<rect x="28" y="190" width="844" height="160" rx="12" fill="#EAF2FC" stroke="#1A6FD4" stroke-width="1.6"/>
-<text x="44" y="211" font-family="Arial, Helvetica, sans-serif" font-size="12.5" font-weight="700" fill="#0E4FA3" text-anchor="start">Application</text>
-<rect x="130" y="220" width="205" height="44" rx="9" fill="#FFFFFF" stroke="#1A6FD4" stroke-width="1.8"/>
-<text x="232.5" y="246.5" font-family="Arial, Helvetica, sans-serif" font-size="12.5" font-weight="700" fill="#1F2937" text-anchor="middle">CatalogQueryService</text>
-<rect x="520" y="220" width="205" height="44" rx="9" fill="#FFFFFF" stroke="#1A6FD4" stroke-width="1.8"/>
-<text x="622.5" y="240" font-family="Arial, Helvetica, sans-serif" font-size="12.5" font-weight="700" fill="#1F2937" text-anchor="middle">CatalogAdminService</text>
-<text x="622.5" y="256" font-family="Arial, Helvetica, sans-serif" font-size="10.2" font-weight="400" fill="#4B5563" text-anchor="middle">@Transactional writes</text>
-<rect x="110" y="286" width="200" height="48" rx="9" fill="#FFFFFF" stroke="#1A6FD4" stroke-width="1.8"/>
-<text x="210.0" y="306" font-family="Arial, Helvetica, sans-serif" font-size="12.5" font-weight="700" fill="#1F2937" text-anchor="middle">ProductWithCategory</text>
-<text x="210.0" y="322" font-family="Arial, Helvetica, sans-serif" font-size="10.2" font-weight="400" fill="#4B5563" text-anchor="middle">read model: product + name</text>
-<rect x="330" y="286" width="130" height="48" rx="9" fill="#FFFFFF" stroke="#1A6FD4" stroke-width="1.8"/>
-<text x="395.0" y="306" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="700" fill="#1F2937" text-anchor="middle">Product</text>
-<text x="395.0" y="322" font-family="Arial, Helvetica, sans-serif" font-size="10.2" font-weight="400" fill="#4B5563" text-anchor="middle">domain</text>
-<rect x="470" y="286" width="210" height="48" rx="9" fill="#FFF4E0" stroke="#B8860B" stroke-width="1.8"/>
-<text x="575.0" y="306" font-family="Arial, Helvetica, sans-serif" font-size="12.5" font-weight="700" fill="#1F2937" text-anchor="middle">CatalogRepository</text>
-<text x="575.0" y="322" font-family="Arial, Helvetica, sans-serif" font-size="10.2" font-weight="400" fill="#9A5A07" text-anchor="middle">port: no JPA types</text>
-<line x1="28" y1="362" x2="872" y2="362" stroke="#B8860B" stroke-width="1.4" stroke-dasharray="6 5"/>
-<text x="870" y="357" font-family="Arial, Helvetica, sans-serif" font-size="10.5" font-weight="700" fill="#9A5A07" text-anchor="end">port boundary</text>
-<rect x="28" y="374" width="844" height="126" rx="12" fill="#FFFFFF" stroke="#8A94A3" stroke-width="1.5"/>
-<text x="44" y="394" font-family="Arial, Helvetica, sans-serif" font-size="12.5" font-weight="700" fill="#0E4FA3" text-anchor="start">JPA adapter</text>
-<rect x="110" y="402" width="150" height="46" rx="9" fill="#FFFFFF" stroke="#1A6FD4" stroke-width="1.8"/>
-<text x="185.0" y="422" font-family="Arial, Helvetica, sans-serif" font-size="12.5" font-weight="700" fill="#1F2937" text-anchor="middle">ProductEntity</text>
-<text x="185.0" y="438" font-family="Arial, Helvetica, sans-serif" font-size="10.2" font-weight="400" fill="#4B5563" text-anchor="middle">@Version Long</text>
-<rect x="280" y="402" width="150" height="46" rx="9" fill="#FFFFFF" stroke="#1A6FD4" stroke-width="1.8"/>
-<text x="355.0" y="429.5" font-family="Arial, Helvetica, sans-serif" font-size="12.5" font-weight="700" fill="#1F2937" text-anchor="middle">CategoryEntity</text>
-<rect x="470" y="402" width="210" height="46" rx="9" fill="#FFFFFF" stroke="#1A6FD4" stroke-width="1.8"/>
-<text x="575.0" y="422" font-family="Arial, Helvetica, sans-serif" font-size="12.5" font-weight="700" fill="#1F2937" text-anchor="middle">JpaCatalogRepository</text>
-<text x="575.0" y="438" font-family="Arial, Helvetica, sans-serif" font-size="10.2" font-weight="400" fill="#4B5563" text-anchor="middle">implements the port</text>
-<rect x="700" y="402" width="160" height="46" rx="9" fill="#FFFFFF" stroke="#1A6FD4" stroke-width="1.8"/>
-<text x="780.0" y="422" font-family="Arial, Helvetica, sans-serif" font-size="10.8" font-weight="700" fill="#1F2937" text-anchor="middle">ProductJpaRepository</text>
-<text x="780.0" y="438" font-family="Arial, Helvetica, sans-serif" font-size="10.2" font-weight="400" fill="#4B5563" text-anchor="middle">Spring Data JPA</text>
-<text x="450" y="482" font-family="Arial, Helvetica, sans-serif" font-size="10.8" font-weight="400" fill="#4B5563" text-anchor="middle">Entities, repositories and Hibernate stay in this band.</text>
-<rect x="250" y="540" width="400" height="46" rx="23" fill="#1F2937"/>
-<text x="450" y="568" font-family="Arial, Helvetica, sans-serif" font-size="12.5" font-weight="700" fill="#FFFFFF" text-anchor="middle">MariaDB · product_db · product, category</text>
-<line x1="450" y1="170" x2="450" y2="190" stroke="#4B5563" stroke-width="1.8"/><polygon points="450,190 445,182 455,182" fill="#4B5563"/>
-<line x1="575" y1="334" x2="575" y2="402" stroke="#4B5563" stroke-width="1.8"/><polygon points="575,402 570,394 580,394" fill="#4B5563"/>
-<line x1="575" y1="448" x2="575" y2="540" stroke="#4B5563" stroke-width="1.8"/><polygon points="575,540 570,532 580,532" fill="#4B5563"/>
-<text x="462" y="184" font-family="Arial, Helvetica, sans-serif" font-size="10.2" font-weight="700" fill="#4B5563" text-anchor="start">calls</text>
-<text x="588" y="374" font-family="Arial, Helvetica, sans-serif" font-size="10.2" font-weight="700" fill="#9A5A07" text-anchor="start">one write = one transaction</text>
-<text x="450" y="608" font-family="Arial, Helvetica, sans-serif" font-size="10.8" font-weight="400" fill="#4B5563" text-anchor="middle">No JPA entity or Hibernate proxy crosses the port or appears in the API.</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 660 462" width="800" height="560" role="img" aria-label="Three layers above MariaDB. The web layer works with ProductResponse, the application layer with ProductWithCategory, and only the JPA adapter works with ProductEntity.">
+<rect width="660" height="462" fill="#F4F5F7"/>
+<defs><marker id="e9" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#4B5563"/></marker></defs>
+<text x="330" y="34" font-family="Arial, Helvetica, sans-serif" font-size="20" font-weight="700" fill="#1F2937" text-anchor="middle">The entity stays in the adapter</text>
+<text x="330" y="55" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="400" fill="#4B5563" text-anchor="middle">Each layer sees only its own kind of product.</text>
+<rect x="20" y="72" width="620" height="80" rx="12" fill="#FFFFFF" stroke="#9CA3AF" stroke-width="1.6"/>
+<text x="36" y="97" font-family="Arial, Helvetica, sans-serif" font-size="14.5" font-weight="700" fill="#1F2937" text-anchor="start">Web</text>
+<text x="36" y="118" font-family="Consolas, Menlo, monospace" font-size="12.5" font-weight="400" fill="#4B5563" text-anchor="start">ProductController</text>
+<text x="36" y="138" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="400" fill="#4B5563" text-anchor="start">Turns the result into JSON</text>
+<rect x="424" y="89" width="200" height="46" rx="8" fill="#F4F5F7" stroke="#467F40" stroke-width="1.8"/>
+<text x="524" y="117.0" font-family="Consolas, Menlo, monospace" font-size="13" font-weight="700" fill="#467F40" text-anchor="middle">ProductResponse</text>
+<path d="M190 152V174" stroke="#4B5563" stroke-width="1.8" fill="none" marker-end="url(#e9)"/>
+<rect x="20" y="176" width="620" height="80" rx="12" fill="#FFFFFF" stroke="#9CA3AF" stroke-width="1.6"/>
+<text x="36" y="201" font-family="Arial, Helvetica, sans-serif" font-size="14.5" font-weight="700" fill="#1F2937" text-anchor="start">Application</text>
+<text x="36" y="222" font-family="Consolas, Menlo, monospace" font-size="12.5" font-weight="400" fill="#4B5563" text-anchor="start">CatalogQueryService</text>
+<text x="36" y="242" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="400" fill="#4B5563" text-anchor="start">Knows only the CatalogRepository interface</text>
+<rect x="424" y="193" width="200" height="46" rx="8" fill="#F4F5F7" stroke="#467F40" stroke-width="1.8"/>
+<text x="524" y="221.0" font-family="Consolas, Menlo, monospace" font-size="13" font-weight="700" fill="#467F40" text-anchor="middle">ProductWithCategory</text>
+<path d="M190 256V278" stroke="#4B5563" stroke-width="1.8" fill="none" marker-end="url(#e9)"/>
+<rect x="20" y="280" width="620" height="80" rx="12" fill="#EAF2FC" stroke="#1A6FD4" stroke-width="2.2"/>
+<text x="36" y="305" font-family="Arial, Helvetica, sans-serif" font-size="14.5" font-weight="700" fill="#1F2937" text-anchor="start">JPA adapter</text>
+<text x="36" y="326" font-family="Consolas, Menlo, monospace" font-size="12.5" font-weight="400" fill="#4B5563" text-anchor="start">JpaCatalogRepository</text>
+<text x="36" y="346" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="400" fill="#4B5563" text-anchor="start">Talks to Hibernate and copies the values</text>
+<rect x="424" y="297" width="200" height="46" rx="8" fill="#F4F5F7" stroke="#467F40" stroke-width="1.8"/>
+<text x="524" y="325.0" font-family="Consolas, Menlo, monospace" font-size="13" font-weight="700" fill="#467F40" text-anchor="middle">ProductEntity</text>
+<path d="M190 360V384" stroke="#4B5563" stroke-width="1.8" fill="none" marker-end="url(#e9)"/>
+<rect x="120" y="386" width="420" height="52" rx="8" fill="#1F2937"/>
+<text x="330" y="417" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="700" fill="#FFFFFF" text-anchor="middle">MariaDB: product, category</text>
 </svg>
