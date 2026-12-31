@@ -10,3 +10,10 @@ catalog:
   paging:
     default-size: 3
     max-size: 5
+# The test profile has no DataSource, so its readiness group has no db contributor.
+management:
+  endpoint:
+    health:
+      group:
+        readiness:
+          include: readinessState

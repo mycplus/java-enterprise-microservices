@@ -16,10 +16,13 @@ spring:
           time_zone: UTC
   flyway:
     enabled: true
+  lifecycle:
+    timeout-per-shutdown-phase: 20s
 server:
-  # The admin routes have no login until Article 11, so only this machine can connect.
-  address: 127.0.0.1
+  # The admin routes have no login until Article 11. Compose sets SERVER_ADDRESS=0.0.0.0.
+  address: ${SERVER_ADDRESS:127.0.0.1}
   port: 8080
+  shutdown: graceful
 catalog:
   paging:
     default-page: 0
@@ -35,7 +38,12 @@ management:
   endpoint:
     health:
       probes:
-        enabled: false
+        enabled: true
+      group:
+        liveness:
+          include: livenessState
+        readiness:
+          include: readinessState,db
       show-details: never
 springdoc:
   api-docs:
