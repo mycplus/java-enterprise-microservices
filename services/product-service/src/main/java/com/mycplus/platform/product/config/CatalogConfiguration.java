@@ -9,7 +9,7 @@ import org.springframework.context.annotation.Configuration;
 import java.time.Clock;
 
 /**
- * Wires the framework-free catalog services around the active repository.
+ * Wires the catalog services around the active repository.
  */
 @Configuration(proxyBeanMethods = false)
 class CatalogConfiguration {

@@ -20,15 +20,13 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * A single-process catalog held in collections.
+ * A catalog held in collections, for tests that need stored products but no database.
  *
  * <p>Categories are seed data; no operation adds or removes them. Products are indexed by id and
  * by SKU. The SKU index stores the owning product id, so a product can replace itself and still
  * release its old SKU. Product iteration order is unspecified.
  *
- * <p>A web server calls this class from many threads, so the methods that touch the product maps
- * take turns. Reading a product and saving a changed copy are still two calls, and another request
- * can save in between.
+ * <p>The methods that touch the product maps take turns, so tests can call them from many threads.
  */
 public final class InMemoryCatalogRepository implements CatalogRepository {
 
