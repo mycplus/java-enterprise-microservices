@@ -2,15 +2,17 @@
 
 *Spring Data JPA and Hibernate with MariaDB: Mapping, Transactions and the N+1 Problem*
 
-The article links to the tag `article-09`. The commit and Release are added here after publication, because
-a tag cannot contain its own commit.
+The [published article](https://www.mycplus.com/programming/java/spring-data-jpa-hibernate-mariadb/) links to the tag `article-09`.
 
 | Item | Value |
 |---|---|
+| Tag | [`article-09`](https://github.com/mycplus/java-enterprise-microservices/tree/article-09), annotated, object `33c978c286e3b4e2e0bd29a5c45a8460c91c4865` |
+| Commit | `6a50c7b05d86edfc9fa054ed5d0e3b93db30d858` |
+| Tree | `fe3af6dd6ce9cd4848b169add868fd294183afb3` |
+| Merged | [Pull request 22](https://github.com/mycplus/java-enterprise-microservices/pull/22), 2026-12-31 17:03:28 UTC |
+| Release | [article-09](https://github.com/mycplus/java-enterprise-microservices/releases/tag/article-09) |
 | Branch | `article/09-spring-data-jpa` |
-| Pull request | [Pull request 22](https://github.com/mycplus/java-enterprise-microservices/pull/22) |
-| Base | `cff4a27a244738d392de45e96de347e61c606e16` on `main` |
-| Planned article URL | https://www.mycplus.com/programming/java/spring-data-jpa-hibernate-mariadb/ |
+| Changes | [Since `article-08`](https://github.com/mycplus/java-enterprise-microservices/compare/article-08...article-09) |
 
 ## Code shown in the article
 
