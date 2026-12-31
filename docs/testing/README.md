@@ -65,6 +65,16 @@ with the `it` profile, so Flyway and `ddl-auto=validate` run at startup, and exe
 through the application services and MockMvc. It measures Hibernate prepared statements on the real
 list endpoint. Every test class uses its own container and never the local Compose database or `.env`.
 
+## Container checks
+
+The root `Dockerfile` and `infra/compose/compose.yaml` are exercised outside Maven.
+`docker compose --env-file .env -f infra/compose/compose.yaml config --quiet` checks the Compose file
+and its `.env` substitutions. `docker compose ... up -d --wait --wait-timeout 300` builds the image and
+waits for the service readiness check, which includes `product_db`. `HealthEndpointTest` covers the
+probe endpoints in the test profile; the readiness behavior with the database up and down is observed
+against the Compose stack. The `docker-build` CI job builds the image, runs the config check, starts
+the stack, reads the product list and stops it. It pushes nothing.
+
 ## Time and test data
 
 `CatalogAdminService` reads a `Clock`, and `Product` gets the time as an argument. Nothing in `domain` or
@@ -89,4 +99,5 @@ A demo with a deliberately wrong class lives in a test package such as `com.mycp
 has the tag `failure-demo` and passes. The shared-table demo in `com.mycplus.article08.naive` and the
 N+1 demo in `com.mycplus.article09.naive` are `*IT` classes because they start MariaDB, so run
 `-Dgroups=failure-demo verify`; `-Dgroups=failure-demo test` reaches only the nine non-container demos.
-A demo never goes into `src/main`.
+A demo never goes into `src/main`. The Article 10 startup failure is a Compose experiment with an empty
+MariaDB, not a JUnit tag.

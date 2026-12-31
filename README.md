@@ -22,6 +22,8 @@ and a local MariaDB service. Article 09 stores the catalog in `product_db` with 
 Hibernate. Every product response now includes `categoryName`; the contract moves to 1.1.0 with that
 field optional, and the list query fetches the category without an N+1 query. Product Service no longer
 keeps its catalog in memory.
+Article 10 builds a small non-root image, starts Product Service and MariaDB with one Compose command,
+adds health checks and a memory limit, and checks the image in CI.
 
 The [series page](https://www.mycplus.com/programming/java/java-enterprise-microservices-tutorial/) lists all
 28 articles, published and planned.
@@ -34,21 +36,32 @@ root:
 ```
 
 From Article 08 onward, the build starts disposable `mariadb:12.3.4` containers for the schema tests,
-the shared-table failure demo and the JPA persistence tests. To start the local database and the
-service:
+the shared-table failure demo and the JPA persistence tests. To start the database and the application
+in Compose:
 
 ```bash
 cp .env.example .env
 set -a; source .env; set +a
 docker compose --env-file .env -f infra/compose/compose.yaml up -d --wait --wait-timeout 300
+curl 'http://localhost:8080/api/v1/products?size=3&sort=PRICE_ASC'
+```
+
+To run Product Service with Maven instead, start only the database. `docker compose up` without a
+service name starts Product Service too and takes port 8080:
+
+```bash
+cp .env.example .env
+set -a; source .env; set +a
+docker compose --env-file .env -f infra/compose/compose.yaml up -d --wait mariadb
 ./mvnw -B -ntp -pl services/product-service spring-boot:run -Dspring-boot.run.profiles=local
 ```
 
 The application runs Flyway at startup and checks the JPA mapping with `ddl-auto=validate`. The
 `db-migrate` profile can still apply the migrations from a shell without starting the application.
-`.env` is ignored by Git; `.env.example` holds local placeholder values. Reset the local database
-with `docker compose --env-file .env -f infra/compose/compose.yaml down -v`; the next start applies the
-migrations again. The automated build does not use the Compose database or its volume.
+`.env` is ignored by Git; `.env.example` holds local placeholder values. Reset the local data and stop
+both services with `docker compose --env-file .env -f infra/compose/compose.yaml down -v`; the next start
+applies the migrations again. The Maven build starts its own disposable containers and does not use the
+Compose volume.
 
 Open `http://localhost:8080/swagger-ui.html` to see and try the API. In another shell, request a page of
 products, check health and send a bad page size:
@@ -63,8 +76,9 @@ The last request returns an error with the code `INVALID_REQUEST`.
 The default profile starts with the six categories and no products; the `local` profile seeds twelve
 sample products once when the product table is empty. Both runtime profiles need the Compose database
 and the `.env` values; the `test` profile uses fixtures without a database. Admin routes under
-`/api/v1/admin/**` have no authentication until Article 11, so the service accepts connections only
-from your own machine. See the [Product Service README](services/product-service/README.md) for the
+`/api/v1/admin/**` have no authentication until Article 11, so the published port stays on
+`127.0.0.1`; inside Compose the service listens on `0.0.0.0` only for the other container. See the
+[Product Service README](services/product-service/README.md) for the
 endpoints, profiles and sample data. Product Service stores its catalog in `product_db`; the schema
 and query notes are in the [Product Service README](services/product-service/README.md#database).
 

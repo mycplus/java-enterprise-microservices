@@ -112,9 +112,9 @@ would need a provider's hosted payment page and compliance work that this projec
 
 ## 7. Running it
 
-Docker Compose comes first, starting with the database and growing into the full application. A local
-kind cluster follows, with Kustomize manifests, Gateway API through NGINX Gateway Fabric, and secrets
-from Vault. Flyway creates each schema.
+Docker Compose starts with the database in Article 08 and adds Product Service in Article 10; later
+articles add the other services. A local kind cluster follows, with Kustomize manifests, Gateway API
+through NGINX Gateway Fabric, and secrets from Vault. Flyway creates each schema.
 
 Logs, metrics and traces are optional on a laptop. The order flow works without them.
 
