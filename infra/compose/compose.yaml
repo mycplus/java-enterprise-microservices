@@ -28,7 +28,7 @@ services:
     stop_grace_period: 25s
 
   mariadb:
-    image: mariadb:12.3.4
+    image: mariadb:13.1.2
     environment:
       MARIADB_ROOT_PASSWORD: ${MARIADB_ROOT_PASSWORD:?copy .env.example to .env and set MARIADB_ROOT_PASSWORD}
       MARIADB_ROOT_HOST: localhost
