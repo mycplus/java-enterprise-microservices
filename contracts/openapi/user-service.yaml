@@ -1,0 +1,629 @@
+openapi: 3.1.0
+info:
+  title: User Service API
+  description: Read and update the authenticated customer's profile and addresses.
+    Requires an access token with the CUSTOMER realm role from the public mycplus-swagger
+    client. No user id appears in a path or body. A foreign address gets the same
+    404 as an unknown one. Errors use application/problem+json; see docs/api/error-codes.md.
+  version: 1.0.0
+servers:
+- url: http://localhost
+  description: Generated server url
+tags:
+- name: My profile
+  description: The authenticated customer's own profile.
+- name: My addresses
+  description: The authenticated customer's own addresses.
+paths:
+  /api/v1/users/me:
+    get:
+      tags:
+      - My profile
+      summary: Read the caller's profile
+      operationId: getMyProfile
+      parameters:
+      - name: X-Correlation-ID
+        in: header
+        description: Optional caller-supplied correlation identifier; otherwise generated.
+        required: false
+        schema:
+          type: string
+          pattern: "^[A-Za-z0-9._:-]{1,64}$"
+      responses:
+        "200":
+          description: OK
+          headers:
+            X-Correlation-ID:
+              description: "Correlation identifier, also present as correlationId\
+                \ in an error body."
+              required: true
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProfileResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "406":
+          $ref: "#/components/responses/NotAcceptable"
+        "500":
+          $ref: "#/components/responses/InternalError"
+      security:
+      - keycloak:
+        - openid
+        - profile
+    put:
+      tags:
+      - My profile
+      summary: Create or update the caller's profile
+      operationId: saveMyProfile
+      parameters:
+      - name: X-Correlation-ID
+        in: header
+        description: Optional caller-supplied correlation identifier; otherwise generated.
+        required: false
+        schema:
+          type: string
+          pattern: "^[A-Za-z0-9._:-]{1,64}$"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProfileRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          headers:
+            X-Correlation-ID:
+              description: "Correlation identifier, also present as correlationId\
+                \ in an error body."
+              required: true
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProfileResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "406":
+          $ref: "#/components/responses/NotAcceptable"
+        "415":
+          $ref: "#/components/responses/UnsupportedMediaType"
+        "500":
+          $ref: "#/components/responses/InternalError"
+      security:
+      - keycloak:
+        - openid
+        - profile
+  /api/v1/users/me/addresses/{addressId}:
+    get:
+      tags:
+      - My addresses
+      summary: Read one of the caller's addresses
+      operationId: getMyAddress
+      parameters:
+      - name: addressId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: X-Correlation-ID
+        in: header
+        description: Optional caller-supplied correlation identifier; otherwise generated.
+        required: false
+        schema:
+          type: string
+          pattern: "^[A-Za-z0-9._:-]{1,64}$"
+      responses:
+        "200":
+          description: OK
+          headers:
+            X-Correlation-ID:
+              description: "Correlation identifier, also present as correlationId\
+                \ in an error body."
+              required: true
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AddressResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "406":
+          $ref: "#/components/responses/NotAcceptable"
+        "500":
+          $ref: "#/components/responses/InternalError"
+      security:
+      - keycloak:
+        - openid
+        - profile
+    put:
+      tags:
+      - My addresses
+      summary: Update one of the caller's addresses
+      operationId: updateMyAddress
+      parameters:
+      - name: addressId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: X-Correlation-ID
+        in: header
+        description: Optional caller-supplied correlation identifier; otherwise generated.
+        required: false
+        schema:
+          type: string
+          pattern: "^[A-Za-z0-9._:-]{1,64}$"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AddressRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          headers:
+            X-Correlation-ID:
+              description: "Correlation identifier, also present as correlationId\
+                \ in an error body."
+              required: true
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AddressResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "406":
+          $ref: "#/components/responses/NotAcceptable"
+        "415":
+          $ref: "#/components/responses/UnsupportedMediaType"
+        "500":
+          $ref: "#/components/responses/InternalError"
+      security:
+      - keycloak:
+        - openid
+        - profile
+    delete:
+      tags:
+      - My addresses
+      summary: Delete one of the caller's addresses
+      operationId: deleteMyAddress
+      parameters:
+      - name: addressId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: X-Correlation-ID
+        in: header
+        description: Optional caller-supplied correlation identifier; otherwise generated.
+        required: false
+        schema:
+          type: string
+          pattern: "^[A-Za-z0-9._:-]{1,64}$"
+      responses:
+        "204":
+          description: No Content
+          headers:
+            X-Correlation-ID:
+              description: "Correlation identifier, also present as correlationId\
+                \ in an error body."
+              required: true
+              schema:
+                type: string
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "406":
+          $ref: "#/components/responses/NotAcceptable"
+        "500":
+          $ref: "#/components/responses/InternalError"
+      security:
+      - keycloak:
+        - openid
+        - profile
+  /api/v1/users/me/addresses:
+    get:
+      tags:
+      - My addresses
+      summary: List the caller's addresses
+      operationId: listMyAddresses
+      parameters:
+      - name: X-Correlation-ID
+        in: header
+        description: Optional caller-supplied correlation identifier; otherwise generated.
+        required: false
+        schema:
+          type: string
+          pattern: "^[A-Za-z0-9._:-]{1,64}$"
+      responses:
+        "200":
+          description: OK
+          headers:
+            X-Correlation-ID:
+              description: "Correlation identifier, also present as correlationId\
+                \ in an error body."
+              required: true
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AddressResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "406":
+          $ref: "#/components/responses/NotAcceptable"
+        "500":
+          $ref: "#/components/responses/InternalError"
+      security:
+      - keycloak:
+        - openid
+        - profile
+    post:
+      tags:
+      - My addresses
+      summary: Create an address for the caller
+      operationId: createMyAddress
+      parameters:
+      - name: X-Correlation-ID
+        in: header
+        description: Optional caller-supplied correlation identifier; otherwise generated.
+        required: false
+        schema:
+          type: string
+          pattern: "^[A-Za-z0-9._:-]{1,64}$"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AddressRequest"
+        required: true
+      responses:
+        "201":
+          description: Created
+          headers:
+            X-Correlation-ID:
+              description: "Correlation identifier, also present as correlationId\
+                \ in an error body."
+              required: true
+              schema:
+                type: string
+            Location:
+              description: Path of the created address.
+              required: true
+              schema:
+                type: string
+                format: uri
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AddressResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "406":
+          $ref: "#/components/responses/NotAcceptable"
+        "415":
+          $ref: "#/components/responses/UnsupportedMediaType"
+        "500":
+          $ref: "#/components/responses/InternalError"
+      security:
+      - keycloak:
+        - openid
+        - profile
+components:
+  schemas:
+    ProfileRequest:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+          maxLength: 254
+          minLength: 0
+          pattern: "^[^\\p{Cntrl}]+$"
+      required:
+      - email
+    ProfileResponse:
+      type: object
+      properties:
+        email:
+          type: string
+        defaultAddressId:
+          type: string
+          format: uuid
+      required:
+      - defaultAddressId
+      - email
+    AddressRequest:
+      type: object
+      properties:
+        recipient:
+          type: string
+          maxLength: 120
+          minLength: 0
+          pattern: "^[^\\p{Cntrl}]+$"
+        addressLine:
+          type: string
+          maxLength: 200
+          minLength: 0
+          pattern: "^[^\\p{Cntrl}]+$"
+        city:
+          type: string
+          maxLength: 100
+          minLength: 0
+          pattern: "^[^\\p{Cntrl}]+$"
+        region:
+          type: string
+          maxLength: 100
+          minLength: 0
+          pattern: "^[^\\p{Cntrl}]*$"
+        postalCode:
+          type: string
+          maxLength: 20
+          minLength: 0
+          pattern: "^[^\\p{Cntrl}]*$"
+        country:
+          type: string
+          minLength: 1
+          pattern: "^[A-Z]{2}$"
+        default:
+          type: boolean
+      required:
+      - addressLine
+      - city
+      - country
+      - recipient
+    AddressResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        recipient:
+          type: string
+        addressLine:
+          type: string
+        city:
+          type: string
+        region:
+          type: string
+        postalCode:
+          type: string
+        country:
+          type: string
+        default:
+          type: boolean
+      required:
+      - addressLine
+      - city
+      - country
+      - default
+      - id
+      - postalCode
+      - recipient
+      - region
+    ProblemDetails:
+      type: object
+      description: RFC 9457 Problem Details with stable code and correlationId extensions.
+      properties:
+        type:
+          type: string
+          format: uri
+          description: "Stable problem type URI: urn:mycplus:problem:<code-slug>."
+        title:
+          type: string
+          description: "Short, stable summary for the problem type."
+        status:
+          type: integer
+          format: int32
+          description: HTTP status code.
+        detail:
+          type: string
+          description: Safe explanation for this occurrence; never an unexpected exception
+            message.
+        instance:
+          type: string
+          format: uri
+          description: Request path for this occurrence.
+        code:
+          type: string
+          description: Stable machine-readable error code.
+          enum:
+          - VALIDATION_FAILED
+          - INVALID_REQUEST
+          - UNAUTHENTICATED
+          - ACCESS_DENIED
+          - PROFILE_NOT_FOUND
+          - ADDRESS_NOT_FOUND
+          - ROUTE_NOT_FOUND
+          - METHOD_NOT_ALLOWED
+          - NOT_ACCEPTABLE
+          - UNSUPPORTED_MEDIA_TYPE
+          - REQUEST_REJECTED
+          - INTERNAL_ERROR
+        correlationId:
+          type: string
+          description: Same value as the X-Correlation-ID response header.
+        errors:
+          type: array
+          description: "Field validation failures, sorted by field and then message.\
+            \ Present only for validation-failed responses."
+          items:
+            type: object
+            description: One field validation failure. Rejected values are never returned.
+            properties:
+              field:
+                type: string
+                description: Field path; global errors use _global.
+              message:
+                type: string
+                description: Human-readable validation message.
+            required:
+            - field
+            - message
+      required:
+      - code
+      - correlationId
+      - detail
+      - instance
+      - status
+      - title
+      - type
+  responses:
+    BadRequest:
+      description: The request is invalid. The code field identifies the failure.
+      headers:
+        X-Correlation-ID:
+          description: "Correlation identifier, also present as correlationId in an\
+            \ error body."
+          required: true
+          schema:
+            type: string
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/ProblemDetails"
+    Unauthorized:
+      description: Authentication is missing or the bearer token is invalid or expired.
+      headers:
+        X-Correlation-ID:
+          description: "Correlation identifier, also present as correlationId in an\
+            \ error body."
+          required: true
+          schema:
+            type: string
+        WWW-Authenticate:
+          description: Bearer challenge.
+          required: true
+          schema:
+            type: string
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/ProblemDetails"
+    Forbidden:
+      description: The token is valid but does not grant access to this operation.
+      headers:
+        X-Correlation-ID:
+          description: "Correlation identifier, also present as correlationId in an\
+            \ error body."
+          required: true
+          schema:
+            type: string
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/ProblemDetails"
+    NotFound:
+      description: The profile or address does not exist for this caller.
+      headers:
+        X-Correlation-ID:
+          description: "Correlation identifier, also present as correlationId in an\
+            \ error body."
+          required: true
+          schema:
+            type: string
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/ProblemDetails"
+    UnsupportedMediaType:
+      description: The request Content-Type is not supported.
+      headers:
+        X-Correlation-ID:
+          description: "Correlation identifier, also present as correlationId in an\
+            \ error body."
+          required: true
+          schema:
+            type: string
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/ProblemDetails"
+    NotAcceptable:
+      description: No acceptable response representation is available.
+      headers:
+        X-Correlation-ID:
+          description: "Correlation identifier, also present as correlationId in an\
+            \ error body."
+          required: true
+          schema:
+            type: string
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/ProblemDetails"
+    InternalError:
+      description: An unexpected server error occurred. No internal details are returned.
+      headers:
+        X-Correlation-ID:
+          description: "Correlation identifier, also present as correlationId in an\
+            \ error body."
+          required: true
+          schema:
+            type: string
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/ProblemDetails"
+  securitySchemes:
+    keycloak:
+      type: oauth2
+      description: Keycloak public client mycplus-swagger. Authorization code with
+        PKCE; the access token carries the mycplus-api audience and realm roles.
+      flows:
+        authorizationCode:
+          authorizationUrl: http://localhost:8180/realms/mycplus/protocol/openid-connect/auth
+          tokenUrl: http://localhost:8180/realms/mycplus/protocol/openid-connect/token
+          scopes:
+            openid: OpenID Connect
+            profile: Basic profile

@@ -1,0 +1,32 @@
+package com.mycplus.platform.user.web;
+
+import com.fasterxml.jackson.annotation.JsonProperty;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
+
+public record AddressRequest(
+        @NotBlank
+        @Size(max = 120)
+        @Pattern(regexp = "^[^\\p{Cntrl}]+$", message = "must not contain control characters")
+        String recipient,
+        @NotBlank
+        @Size(max = 200)
+        @Pattern(regexp = "^[^\\p{Cntrl}]+$", message = "must not contain control characters")
+        String addressLine,
+        @NotBlank
+        @Size(max = 100)
+        @Pattern(regexp = "^[^\\p{Cntrl}]+$", message = "must not contain control characters")
+        String city,
+        @Size(max = 100)
+        @Pattern(regexp = "^[^\\p{Cntrl}]*$", message = "must not contain control characters")
+        String region,
+        @Size(max = 20)
+        @Pattern(regexp = "^[^\\p{Cntrl}]*$", message = "must not contain control characters")
+        String postalCode,
+        @NotBlank
+        @Pattern(regexp = "^[A-Z]{2}$", message = "must be two uppercase letters")
+        String country,
+        @JsonProperty("default")
+        Boolean defaultAddress) {
+}
