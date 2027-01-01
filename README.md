@@ -94,13 +94,14 @@ and query notes are in the [Product Service README](services/product-service/REA
 | 07 | [Unit tests with JUnit, Mockito and MockMvc](https://www.mycplus.com/programming/java/spring-boot-unit-testing-junit-mockito/) | [article-07](https://github.com/mycplus/java-enterprise-microservices/tree/article-07) | [Release](https://github.com/mycplus/java-enterprise-microservices/releases/tag/article-07) |
 | 08 | [Database per service, with a first Flyway migration](https://www.mycplus.com/software-development/microservices-database-design/) | [article-08](https://github.com/mycplus/java-enterprise-microservices/tree/article-08) | [Release](https://github.com/mycplus/java-enterprise-microservices/releases/tag/article-08) |
 | 09 | [Spring Data JPA, Hibernate and the N+1 problem](https://www.mycplus.com/programming/java/spring-data-jpa-hibernate-mariadb/) | [article-09](https://github.com/mycplus/java-enterprise-microservices/tree/article-09) | [Release](https://github.com/mycplus/java-enterprise-microservices/releases/tag/article-09) |
+| 10 | [Dockerfile, Docker Compose and health checks](https://www.mycplus.com/software-development/devops/dockerize-spring-boot-docker-compose/) | [article-10](https://github.com/mycplus/java-enterprise-microservices/tree/article-10) | [Release](https://github.com/mycplus/java-enterprise-microservices/releases/tag/article-10) |
 
 To look at the project as it was for an article, check out its tag:
 
 ```text
 git clone https://github.com/mycplus/java-enterprise-microservices.git
 cd java-enterprise-microservices
-git switch --detach article-09
+git switch --detach article-10
 ```
 
 ## What the application does
