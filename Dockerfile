@@ -1,30 +1,29 @@
-# Build the executable jar in a JDK image, then copy only its run-time layers into a JRE image.
+# The first image has the JDK and builds the jar. Nothing of it reaches the final image
+# except the four directories copied below.
 FROM eclipse-temurin:25.0.5.1_2-jdk-noble AS build
 WORKDIR /workspace
 
-# Resolve Maven and the dependencies before copying the source, so a source change keeps this layer.
+# Dependencies change rarely. Load them before the source, so that a code change can reuse them.
 COPY .mvn/ .mvn/
 COPY mvnw pom.xml ./
-COPY services/product-service/pom.xml services/product-service/pom.xml
+COPY services/product-service/pom.xml services/product-service/
 RUN ./mvnw -B -ntp -pl services/product-service dependency:go-offline
 
-COPY . .
+# The tests need Docker themselves, so they run before the image is built, not in here.
+COPY services/product-service/src/main/ services/product-service/src/main/
 RUN ./mvnw -B -ntp -pl services/product-service -DskipTests package
-
-# Spring Boot 4's tools jar mode splits the application into layers.
 RUN cp services/product-service/target/product-service-*.jar application.jar \
-    && java -Djarmode=tools -jar application.jar extract --layers --destination extracted
+    && java -Djarmode=tools -jar application.jar extract --layers --destination layers
 
-FROM eclipse-temurin:25.0.5.1_2-jre-alpine-3.24 AS runtime
-
-# Alpine's JRE has wget but no curl; the Compose health check uses wget.
+FROM eclipse-temurin:25.0.5.1_2-jre-alpine-3.24
 RUN addgroup -S -g 10001 app && adduser -S -u 10001 -G app app
 WORKDIR /app
 
-COPY --from=build --chown=app:app /workspace/extracted/dependencies/ ./
-COPY --from=build --chown=app:app /workspace/extracted/spring-boot-loader/ ./
-COPY --from=build --chown=app:app /workspace/extracted/snapshot-dependencies/ ./
-COPY --from=build --chown=app:app /workspace/extracted/application/ ./
+# The files belong to root. The service can read them but not change them.
+COPY --from=build /workspace/layers/dependencies/ ./
+COPY --from=build /workspace/layers/spring-boot-loader/ ./
+COPY --from=build /workspace/layers/snapshot-dependencies/ ./
+COPY --from=build /workspace/layers/application/ ./
 
 USER app
 EXPOSE 8080
