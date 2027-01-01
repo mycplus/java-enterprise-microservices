@@ -42,8 +42,11 @@ at code identical to this head was BUILD SUCCESS in **13:15**, finished 2027-01-
   `UserLocalSwaggerUiTest` (1), `NaiveUserDirectoryFailureDemoTest` (1 failure demo), `UserPersistenceIT`
   (4), `UserProfileUpsertIT` (2) and `RealKeycloakAuthenticationIT` (1).
 - `RealKeycloakAuthenticationIT` starts Keycloak 26.8.4 with the repository realm file and test-only
-  passwords, creates a test client inside the test and drives the real login form. All other security
-  tests sign tokens in the test.
+  passwords, creates a test-only direct-grant client inside the test to obtain real customer and admin
+  tokens, and checks the repository `mycplus-swagger` client's PKCE, redirect and direct-grant settings.
+  The real login form and authorization-code plus PKCE exchange are driven by the full-stack check
+  recorded in the article evidence, not by this JUnit test. All other security tests sign tokens in the
+  test.
 - `-Dgroups=failure-demo test` runs the 12 non-container failure demos (11 Product, 1 User). The three
   MariaDB failure demos run in `verify`.
 - Test counts, coverage, the two volume runs, the real PKCE pass, timings and CI are recorded in

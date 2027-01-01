@@ -6,11 +6,12 @@ This matrix defines who may call the Product Service and User Service HTTP APIs 
 
 The two services are OAuth 2.0 resource servers. They validate access tokens issued by Keycloak 26.8.4 and enforce a role per route. They also enforce ownership of the caller's profile and addresses. There is no API Gateway at this stage; clients call the loopback ports directly. Service-to-service tokens, the Gateway, TLS and host names, Vault, fine-grained OAuth scopes, MFA and social login, and Kubernetes are later work. Article references in this document point to later work; they do not claim that work here.
 
-Both services are stateless and create no session. The CSRF matcher requires a token only for an unsafe
-request that carries a `JSESSIONID` cookie, and Spring Security exempts requests carrying a bearer token
-from CSRF. No normal API call needs a CSRF token. An unsafe request with a session cookie and no bearer
-token gets 403 `ACCESS_DENIED` before authorization; a cookie-free unsafe request without a token still
-gets 401 from the resource-server entry point.
+Both services are stateless and no login flow creates a session. The CSRF matcher requires a token only
+for an unsafe request that carries a `JSESSIONID` cookie, and Spring Security exempts requests carrying a
+bearer token from CSRF. No normal API call needs a CSRF token. An unsafe request with a session cookie and
+no bearer token gets 403 `ACCESS_DENIED` before authorization; the default session-backed CSRF token
+repository may create an HTTP session to store its token while rejecting that request. A cookie-free
+unsafe request without a token still gets 401 from the resource-server entry point.
 
 The admin login requirement is the recorded v1 exception in [API Versioning Rule](../api/versioning.md). Product Service's contract is 1.2.0; User Service's contract is 1.0.0. The full error catalog is in [API Error Codes](../api/error-codes.md).
 
