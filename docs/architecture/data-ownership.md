@@ -2,7 +2,7 @@
 
 **Status:** Target logical model for the six business services. `product_db` is the first executable
 schema from Article 08 and is mapped by the Product Service runtime from Article 09. Article 11 adds
-the executable `user_db` schema. Keycloak owns `keycloak_db`, which only Keycloak migrates. The other
+`user_db`. The other
 four business schemas are added with their owning services.
 
 Each service owns one schema and one database user. The local MariaDB server hosts several
@@ -23,7 +23,7 @@ service's tables. There are no cross-schema foreign keys, views, triggers or joi
 | Order | `order_db` | `orders`, `order_line`, `order_status_history` | Lines, history and snapshots; no Product or User foreign keys |
 | Payment | `payment_db` | `payment`, `refund` | Provider references only; no card data and no Order foreign key |
 | Notification | `notification_db` | `notification` | Recipient copied from the order; no Order foreign key |
-| Keycloak | `keycloak_db` | Keycloak-owned | Added in Article 11. App services never query it or hold grants on it |
+| Keycloak | its own development database | Keycloak-owned | Added in Article 11, outside MariaDB. App services never open it |
 
 The API Gateway, Kafka and Redis hold no persistent business data. The Gateway routes requests;
 Kafka carries messages; Redis is a cache that can be rebuilt.
@@ -148,13 +148,13 @@ Flyway at application startup and checks the entity mapping with `ddl-auto=valid
 unchanged; `V2__seed_categories.sql` inserts the six base categories. The `local` profile seeds its
 sample products once when the table is empty.
 
-Article 11 adds `user_db` and its V1 migration, and adds the separate `keycloak_db` schema and users.
-The MariaDB init script creates `user_db` and `keycloak_db` with their own users. Keycloak creates and
-updates its own tables in `keycloak_db` through its startup migrations; no application service reads or
-joins them. The same init script can be run again with `docker compose exec mariadb` on a volume that
-started with Article 10, which keeps the existing product data. Keycloak 26.8.4 lists MariaDB 11.8,
-11.4, 10.11 and 10.6 as supported; the local 12.3.4 combination is tested and recorded as a local
-compatibility result, not an officially supported one.
+Article 11 adds `user_db` and its V1 migration. `infra/mariadb/init/10-create-user-db.sh` creates the schema
+and its user when the MariaDB volume is empty, and can be run by hand on an older volume.
+
+Keycloak does not use this MariaDB. Keycloak 26.8 supports MariaDB 11.8 and older long-term releases, not
+12.3, and creating its tables there took over ten minutes on a slow disk. In the local stack it keeps its
+data in the development database that `start-dev` brings, in the volume `keycloak-data`. Production needs a
+database from Keycloak's [supported list](https://www.keycloak.org/server/db).
 
 The local database is reset with `docker compose ... down -v`; the initialization scripts run again
 only when the data volume is empty.

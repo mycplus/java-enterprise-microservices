@@ -24,10 +24,9 @@ field optional, and the list query fetches the category without an N+1 query. Pr
 keeps its catalog in memory.
 Article 10 builds a small non-root image, starts Product Service and MariaDB with one Compose command,
 adds health checks and a memory limit, and checks the image in CI.
-Article 11 adds Keycloak, a public PKCE client and two resource servers. User Service is a second
-Maven module with its own `user_db` schema, profile and address endpoints; Product Service admin routes
-now require the `ADMIN` realm role while the catalog stays public. The Compose stack runs MariaDB,
-Keycloak, Product Service and User Service.
+Article 11 adds the login. Keycloak signs people in, and the admin routes of Product Service now need the
+`ADMIN` role. User Service is new: customers keep their profile and addresses there, in its own `user_db`.
+The product catalog stays open to everyone. Docker Compose runs all of it.
 
 The [series page](https://www.mycplus.com/programming/java/java-enterprise-microservices-tutorial/) lists all
 28 articles, published and planned.
@@ -45,15 +44,30 @@ disposable Keycloak container for the real login test. To start the stack in Com
 
 ```bash
 cp .env.example .env
-docker compose --env-file .env -f infra/compose/compose.yaml up -d --build --wait --wait-timeout 1200
+docker compose --env-file .env -f infra/compose/compose.yaml up -d --build --wait --wait-timeout 300
 curl 'http://localhost:8080/api/v1/products?size=3&sort=PRICE_ASC'
 curl http://localhost:8081/actuator/health/readiness
 ```
 
 `--build` matters when you switch to another article or change the code. Without it, Compose starts the
-image it built before. The first start creates Keycloak's own schema in MariaDB and can take several
-minutes: on the WSL machine used for this series it took about 12 minutes. A restart on the same
-volume took seconds. Give the first start time to finish.
+image it built before. The images
+take a few minutes the first time. After that, the stack is usually ready in about a minute.
+
+**Coming from Article 10?** Your `.env` has no User Service or Keycloak values yet, and MariaDB creates
+`user_db` only when its volume is empty. The easiest way is a fresh start, which deletes the local data:
+
+```bash
+cp .env.example .env
+docker compose --env-file .env -f infra/compose/compose.yaml down -v
+```
+
+To keep the product data, copy the new lines from `.env.example` into `.env`, and then create `user_db`:
+
+```bash
+docker compose --env-file .env -f infra/compose/compose.yaml up -d --wait mariadb
+docker compose --env-file .env -f infra/compose/compose.yaml exec mariadb \
+  sh /docker-entrypoint-initdb.d/10-create-user-db.sh
+```
 
 To run a service with Maven instead, start only MariaDB and Keycloak. `docker compose up` without a
 service name starts the application containers too, and takes ports 8080 and 8081:
@@ -64,10 +78,8 @@ docker compose --env-file .env -f infra/compose/compose.yaml up -d --wait mariad
 ./mvnw -B -ntp -pl services/product-service spring-boot:run -Dspring-boot.run.profiles=local
 ```
 
-For User Service use `-pl services/user-service` in the last command. Product Service can serve the
-public catalog with only MariaDB running; admin routes and Keycloak sign-in need Keycloak. Both services
-default the JWK-set address to `http://localhost:8180` for a Maven run; Compose overrides it to the
-internal `http://keycloak:8080` address.
+For User Service use `-pl services/user-service` in the last command. The product catalog works without
+Keycloak; everything that needs a login does not.
 
 The application runs Flyway at startup and checks the JPA mapping with `ddl-auto=validate`. The
 `db-migrate` profile can still apply the migrations from a shell without starting the application.
@@ -76,26 +88,15 @@ the stack with `docker compose --env-file .env -f infra/compose/compose.yaml dow
 applies the migrations again. The Maven build starts its own disposable containers and does not use the
 Compose volume.
 
-If your MariaDB volume is from Article 10, it already holds the product data but not the two schemas
-added here. Add the new values from `.env.example` to `.env`, start only the database, and run the
-schema script once:
-
-```bash
-docker compose --env-file .env -f infra/compose/compose.yaml up -d --wait mariadb
-docker compose --env-file .env -f infra/compose/compose.yaml exec mariadb \
-  sh /docker-entrypoint-initdb.d/10-create-databases.sh
-```
-
-The script creates `user_db`, `keycloak_db`, their users and grants; it can run more than once and
-keeps the product data. A new volume runs it automatically. Then start the stack with the `up` command
-above.
-
 Open `http://localhost:8080/swagger-ui.html` for Product Service and
 `http://localhost:8081/swagger-ui.html` for User Service. Use `localhost`, not `127.0.0.1`: the
-Keycloak client registers the exact `localhost` redirect addresses. Click **Authorize** and sign in as
-the demo `customer` or `admin` user; their passwords come from `.env`, and the repository contains no
-real password. The admin console is at `http://localhost:8180`, using the bootstrap administrator from
-`.env`. Readers sign in through Swagger UI; the public client does not allow a password grant.
+Keycloak only sends you back to the exact addresses in the realm file. Click **Authorize**, leave
+`client_secret` empty, and sign in as `customer` or `admin`. Their passwords are `DEMO_CUSTOMER_PASSWORD`
+and `DEMO_ADMIN_PASSWORD` in `.env`. The Keycloak admin console is at `http://localhost:8180`, with the
+`KEYCLOAK_ADMIN_` values.
+
+To check the whole login from a shell, run `python3 infra/keycloak/check-login.py`. It signs in both demo
+users and calls both services.
 
 Request a page of products, check health and send a bad page size:
 
@@ -114,7 +115,7 @@ The ports stay on `127.0.0.1`; inside Compose each service listens on `0.0.0.0` 
 containers. See the [Product Service README](services/product-service/README.md) for catalog endpoints
 and sample data and the [User Service README](services/user-service/README.md) for the profile and
 address API. Product Service stores its catalog in `product_db`; User Service stores profiles and
-addresses in `user_db`; Keycloak stores credentials, clients and roles in `keycloak_db`.
+addresses in `user_db`; Keycloak keeps users, passwords and roles in its own development database.
 
 | No. | Article | Code | Release |
 |---:|---|---|---|

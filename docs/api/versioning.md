@@ -27,7 +27,8 @@ Version `1.2.0` documents the login added in Article 11. Admin product routes re
 with the `ADMIN` realm role, and their `401` and `403` responses use the shared Problem Details format.
 Public catalog reads remain anonymous. A supplied invalid or expired bearer token is rejected with
 `401` even on a public operation, because the resource-server filter validates a bearer token before
-authorization; an anonymous request still needs no token. The contract documents that `401` too.
+authorization; an anonymous request still needs no token. The contract documents that `401` too. When the
+keys cannot be loaded from Keycloak, a request with a token gets `503` and the code `LOGIN_UNAVAILABLE`.
 
 User Service has its own contract, [`user-service.yaml`](../../contracts/openapi/user-service.yaml),
 at version `1.0.0`. It requires `CUSTOMER` for its `/api/v1/users/me/**` operations and derives the

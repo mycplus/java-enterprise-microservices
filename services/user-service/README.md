@@ -9,22 +9,14 @@ startup, and Hibernate checks the mapping with `ddl-auto=validate`.
 
 ## Security
 
-Every route under `/api/v1/users/me/**` requires a Keycloak access token with the `CUSTOMER` realm
-role. An admin-only token gets 403 there. The token comes from the public `mycplus-swagger` client
-through authorization code with PKCE; readers sign in through Swagger UI. The issuer is the public
-`http://localhost:8180/realms/mycplus`; inside Compose the service loads the signing keys from
-`http://keycloak:8080`. The JWT must have a signature, exact issuer, audience `mycplus-api`, valid
-timestamps within 60 seconds of clock skew and a nonblank subject. Roles are read only from
-`realm_access.roles`.
+Every route needs an access token from Keycloak with the `CUSTOMER` role. There is no user id in any path or
+body: the service takes the subject from the token and finds the profile by it. Another customer's address
+gets the same 404 as an address that does not exist.
 
-The profile and address paths contain no user id. The service takes the subject from the token and
-looks up the profile by its unique `keycloak_subject`. A foreign address and an address that does not
-exist return the same 404 `ADDRESS_NOT_FOUND`; the body never says who owns a row. `X-User-Id`,
-`X-Roles` and similar headers change nothing. Headers, tokens and passwords are not logged.
-
-The [permission matrix](../../docs/security/permission-matrix.md) and
-[threat model](../../docs/security/threat-model.md) record the full rules and limits. Fine-grained
-OAuth scopes are not enforced here; the audience and realm roles are. Local development uses HTTP only.
+`application.yml` says which tokens are accepted, and
+[SecurityConfiguration](src/main/java/com/mycplus/platform/user/security/SecurityConfiguration.java) who may
+call what. The [permission matrix](../../docs/security/permission-matrix.md) and
+[threat model](../../docs/security/threat-model.md) have the full rules and the limits.
 
 ## Run it
 
@@ -35,12 +27,12 @@ To start the whole local stack:
 
 ```bash
 cp .env.example .env
-docker compose --env-file .env -f infra/compose/compose.yaml up -d --build --wait --wait-timeout 1200
+docker compose --env-file .env -f infra/compose/compose.yaml up -d --build --wait --wait-timeout 300
 curl http://localhost:8081/actuator/health/readiness
 ```
 
-The first start creates Keycloak's own schema in MariaDB and can take several minutes; the
-[root README](../../README.md) explains the wait, the existing-volume script and the `.env` values.
+If you come from Article 10, read the note in the [root README](../../README.md) first.
+
 To run only this service with Maven, start MariaDB and Keycloak:
 
 ```bash
@@ -106,6 +98,7 @@ Product Service. [API error codes](../../docs/api/error-codes.md) lists both ser
 - 400 `VALIDATION_FAILED` with field errors, or `INVALID_REQUEST` for unreadable JSON or an invalid
   path UUID.
 - 404 `PROFILE_NOT_FOUND` or `ADDRESS_NOT_FOUND`; a missing profile does not create one.
+- 503 `LOGIN_UNAVAILABLE` when the keys cannot be loaded from Keycloak.
 - 500 `INTERNAL_ERROR` with no internal details.
 
 The contract is version `1.0.0`. The service also has a local Swagger UI and generated OpenAPI
@@ -121,20 +114,13 @@ service transaction proves the address belongs to the same profile. There are no
 session columns and no foreign key to Keycloak.
 
 `PUT /users/me` uses one MariaDB `INSERT ... ON DUPLICATE KEY UPDATE` for the subject, so two first
-requests at the same moment both return 200 and leave one profile row. Reading an address for update
-or delete locks that address row and scopes it by the profile id.
+requests at the same moment both return 200 and leave one profile row. Every address change
+first locks the customer's profile row, so changes for one customer run one after another. Without that,
+two requests that both set a default address can deadlock.
 
-The MariaDB init script creates `user_db` and its `user_app` user with grants only on that schema. A new
-volume runs it automatically; on an Article 10 volume run it once with:
-
-```bash
-docker compose --env-file .env -f infra/compose/compose.yaml exec mariadb \
-  sh /docker-entrypoint-initdb.d/10-create-databases.sh
-```
-
-Keycloak owns the separate `keycloak_db` schema and user; User Service never reads it. The
+MariaDB creates `user_db` and `user_app` with `infra/mariadb/init/10-create-user-db.sh` when its volume is
+empty. The [root README](../../README.md) shows how to add them to an older volume. The
 [data ownership page](../../docs/architecture/data-ownership.md) has the ER diagram and constraints.
-Reset the local data with `docker compose ... down -v`.
 
 ## Container
 
@@ -174,7 +160,7 @@ Keycloak container; other security tests sign tokens locally. The
 | `domain` | `CustomerProfile` and `CustomerAddress` records. No Spring |
 | `application` | `UserAccountService`, repository port, input and view types, not-found exceptions |
 | `infrastructure.persistence` | JPA entities, Spring Data repositories and the adapter with the MariaDB upsert |
-| `security` | JWT decoder and failure wrapper, role mapping, authorization rules, Problem Details entry point |
+| `security` | Who may call what, and the 401, 403 and 503 answers |
 | `web` | Controllers, request and response types, mapper, Problem Details handler and correlation filter |
 | `config` | Jackson and OpenAPI settings |
 

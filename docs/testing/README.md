@@ -12,8 +12,7 @@ From Article 08 onward, `verify` needs Docker: the `*IT` tests and the MariaDB f
 `mariadb:12.3.4` containers with Testcontainers. `./mvnw test` skips those and runs the rest. From
 Article 09, the non-container tests use the `test` profile, which excludes the datasource, Hibernate,
 JPA repository and Flyway auto-configuration; they need no database. From Article 11, `verify` also
-starts one Keycloak 26.8.4 container for the real sign-in test. That test uses Keycloak's development
-file database; the MariaDB compatibility of Keycloak is covered by the Compose stack, not by that test.
+starts one Keycloak 26.8.4 container for the real sign-in test.
 
 ## Which kind of test
 
@@ -43,9 +42,10 @@ A mock returns what the test told it to return. It can't show a mistake in the c
   needs no `verify`, and neither does the order of the calls.
 - `@MockitoBean` replaces a bean in a slice. For a request that has to be refused early, add
   `verifyNoInteractions`.
-- Security tests sign their own RSA tokens with `NimbusJwtEncoder` and a test public key
-  (`TestJwtTokens`, `SecurityTestConfiguration`). The production validators and the decoder failure
-  wrapper still run. `JwksUnavailableTest` uses the production JWK-set decoder against a closed port.
+- Security tests sign their own tokens (`TestJwtTokens`). `SecurityTestConfiguration` serves the matching
+  public key over HTTP, the way Keycloak does, so the service runs its real token checks. Don't replace the
+  `JwtDecoder` in a test: a copy of the checks keeps passing when someone deletes the real ones.
+- `JwksUnavailableTest` points the service at a closed port and expects 503.
 
 ## Web slices
 
@@ -81,19 +81,12 @@ with the `it` profile, so Flyway and `ddl-auto=validate` run at startup, and exe
 through the application services and MockMvc. It measures Hibernate prepared statements on the real
 list endpoint. Every test class uses its own container and never the local Compose database or `.env`.
 
-User Service has its own `user_db` container tests. `UserPersistenceIT` checks the Flyway migration,
-Hibernate validation, constraints, ownership, default pointer changes and deletion. `UserProfileUpsertIT`
-starts the application on a real port, sends two simultaneous first `PUT /users/me` requests five
-times and asserts that both return 200 with one profile row. It also proves that a GET before any PUT
-leaves the table empty. The SQL upsert is the reason both requests succeed; a read-then-insert would
-produce a duplicate-key error.
+`UserPersistenceIT` and `UserProfileUpsertIT` run User Service against MariaDB. Both contain a race: four
+requests that set the default address at the same moment, and two first `PUT /users/me` requests for the
+same customer. Every request must succeed.
 
-`RealKeycloakAuthenticationIT` starts the Keycloak 26.8.4 image with `start-dev --import-realm`, the
-checked-in realm and test-only demo passwords. It creates a test client inside the test, because the
-application's public client does not allow direct grants. It then signs in real users and proves that
-a customer token creates and reads its profile while an admin-only token is forbidden there. Direct
-grants on `mycplus-swagger` are asserted to fail. This is the only test that starts Keycloak; all other
-security tests sign tokens locally so they stay fast.
+`RealKeycloakAuthenticationIT` is the only test that starts Keycloak. It imports the checked-in realm with
+test passwords and adds a client of its own, because `mycplus-swagger` refuses password login.
 
 ## Container checks
 
@@ -105,16 +98,8 @@ service readiness checks include `product_db` and `user_db`; they do not include
 own readiness check runs on management port 9000 inside its container. `HealthEndpointTest` covers the
 Product Service probes in the test profile. The `docker-build` CI job builds both images, runs the
 config check, starts the whole stack, reads the product list, checks User Service health and Keycloak
-discovery, verifies the anonymous admin and profile answers are 401 Problem Details, checks the logs
-for tokens and demo addresses, and stops the stack. It pushes nothing and is a required check on
-`main`.
-
-The first start on a new volume creates about a hundred Keycloak tables through its own migrations.
-On the WSL machine used for the series that took about 12 minutes; a restart on the same volume took
-seconds. The Compose health check uses a 15 minute start period and CI waits up to 20 minutes for the
-stack. On an existing Article 10 volume, run
-`docker compose exec mariadb sh /docker-entrypoint-initdb.d/10-create-databases.sh` once before
-starting Keycloak and User Service; it creates `user_db` and `keycloak_db` and keeps the product data.
+discovery, and then runs `infra/keycloak/check-login.py`. That script signs in both demo users the way
+Swagger UI does and calls both services. The job also searches the logs for tokens, and pushes nothing.
 
 ## Time and test data
 
@@ -145,6 +130,5 @@ JUnit test.
 
 Article 11 adds `NaiveUserDirectoryFailureDemoTest` with a test-only `/users/{id}` controller and a
 naive chain that asks only for an authenticated caller: customer A's valid token reads customer B's
-profile. `SecurityDefaultsFailureDemoTest` shows that a decoder without the audience validator accepts
-a token for another audience, and that Spring Security's default authorities ignore
-`realm_access.roles`. The production tests assert the fixed behavior.
+profile. `SecurityDefaultsFailureDemoTest` shows that a decoder without the audience check accepts
+a token for another application, and that Spring Security by itself ignores `realm_access.roles`. The production tests assert the fixed behavior.

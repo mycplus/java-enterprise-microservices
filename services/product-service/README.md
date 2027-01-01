@@ -9,13 +9,11 @@ schema and Flyway migration; Article 09 maps it and moves the catalog out of mem
 the image and starts the service with MariaDB in Compose; Article 11 protects the admin routes with
 Keycloak.
 
-The catalog reads are anonymous. Every route under `/api/v1/admin/**` requires a valid Keycloak access
-token with the `ADMIN` realm role; a missing or invalid token gets 401 and a valid customer token gets
-403. Tokens come from the public `mycplus-swagger` client through authorization code with PKCE, using
-Swagger UI to sign in. The client has no secret and does not allow a password grant. The issuer is the
-public `http://localhost:8180/realms/mycplus`; inside Compose the service loads the signing keys from
-`http://keycloak:8080`. The rules are in the [permission matrix](../../docs/security/permission-matrix.md)
-and the [threat model](../../docs/security/threat-model.md).
+Everyone may read the catalog. Every route under `/api/v1/admin/**` needs an access token from Keycloak with
+the `ADMIN` role: without a valid token the answer is 401, and with a customer's token 403. The
+[permission matrix](../../docs/security/permission-matrix.md) has the rules, and
+[SecurityConfiguration](src/main/java/com/mycplus/platform/product/security/SecurityConfiguration.java)
+has the code. Which tokens are accepted is set in `application.yml`.
 
 `application.yml` keeps `server.address` on `127.0.0.1` for a local run, and the published Compose port
 stays on `127.0.0.1`. Compose sets `SERVER_ADDRESS=0.0.0.0` inside its own network so other containers
@@ -31,13 +29,13 @@ To build the image and start the stack with MariaDB, Keycloak, Product Service a
 
 ```bash
 cp .env.example .env
-docker compose --env-file .env -f infra/compose/compose.yaml up -d --build --wait --wait-timeout 1200
+docker compose --env-file .env -f infra/compose/compose.yaml up -d --build --wait --wait-timeout 300
 curl 'http://localhost:8080/api/v1/products?size=3&sort=PRICE_ASC'
 ```
 
 `--build` matters when you switch to another article or change the code. Without it, Compose starts the
-image it built before. The first start creates Keycloak's schema in MariaDB and can take several
-minutes; the [root README](../../README.md) has the details.
+image it built before. If you come from
+Article 10, read the note in the [root README](../../README.md) first.
 
 To run the service with Maven instead, start MariaDB and Keycloak. `docker compose up` without a service
 name starts the application containers too and takes ports 8080 and 8081. Load `.env` first for the

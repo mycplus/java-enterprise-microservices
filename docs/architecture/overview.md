@@ -42,7 +42,7 @@ Other software supports these components without owning business data:
 
 | Software | Used for |
 |---|---|
-| Keycloak | Sign-in, credentials, clients and roles, in its own `keycloak_db` |
+| Keycloak | Sign-in, credentials, clients and roles, in its own database |
 | MariaDB | One server with a separate schema and user for each service |
 | Kafka | Commands and events between services |
 | Redis | A product cache that can be rebuilt, and locks for scheduled jobs |

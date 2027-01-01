@@ -43,6 +43,7 @@ without the query string. A client should decide by `code`, and by the status wh
 | `ACCESS_DENIED` | 403 | DEBUG | The token is valid but its role does not allow this operation |
 | `UNSUPPORTED_MEDIA_TYPE` | 415 | DEBUG | The body is not `application/json`. `Accept` names the type that works |
 | `REQUEST_REJECTED` | other 4xx | DEBUG | Any other client error Spring reports. No route uses it today |
+| `LOGIN_UNAVAILABLE` | 503 | WARN | The keys could not be loaded from Keycloak, so no token can be checked |
 | `INTERNAL_ERROR` | 500 | ERROR | Everything else |
 
 The enum `ApiErrorCode` holds this list, and the contract has to contain the same codes.
@@ -64,6 +65,7 @@ User Service keeps the same error shape and adds these codes:
 | `NOT_ACCEPTABLE` | 406 | DEBUG | The client does not accept JSON |
 | `UNSUPPORTED_MEDIA_TYPE` | 415 | DEBUG | The body is not `application/json` |
 | `REQUEST_REJECTED` | other 4xx | DEBUG | Any other client error Spring reports |
+| `LOGIN_UNAVAILABLE` | 503 | WARN | The keys could not be loaded from Keycloak, so no token can be checked |
 | `INTERNAL_ERROR` | 500 | ERROR | Everything else |
 
 The two 404 codes do not disclose who owns a row. An address that belongs to another customer and an
@@ -98,15 +100,12 @@ message.
   `WWW-Authenticate: Bearer realm="mycplus", error="invalid_token"`.
 - A valid token whose role is not allowed is `403` with code `ACCESS_DENIED` (or `403` for another
   denied operation). No bearer challenge is sent for a role denial.
-- A bearer token is validated before authorization. An invalid or expired token therefore gets `401`
-  even on a public operation, while a request without a bearer token continues anonymously.
-- Unknown paths and actuator endpoints that are not exposed are denied before MVC: an anonymous
-  caller gets `401` and a caller with a valid token gets `403`. They do not get `ROUTE_NOT_FOUND`.
-  A valid token lacking the required role likewise gets `403` before MVC.
-- A role change in Keycloak takes effect when the next access token is issued. This project does not
-  check token revocation or introspection, and it does not claim instant revocation.
+- A token that is sent is always checked. An invalid or expired one gets `401` even on a public route.
+- When the keys cannot be loaded from Keycloak, the answer is `503` with code `LOGIN_UNAVAILABLE`. The
+  token may be fine, so the client should try again instead of sending the user to the login page.
+- A path without a rule is refused before a controller is searched: `401` without a token, `403` with one.
 
 Some requests still never reach the Problem Details filters or handler:
 
 - Tomcat refuses a malformed request, such as an invalid path, with its own HTML page.
-- `TRACE` and a direct call to `/error` get Spring Boot's default body.
+- `TRACE` gets Spring Boot's default body.
