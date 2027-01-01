@@ -1,0 +1,238 @@
+package com.mycplus.platform.user.config;
+
+import com.mycplus.platform.user.web.ApiErrorCode;
+import io.swagger.v3.oas.annotations.OpenAPIDefinition;
+import io.swagger.v3.oas.annotations.info.Info;
+import io.swagger.v3.oas.models.Components;
+import io.swagger.v3.oas.models.OpenAPI;
+import io.swagger.v3.oas.models.Operation;
+import io.swagger.v3.oas.models.PathItem;
+import io.swagger.v3.oas.models.headers.Header;
+import io.swagger.v3.oas.models.media.ArraySchema;
+import io.swagger.v3.oas.models.media.Content;
+import io.swagger.v3.oas.models.media.IntegerSchema;
+import io.swagger.v3.oas.models.media.MediaType;
+import io.swagger.v3.oas.models.media.ObjectSchema;
+import io.swagger.v3.oas.models.media.Schema;
+import io.swagger.v3.oas.models.media.StringSchema;
+import io.swagger.v3.oas.models.parameters.Parameter;
+import io.swagger.v3.oas.models.responses.ApiResponse;
+import io.swagger.v3.oas.models.responses.ApiResponses;
+import io.swagger.v3.oas.models.security.OAuthFlow;
+import io.swagger.v3.oas.models.security.OAuthFlows;
+import io.swagger.v3.oas.models.security.Scopes;
+import io.swagger.v3.oas.models.security.SecurityRequirement;
+import io.swagger.v3.oas.models.security.SecurityScheme;
+import org.springdoc.core.customizers.OpenApiCustomizer;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * The User Service's generated OpenAPI document. The checked-in
+ * {@code contracts/openapi/user-service.yaml} is the reviewed source of truth and is compared
+ * with this document in tests.
+ */
+@Configuration(proxyBeanMethods = false)
+@OpenAPIDefinition(info = @Info(
+        title = "User Service API",
+        version = "1.0.0",
+        description = "Read and update the authenticated customer's profile and addresses. "
+                + "Requires an access token with the CUSTOMER realm role from the public "
+                + "mycplus-swagger client. No user id appears in a path or body. A foreign "
+                + "address gets the same 404 as an unknown one. Errors use "
+                + "application/problem+json; see docs/api/error-codes.md."))
+class OpenApiConfiguration {
+
+    private static final String PROBLEM_JSON = "application/problem+json";
+    private static final String CORRELATION_HEADER = "X-Correlation-ID";
+    private static final String KEYCLOAK_SCHEME = "keycloak";
+
+    private static final List<String> RESPONSE_SCHEMAS = List.of("ProfileResponse", "AddressResponse");
+
+    private static final Map<String, List<String>> OPERATION_ERRORS = Map.ofEntries(
+            Map.entry("getMyProfile", List.of("401", "403", "404", "406", "500", "503")),
+            Map.entry("saveMyProfile", List.of("400", "401", "403", "406", "415", "500", "503")),
+            Map.entry("listMyAddresses", List.of("401", "403", "404", "406", "500", "503")),
+            Map.entry("createMyAddress", List.of("400", "401", "403", "404", "406", "415", "500", "503")),
+            Map.entry("getMyAddress", List.of("400", "401", "403", "404", "406", "500", "503")),
+            Map.entry("updateMyAddress", List.of("400", "401", "403", "404", "406", "415", "500", "503")),
+            Map.entry("deleteMyAddress", List.of("400", "401", "403", "404", "406", "500", "503")));
+
+    @Bean
+    OpenApiCustomizer userServiceOpenApi() {
+        return this::customize;
+    }
+
+    private void customize(OpenAPI openApi) {
+        requireResponseFields(openApi);
+        addProblemSchema(openApi);
+        addSecurityScheme(openApi);
+        addErrorResponses(openApi);
+        for (PathItem pathItem : openApi.getPaths().values()) {
+            for (Operation operation : pathItem.readOperations()) {
+                customizeOperation(operation);
+            }
+        }
+    }
+
+    private static void customizeOperation(Operation operation) {
+        String operationId = operation.getOperationId();
+        ApiResponses responses = operation.getResponses();
+        if (responses == null) {
+            responses = new ApiResponses();
+            operation.setResponses(responses);
+        }
+        for (ApiResponse response : responses.values()) {
+            response.addHeaderObject(CORRELATION_HEADER, correlationHeader());
+        }
+        List<String> statuses = OPERATION_ERRORS.get(operationId);
+        if (statuses == null) {
+            throw new IllegalStateException("No documented errors for operation " + operationId);
+        }
+        for (String status : statuses) {
+            responses.addApiResponse(
+                    status, new ApiResponse().$ref("#/components/responses/" + responseName(status)));
+        }
+        operation.setSecurity(List.of(
+                new SecurityRequirement().addList(KEYCLOAK_SCHEME, List.of("openid", "profile"))));
+        if ("createMyAddress".equals(operationId)) {
+            ApiResponse created = responses.get("201");
+            if (created == null) {
+                throw new IllegalStateException("createMyAddress has no 201 response");
+            }
+            created.addHeaderObject("Location", new Header()
+                    .description("Path of the created address.")
+                    .required(true)
+                    .schema(new StringSchema().format("uri")));
+        }
+        operation.addParametersItem(new Parameter()
+                .name(CORRELATION_HEADER)
+                .in("header")
+                .required(false)
+                .description("Optional caller-supplied correlation identifier; otherwise generated.")
+                .schema(new StringSchema().pattern("^[A-Za-z0-9._:-]{1,64}$")));
+    }
+
+    private static String responseName(String status) {
+        return switch (status) {
+            case "400" -> "BadRequest";
+            case "401" -> "Unauthorized";
+            case "403" -> "Forbidden";
+            case "404" -> "NotFound";
+            case "406" -> "NotAcceptable";
+            case "415" -> "UnsupportedMediaType";
+            case "500" -> "InternalError";
+            case "503" -> "LoginUnavailable";
+            default -> throw new IllegalArgumentException("No shared response for status " + status);
+        };
+    }
+
+    private static void requireResponseFields(OpenAPI openApi) {
+        for (String name : RESPONSE_SCHEMAS) {
+            Schema<?> schema = openApi.getComponents().getSchemas().get(name);
+            schema.setRequired(new ArrayList<>(schema.getProperties().keySet()));
+        }
+    }
+
+    private static void addProblemSchema(OpenAPI openApi) {
+        if (openApi.getComponents() == null) {
+            openApi.setComponents(new Components());
+        }
+        openApi.getComponents().addSchemas("ProblemDetails", problemDetailsSchema());
+    }
+
+    private static void addSecurityScheme(OpenAPI openApi) {
+        if (openApi.getComponents() == null) {
+            openApi.setComponents(new Components());
+        }
+        openApi.getComponents().addSecuritySchemes(KEYCLOAK_SCHEME, new SecurityScheme()
+                .type(SecurityScheme.Type.OAUTH2)
+                .description("Keycloak public client mycplus-swagger. Authorization code with PKCE; "
+                        + "the access token carries the mycplus-api audience and realm roles.")
+                .flows(new OAuthFlows().authorizationCode(new OAuthFlow()
+                        .authorizationUrl(
+                                "http://localhost:8180/realms/mycplus/protocol/openid-connect/auth")
+                        .tokenUrl(
+                                "http://localhost:8180/realms/mycplus/protocol/openid-connect/token")
+                        .scopes(new Scopes()
+                                .addString("openid", "OpenID Connect")
+                                .addString("profile", "Basic profile")))));
+    }
+
+    private static void addErrorResponses(OpenAPI openApi) {
+        openApi.getComponents().addResponses("BadRequest", problemResponse(
+                "The request is invalid. The code field identifies the failure."));
+        openApi.getComponents().addResponses("Unauthorized", problemResponse(
+                "Authentication is missing or the bearer token is invalid or expired.")
+                .addHeaderObject("WWW-Authenticate", new Header()
+                        .description("Bearer challenge.")
+                        .required(true)
+                        .schema(new StringSchema())));
+        openApi.getComponents().addResponses("Forbidden", problemResponse(
+                "The token is valid but does not grant access to this operation."));
+        openApi.getComponents().addResponses("NotFound", problemResponse(
+                "The profile or address does not exist for this caller."));
+        openApi.getComponents().addResponses("UnsupportedMediaType", problemResponse(
+                "The request Content-Type is not supported."));
+        openApi.getComponents().addResponses("NotAcceptable", problemResponse(
+                "No acceptable response representation is available."));
+        openApi.getComponents().addResponses("InternalError", problemResponse(
+                "An unexpected server error occurred. No internal details are returned."));
+        openApi.getComponents().addResponses("LoginUnavailable", problemResponse(
+                "The signing keys could not be loaded, so the token cannot be checked. Try again later."));
+    }
+
+    private static ApiResponse problemResponse(String description) {
+        return new ApiResponse()
+                .description(description)
+                .content(new Content().addMediaType(PROBLEM_JSON,
+                        new MediaType().schema(new Schema<>().$ref("#/components/schemas/ProblemDetails"))))
+                .addHeaderObject(CORRELATION_HEADER, correlationHeader());
+    }
+
+    private static Header correlationHeader() {
+        return new Header()
+                .description("Correlation identifier, also present as correlationId in an error body.")
+                .required(true)
+                .schema(new StringSchema());
+    }
+
+    private static Schema<?> problemDetailsSchema() {
+        ObjectSchema violation = new ObjectSchema();
+        violation.setDescription("One field validation failure. Rejected values are never returned.");
+        violation.addProperty("field", new StringSchema().description("Field path; global errors use _global."));
+        violation.addProperty("message", new StringSchema().description("Human-readable validation message."));
+        violation.setRequired(List.of("field", "message"));
+
+        ArraySchema errors = new ArraySchema();
+        errors.setDescription("Field validation failures, sorted by field and then message. "
+                + "Present only for validation-failed responses.");
+        errors.setItems(violation);
+
+        StringSchema code = new StringSchema();
+        code.setDescription("Stable machine-readable error code.");
+        code.setEnum(Arrays.stream(ApiErrorCode.values()).map(ApiErrorCode::code).toList());
+
+        ObjectSchema schema = new ObjectSchema();
+        schema.setDescription("RFC 9457 Problem Details with stable code and correlationId extensions.");
+        schema.addProperty("type", new StringSchema().format("uri")
+                .description("Stable problem type URI: urn:mycplus:problem:<code-slug>."));
+        schema.addProperty("title", new StringSchema().description("Short, stable summary for the problem type."));
+        schema.addProperty("status", new IntegerSchema().format("int32").description("HTTP status code."));
+        schema.addProperty("detail", new StringSchema()
+                .description("Safe explanation for this occurrence; never an unexpected exception message."));
+        schema.addProperty("instance", new StringSchema().format("uri")
+                .description("Request path for this occurrence."));
+        schema.addProperty("code", code);
+        schema.addProperty("correlationId", new StringSchema()
+                .description("Same value as the X-Correlation-ID response header."));
+        schema.addProperty("errors", errors);
+        schema.setRequired(List.of("type", "title", "status", "detail", "instance", "code", "correlationId"));
+        return schema;
+    }
+}

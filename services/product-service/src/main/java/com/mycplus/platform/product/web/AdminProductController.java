@@ -21,11 +21,11 @@ import java.net.URI;
 import java.util.UUID;
 
 /**
- * Admin product writes. These routes have no authentication until Article 11; use them locally only.
+ * Admin product reads and writes. These routes require an access token with the ADMIN realm role.
  */
 @RestController
 @RequestMapping(path = "/api/v1/admin/products", produces = MediaType.APPLICATION_JSON_VALUE)
-@Tag(name = "Admin products", description = "Local-only product management. No login until Article 11.")
+@Tag(name = "Admin products", description = "Product management for callers with the ADMIN realm role.")
 public class AdminProductController {
 
     private static final String BASE_PATH = "/api/v1/admin/products/";

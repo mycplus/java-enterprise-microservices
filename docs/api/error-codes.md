@@ -1,6 +1,6 @@
 # API Error Codes
 
-Product Service answers every error from Spring MVC with
+Product Service and User Service answer every error with
 [Problem Details (RFC 9457)](https://www.rfc-editor.org/rfc/rfc9457.html) and the content type
 `application/problem+json`.
 
@@ -39,11 +39,38 @@ without the query string. A client should decide by `code`, and by the status wh
 | `SKU_CONFLICT` | 409 | INFO | Another product has this SKU |
 | `PRODUCT_STATE_CONFLICT` | 409 | INFO | The product's status does not allow the change |
 | `PRODUCT_VERSION_CONFLICT` | 409 | INFO | Another request changed the product after this one loaded it |
+| `UNAUTHENTICATED` | 401 | DEBUG | Authentication is missing, or the bearer token is invalid or expired |
+| `ACCESS_DENIED` | 403 | DEBUG | The token is valid but its role does not allow this operation |
 | `UNSUPPORTED_MEDIA_TYPE` | 415 | DEBUG | The body is not `application/json`. `Accept` names the type that works |
 | `REQUEST_REJECTED` | other 4xx | DEBUG | Any other client error Spring reports. No route uses it today |
+| `LOGIN_UNAVAILABLE` | 503 | WARN | The keys could not be loaded from Keycloak, so no token can be checked |
 | `INTERNAL_ERROR` | 500 | ERROR | Everything else |
 
 The enum `ApiErrorCode` holds this list, and the contract has to contain the same codes.
+
+## User Service codes
+
+User Service keeps the same error shape and adds these codes:
+
+| Code | Status | Log level | When |
+|---|---:|---|---|
+| `UNAUTHENTICATED` | 401 | DEBUG | No bearer token, or the issuer, audience, signature, timestamp or subject is not accepted |
+| `ACCESS_DENIED` | 403 | DEBUG | A valid token does not have the `CUSTOMER` role for `/api/v1/users/me/**` |
+| `VALIDATION_FAILED` | 400 | DEBUG | A profile or address field breaks a rule |
+| `INVALID_REQUEST` | 400 | DEBUG | The JSON cannot be read, or a path id is not a UUID |
+| `PROFILE_NOT_FOUND` | 404 | DEBUG | The caller has no profile yet. A GET never creates one |
+| `ADDRESS_NOT_FOUND` | 404 | DEBUG | The address does not exist for this caller, including an address owned by another customer |
+| `ROUTE_NOT_FOUND` | 404 | DEBUG | No endpoint has this path (the security filter denies unknown paths before MVC) |
+| `METHOD_NOT_ALLOWED` | 405 | DEBUG | The path exists, but not with this method |
+| `NOT_ACCEPTABLE` | 406 | DEBUG | The client does not accept JSON |
+| `UNSUPPORTED_MEDIA_TYPE` | 415 | DEBUG | The body is not `application/json` |
+| `REQUEST_REJECTED` | other 4xx | DEBUG | Any other client error Spring reports |
+| `LOGIN_UNAVAILABLE` | 503 | WARN | The keys could not be loaded from Keycloak, so no token can be checked |
+| `INTERNAL_ERROR` | 500 | ERROR | Everything else |
+
+The two 404 codes do not disclose who owns a row. An address that belongs to another customer and an
+address that never existed produce the same status, code, title and detail pattern:
+`address <addressId> was not found`.
 
 ## What an error may say
 
@@ -59,12 +86,26 @@ A client may send `X-Correlation-ID` with 1 to 64 letters, digits, dots, undersc
 service creates a UUID when the header is missing or has other characters. The id is in the response
 header, in the error body and in the log.
 
-## Errors in another format
+## Authentication and authorization errors
 
-Some requests never reach the handler:
+Requests rejected by Spring Security never reach a controller. Both services use an
+`AuthenticationEntryPoint` and an `AccessDeniedHandler` that write the same Problem Details body,
+with `type`, `title`, `status`, `detail`, `instance`, `code` and `correlationId`, and the
+`X-Correlation-ID` response header. The body contains no token, claim, header value or exception
+message.
+
+- A missing token on a protected route is `401` with `WWW-Authenticate: Bearer realm="mycplus"` and
+  code `UNAUTHENTICATED`.
+- An invalid or expired bearer token is `401` with
+  `WWW-Authenticate: Bearer realm="mycplus", error="invalid_token"`.
+- A valid token whose role is not allowed is `403` with code `ACCESS_DENIED` (or `403` for another
+  denied operation). No bearer challenge is sent for a role denial.
+- A token that is sent is always checked. An invalid or expired one gets `401` even on a public route.
+- When the keys cannot be loaded from Keycloak, the answer is `503` with code `LOGIN_UNAVAILABLE`. The
+  token may be fine, so the client should try again instead of sending the user to the login page.
+- A path without a rule is refused before a controller is searched: `401` without a token, `403` with one.
+
+Some requests still never reach the Problem Details filters or handler:
 
 - Tomcat refuses a malformed request, such as an invalid path, with its own HTML page.
-- `TRACE` and a direct call to `/error` get Spring Boot's default body.
-
-Article 11 adds login. Its 401 and 403 answers come from a filter, so they need their own step to use this
-format.
+- `TRACE` gets Spring Boot's default body.

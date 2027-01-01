@@ -1,16 +1,18 @@
 # Testing Conventions
 
 ```bash
-./mvnw -B -ntp verify                                  # unit, slice and MariaDB tests, plus coverage
+./mvnw -B -ntp verify                                  # unit, slice, MariaDB and Keycloak tests, plus coverage
 ./mvnw -B -ntp -Dgroups=failure-demo verify            # what goes wrong without the code from each article
 ./mvnw -B -ntp -Dtest=CatalogQueryServiceTest test     # one class
 ```
 
-The coverage report is `services/product-service/target/site/jacoco/index.html`. CI attaches it to each run.
+The coverage reports are `services/product-service/target/site/jacoco/index.html` and
+`services/user-service/target/site/jacoco/index.html`. CI attaches them to each run.
 From Article 08 onward, `verify` needs Docker: the `*IT` tests and the MariaDB failure demos start
 `mariadb:12.3.4` containers with Testcontainers. `./mvnw test` skips those and runs the rest. From
 Article 09, the non-container tests use the `test` profile, which excludes the datasource, Hibernate,
-JPA repository and Flyway auto-configuration; they need no database.
+JPA repository and Flyway auto-configuration; they need no database. From Article 11, `verify` also
+starts one Keycloak 26.8.4 container for the real sign-in test.
 
 ## Which kind of test
 
@@ -23,7 +25,10 @@ Use the first one in this list that runs the code you are worried about.
 | Service test with a mocked repository | `CatalogAdminServiceTest` | Failures that are hard to cause, and "nothing was saved" |
 | Web slice | `ProductControllerWebTest`, `AdminProductControllerWebTest` | Paths, JSON, validation, status codes |
 | Whole application | `CatalogApiIntegrationTest`, `ApiErrorContractTest`, `OpenApiContractTest` | Wiring, filters, the API contract |
+| Security rules | `ProductSecurityTest`, `UserProfileSecurityTest`, `UserAddressApiTest`, `JwksUnavailableTest` | Token validation, roles, ownership, Problem Details, forged headers |
+| Real sign-in | `RealKeycloakAuthenticationIT` | A token issued by a real Keycloak for the checked-in realm |
 | Database | `ProductSchemaIT` | Flyway from an empty MariaDB, constraints, indexes and the schema user |
+| User database | `UserPersistenceIT`, `UserProfileUpsertIT` | `user_db` constraints, ownership, default pointers and simultaneous first PUTs |
 | JPA adapter and queries | `CatalogPersistenceIT` | Mapping, transactions, version conflicts, paging, search, sort, query counts and the restart check |
 
 A mock returns what the test told it to return. It can't show a mistake in the class it replaces.
@@ -37,14 +42,25 @@ A mock returns what the test told it to return. It can't show a mistake in the c
   needs no `verify`, and neither does the order of the calls.
 - `@MockitoBean` replaces a bean in a slice. For a request that has to be refused early, add
   `verifyNoInteractions`.
+- Security tests sign their own tokens (`TestJwtTokens`). `SecurityTestConfiguration` serves the matching
+  public key over HTTP, the way Keycloak does, so the service runs its real token checks. Don't replace the
+  `JwtDecoder` in a test: a copy of the checks keeps passing when someone deletes the real ones.
+- `JwksUnavailableTest` points the service at a closed port and expects 503.
 
 ## Web slices
 
 A slice loads the named controllers, the error handler and the correlation filter. It does not load our
 configuration classes, so import what changes the behavior of the API:
 
-- `WebSliceTestConfiguration` brings the JSON settings. Without it, a price sent as a number is accepted.
+- `WebSliceTestConfiguration` brings the JSON settings and the permissive test security
+  configuration. Without the JSON settings, a price sent as a number is accepted.
 - `@EnableConfigurationProperties(PagingProperties.class)` with the `test` profile brings the page limits.
+
+The existing MVC and error-contract tests import `PermissiveSecurityTestConfiguration`. It ignores
+requests through `WebSecurityCustomizer` instead of adding a second `SecurityFilterChain`, because
+Spring Security 7 rejects a chain that matches every request and hides the production chain. The
+dedicated security tests do not import it. `ProductSecurityTest` and the User Service tests use the
+production rules and a test key source.
 
 `@WebMvcTest` and `@AutoConfigureMockMvc` are in `org.springframework.boot.webmvc.test.autoconfigure` since
 Spring Boot 4. `@MockBean` no longer exists; `@MockitoBean` is part of Spring Framework.
@@ -65,15 +81,25 @@ with the `it` profile, so Flyway and `ddl-auto=validate` run at startup, and exe
 through the application services and MockMvc. It measures Hibernate prepared statements on the real
 list endpoint. Every test class uses its own container and never the local Compose database or `.env`.
 
+`UserPersistenceIT` and `UserProfileUpsertIT` run User Service against MariaDB. Both contain a race: four
+requests that set the default address at the same moment, and two first `PUT /users/me` requests for the
+same customer. Every request must succeed.
+
+`RealKeycloakAuthenticationIT` is the only test that starts Keycloak. It imports the checked-in realm with
+test passwords and adds a client of its own, because `mycplus-swagger` refuses password login.
+
 ## Container checks
 
 The root `Dockerfile` and `infra/compose/compose.yaml` are exercised outside Maven.
 `docker compose --env-file .env -f infra/compose/compose.yaml config --quiet` checks the Compose file
-and its `.env` substitutions. `docker compose ... up -d --build --wait` builds the image and
-waits for the service readiness check, which includes `product_db`. `HealthEndpointTest` covers the
-probe endpoints in the test profile; the readiness behavior with the database up and down is observed
-against the Compose stack. The `docker-build` CI job builds the image, runs the config check, starts
-the stack, reads the product list and stops it. It pushes nothing.
+and its `.env` substitutions. `docker compose ... up -d --build --wait` builds both service images
+from the shared Dockerfile and waits for MariaDB, Keycloak, Product Service and User Service. The
+service readiness checks include `product_db` and `user_db`; they do not include Keycloak. Keycloak's
+own readiness check runs on management port 9000 inside its container. `HealthEndpointTest` covers the
+Product Service probes in the test profile. The `docker-build` CI job builds both images, runs the
+config check, starts the whole stack, reads the product list, checks User Service health and Keycloak
+discovery, and then runs `infra/keycloak/check-login.py`. That script signs in both demo users the way
+Swagger UI does and calls both services. The job also searches the logs for tokens, and pushes nothing.
 
 ## Time and test data
 
@@ -98,6 +124,11 @@ line can still be wrong: every line of `CatalogQueryService.search` stays covere
 A demo with a deliberately wrong class lives in a test package such as `com.mycplus.article07.naive`,
 has the tag `failure-demo` and passes. The shared-table demo in `com.mycplus.article08.naive` and the
 N+1 demo in `com.mycplus.article09.naive` are `*IT` classes because they start MariaDB, so run
-`-Dgroups=failure-demo verify`; `-Dgroups=failure-demo test` reaches only the nine non-container demos.
+`-Dgroups=failure-demo verify`; `-Dgroups=failure-demo test` runs the non-container demos only.
 A demo never goes into `src/main`. The startup race from Article 10 needs two containers and is not a
 JUnit test.
+
+Article 11 adds `NaiveUserDirectoryFailureDemoTest` with a test-only `/users/{id}` controller and a
+naive chain that asks only for an authenticated caller: customer A's valid token reads customer B's
+profile. `SecurityDefaultsFailureDemoTest` shows that a decoder without the audience check accepts
+a token for another application, and that Spring Security by itself ignores `realm_access.roles`. The production tests assert the fixed behavior.

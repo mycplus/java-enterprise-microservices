@@ -6,3 +6,8 @@ springdoc:
     path: /swagger-ui.html
     operations-sorter: alpha
     tags-sorter: alpha
+    oauth2RedirectUrl: http://localhost:8080/swagger-ui/oauth2-redirect.html
+    oauth:
+      clientId: mycplus-swagger
+      usePkceWithAuthorizationCodeGrant: true
+      scopes: openid,profile

@@ -7,6 +7,7 @@ import ch.qos.logback.core.read.ListAppender;
 import com.mycplus.article06.support.ExplodingController;
 import com.mycplus.platform.product.CatalogFixtures;
 import com.mycplus.platform.product.support.CatalogTestConfiguration;
+import com.mycplus.platform.product.support.PermissiveSecurityTestConfiguration;
 import org.junit.jupiter.api.Test;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -26,7 +27,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
-@Import({CatalogTestConfiguration.class, ExplodingController.class})
+@Import({CatalogTestConfiguration.class, ExplodingController.class, PermissiveSecurityTestConfiguration.class})
 class ApiErrorLoggingTest {
 
     @Autowired

@@ -18,10 +18,21 @@ The contract version in `info.version` is semantic and aligned to the path major
 | Breaking change | `/api/v2` | `2.0.0` | add `product-service-v2.yaml`; keep the v1 file while v1 is served |
 
 The contract version is separate from the Maven artifact version. Product Service's current contract
-is `1.1.0`; its Maven artifact version is `0.0.1-SNAPSHOT`. Version `1.1.0` adds the optional
-`categoryName` response field and the `PRODUCT_VERSION_CONFLICT` error code. MariaDB now sorts the names,
+is `1.2.0`; its Maven artifact version is `0.0.1-SNAPSHOT`. Version `1.1.0` added the optional
+`categoryName` response field and the `PRODUCT_VERSION_CONFLICT` error code. MariaDB sorts the names,
 so accented names can move in the list: Éclair comes before Zebra. The contract never promised an exact
-alphabet, so this stays in v1.
+alphabet, so that stayed in v1.
+
+Version `1.2.0` documents the login added in Article 11. Admin product routes require an access token
+with the `ADMIN` realm role, and their `401` and `403` responses use the shared Problem Details format.
+Public catalog reads remain anonymous. A supplied invalid or expired bearer token is rejected with
+`401` even on a public operation, because the resource-server filter validates a bearer token before
+authorization; an anonymous request still needs no token. The contract documents that `401` too. When the
+keys cannot be loaded from Keycloak, a request with a token gets `503` and the code `LOGIN_UNAVAILABLE`.
+
+User Service has its own contract, [`user-service.yaml`](../../contracts/openapi/user-service.yaml),
+at version `1.0.0`. It requires `CUSTOMER` for its `/api/v1/users/me/**` operations and derives the
+profile from the token subject.
 
 ## Additive changes that stay in v1
 
@@ -48,6 +59,18 @@ not reuse or alter an existing `operationId`, error code or type URI.
 - Adding a value to a response enum, such as `ProductResponse.status`, that v1 clients may not
   understand.
 - Changing authentication or authorization requirements in a way that rejects requests v1 accepted.
+
+### Approved exception: admin product routes in v1
+
+The rule above makes a new login requirement a breaking change. The admin product routes are an
+approved exception. The Product Service contract has said since Article 05 that those routes have no
+authentication until Article 11, and the owner confirmed the exception for Article 11. They stay at
+`/api/v1/admin/products` and the contract moves to `1.2.0`.
+
+The exception is limited to the routes that announced the change in advance. Adding a login
+requirement to a route that did not announce it still needs a new major version. Public catalog reads
+stay anonymous. The `401` answer for a supplied but invalid or expired bearer token is a consequence
+of validating that token, not a new requirement for anonymous clients.
 
 When a breaking change is approved, create `/api/v2` and a new contract file named
 `product-service-v2.yaml` (or the matching service name). Keep the v1 route and contract available

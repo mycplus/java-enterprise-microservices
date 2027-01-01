@@ -1,0 +1,13 @@
+springdoc:
+  api-docs:
+    enabled: true
+  swagger-ui:
+    enabled: true
+    path: /swagger-ui.html
+    operations-sorter: alpha
+    tags-sorter: alpha
+    oauth2RedirectUrl: http://localhost:8081/swagger-ui/oauth2-redirect.html
+    oauth:
+      clientId: mycplus-swagger
+      usePkceWithAuthorizationCodeGrant: true
+      scopes: openid,profile

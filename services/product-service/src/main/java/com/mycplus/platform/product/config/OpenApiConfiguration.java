@@ -18,6 +18,11 @@ import io.swagger.v3.oas.models.media.StringSchema;
 import io.swagger.v3.oas.models.parameters.Parameter;
 import io.swagger.v3.oas.models.responses.ApiResponse;
 import io.swagger.v3.oas.models.responses.ApiResponses;
+import io.swagger.v3.oas.models.security.OAuthFlow;
+import io.swagger.v3.oas.models.security.OAuthFlows;
+import io.swagger.v3.oas.models.security.Scopes;
+import io.swagger.v3.oas.models.security.SecurityRequirement;
+import io.swagger.v3.oas.models.security.SecurityScheme;
 import org.springdoc.core.customizers.OpenApiCustomizer;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -26,6 +31,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * The title, version and shared error contract that springdoc adds to the generated OpenAPI
@@ -36,10 +42,11 @@ import java.util.Map;
 @Configuration(proxyBeanMethods = false)
 @OpenAPIDefinition(info = @Info(
         title = "Product Service API",
-        version = "1.1.0",
+        version = "1.2.0",
         description = "Read the public product catalog and manage products as an administrator. "
-                + "Admin routes have no authentication until Article 11; use them locally only. "
-                + "Wrong methods and unknown paths also return application/problem+json; "
+                + "Admin routes require an OAuth 2.0 access token with the ADMIN realm role. "
+                + "Public catalog reads stay anonymous, but an invalid or expired bearer token "
+                + "is rejected with 401 on any route. Errors use application/problem+json; "
                 + "see docs/api/error-codes.md."))
 class OpenApiConfiguration {
 
@@ -49,16 +56,26 @@ class OpenApiConfiguration {
     private static final List<String> RESPONSE_SCHEMAS =
             List.of("ProductResponse", "ProductPageResponse", "CategoryNodeResponse");
 
+    private static final Set<String> ADMIN_OPERATIONS = Set.of(
+            "getAdminProduct",
+            "createProduct",
+            "updateProduct",
+            "publishProduct",
+            "unpublishProduct",
+            "archiveProduct");
+
+    private static final String KEYCLOAK_SCHEME = "keycloak";
+
     private static final Map<String, List<String>> OPERATION_ERRORS = Map.ofEntries(
-            Map.entry("listProducts", List.of("400", "406", "500")),
-            Map.entry("getProduct", List.of("400", "404", "406", "500")),
-            Map.entry("listCategories", List.of("406", "500")),
-            Map.entry("getAdminProduct", List.of("400", "404", "406", "500")),
-            Map.entry("createProduct", List.of("400", "406", "409", "415", "500")),
-            Map.entry("updateProduct", List.of("400", "404", "406", "409", "415", "500")),
-            Map.entry("publishProduct", List.of("400", "404", "406", "409", "500")),
-            Map.entry("unpublishProduct", List.of("400", "404", "406", "409", "500")),
-            Map.entry("archiveProduct", List.of("400", "404", "406", "409", "500")));
+            Map.entry("listProducts", List.of("400", "401", "406", "500", "503")),
+            Map.entry("getProduct", List.of("400", "401", "404", "406", "500", "503")),
+            Map.entry("listCategories", List.of("401", "406", "500", "503")),
+            Map.entry("getAdminProduct", List.of("400", "401", "403", "404", "406", "500", "503")),
+            Map.entry("createProduct", List.of("400", "401", "403", "406", "409", "415", "500", "503")),
+            Map.entry("updateProduct", List.of("400", "401", "403", "404", "406", "409", "415", "500", "503")),
+            Map.entry("publishProduct", List.of("400", "401", "403", "404", "406", "409", "500", "503")),
+            Map.entry("unpublishProduct", List.of("400", "401", "403", "404", "406", "409", "500", "503")),
+            Map.entry("archiveProduct", List.of("400", "401", "403", "404", "406", "409", "500", "503")));
 
     @Bean
     OpenApiCustomizer productServiceOpenApi() {
@@ -68,6 +85,7 @@ class OpenApiConfiguration {
     private void customize(OpenAPI openApi) {
         requireResponseFields(openApi);
         addProblemSchema(openApi);
+        addSecurityScheme(openApi);
         addErrorResponses(openApi);
         for (PathItem pathItem : openApi.getPaths().values()) {
             for (Operation operation : pathItem.readOperations()) {
@@ -94,6 +112,10 @@ class OpenApiConfiguration {
             responses.addApiResponse(
                     status, new ApiResponse().$ref("#/components/responses/" + responseName(status)));
         }
+        if (ADMIN_OPERATIONS.contains(operationId)) {
+            operation.setSecurity(List.of(
+                    new SecurityRequirement().addList(KEYCLOAK_SCHEME, List.of("openid", "profile"))));
+        }
         if ("createProduct".equals(operationId)) {
             ApiResponse created = responses.get("201");
             if (created == null) {
@@ -115,11 +137,14 @@ class OpenApiConfiguration {
     private static String responseName(String status) {
         return switch (status) {
             case "400" -> "BadRequest";
+            case "401" -> "Unauthorized";
+            case "403" -> "Forbidden";
             case "404" -> "NotFound";
             case "406" -> "NotAcceptable";
             case "409" -> "Conflict";
             case "415" -> "UnsupportedMediaType";
             case "500" -> "InternalError";
+            case "503" -> "LoginUnavailable";
             default -> throw new IllegalArgumentException("No shared response for status " + status);
         };
     }
@@ -146,9 +171,35 @@ class OpenApiConfiguration {
         openApi.getComponents().addSchemas("ProblemDetails", problemDetailsSchema());
     }
 
+    private static void addSecurityScheme(OpenAPI openApi) {
+        if (openApi.getComponents() == null) {
+            openApi.setComponents(new Components());
+        }
+        openApi.getComponents().addSecuritySchemes(KEYCLOAK_SCHEME, new SecurityScheme()
+                .type(SecurityScheme.Type.OAUTH2)
+                .description("Keycloak public client mycplus-swagger. Authorization code with PKCE; "
+                        + "the access token carries the mycplus-api audience and realm roles.")
+                .flows(new OAuthFlows().authorizationCode(new OAuthFlow()
+                        .authorizationUrl(
+                                "http://localhost:8180/realms/mycplus/protocol/openid-connect/auth")
+                        .tokenUrl(
+                                "http://localhost:8180/realms/mycplus/protocol/openid-connect/token")
+                        .scopes(new Scopes()
+                                .addString("openid", "OpenID Connect")
+                                .addString("profile", "Basic profile")))));
+    }
+
     private static void addErrorResponses(OpenAPI openApi) {
         openApi.getComponents().addResponses("BadRequest", problemResponse(
                 "The request is invalid. The code field identifies the failure."));
+        openApi.getComponents().addResponses("Unauthorized", problemResponse(
+                "Authentication is missing or the bearer token is invalid or expired.")
+                .addHeaderObject("WWW-Authenticate", new Header()
+                        .description("Bearer challenge.")
+                        .required(true)
+                        .schema(new StringSchema())));
+        openApi.getComponents().addResponses("Forbidden", problemResponse(
+                "The token is valid but does not grant access to this operation."));
         openApi.getComponents().addResponses("NotFound", problemResponse(
                 "The product does not exist or is not visible."));
         openApi.getComponents().addResponses("Conflict", problemResponse(
@@ -160,6 +211,8 @@ class OpenApiConfiguration {
                 "No acceptable response representation is available."));
         openApi.getComponents().addResponses("InternalError", problemResponse(
                 "An unexpected server error occurred. No internal details are returned."));
+        openApi.getComponents().addResponses("LoginUnavailable", problemResponse(
+                "The signing keys could not be loaded, so the token cannot be checked. Try again later."));
     }
 
     private static ApiResponse problemResponse(String description) {

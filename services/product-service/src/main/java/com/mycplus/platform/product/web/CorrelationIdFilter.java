@@ -24,12 +24,12 @@ import java.util.regex.Pattern;
  */
 @Component
 @Order(Ordered.HIGHEST_PRECEDENCE + 10)
-final class CorrelationIdFilter extends OncePerRequestFilter {
+public final class CorrelationIdFilter extends OncePerRequestFilter {
 
-    static final String HEADER = "X-Correlation-ID";
-    static final String ATTRIBUTE = CorrelationIdFilter.class.getName() + ".correlationId";
-    static final String MDC_KEY = "correlationId";
-    static final String PATTERN = "^[A-Za-z0-9._:-]{1,64}$";
+    public static final String HEADER = "X-Correlation-ID";
+    public static final String ATTRIBUTE = CorrelationIdFilter.class.getName() + ".correlationId";
+    public static final String MDC_KEY = "correlationId";
+    public static final String PATTERN = "^[A-Za-z0-9._:-]{1,64}$";
 
     private static final Pattern SAFE_VALUE = Pattern.compile(PATTERN);
 

@@ -21,6 +21,7 @@
 
   <modules>
     <module>services/product-service</module>
+    <module>services/user-service</module>
   </modules>
 
   <properties>

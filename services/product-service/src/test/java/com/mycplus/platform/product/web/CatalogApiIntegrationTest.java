@@ -2,6 +2,7 @@ package com.mycplus.platform.product.web;
 
 import com.jayway.jsonpath.JsonPath;
 import com.mycplus.platform.product.support.CatalogTestConfiguration;
+import com.mycplus.platform.product.support.PermissiveSecurityTestConfiguration;
 import com.mycplus.platform.product.support.ProductRequestBuilder;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -30,7 +31,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
-@Import(CatalogTestConfiguration.class)
+@Import({CatalogTestConfiguration.class, PermissiveSecurityTestConfiguration.class})
 class CatalogApiIntegrationTest {
 
     @Autowired

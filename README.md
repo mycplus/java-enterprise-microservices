@@ -24,6 +24,9 @@ field optional, and the list query fetches the category without an N+1 query. Pr
 keeps its catalog in memory.
 Article 10 builds a small non-root image, starts Product Service and MariaDB with one Compose command,
 adds health checks and a memory limit, and checks the image in CI.
+Article 11 adds the login. Keycloak signs people in, and the admin routes of Product Service now need the
+`ADMIN` role. User Service is new: customers keep their profile and addresses there, in its own `user_db`.
+The product catalog stays open to everyone. Docker Compose runs all of it.
 
 The [series page](https://www.mycplus.com/programming/java/java-enterprise-microservices-tutorial/) lists all
 28 articles, published and planned.
@@ -36,36 +39,66 @@ root:
 ```
 
 From Article 08 onward, the build starts disposable `mariadb:12.3.4` containers for the schema tests,
-the shared-table failure demo and the JPA persistence tests. To start the database and the application
-in Compose:
+the shared-table failure demo and the JPA persistence tests. From Article 11 it also starts one
+disposable Keycloak container for the real login test. To start the stack in Compose:
 
 ```bash
 cp .env.example .env
 docker compose --env-file .env -f infra/compose/compose.yaml up -d --build --wait --wait-timeout 300
 curl 'http://localhost:8080/api/v1/products?size=3&sort=PRICE_ASC'
+curl http://localhost:8081/actuator/health/readiness
 ```
 
 `--build` matters when you switch to another article or change the code. Without it, Compose starts the
-image it built before.
+image it built before. The images
+take a few minutes the first time. After that, the stack is usually ready in about a minute.
 
-To run Product Service with Maven instead, start only the database. `docker compose up` without a
-service name starts Product Service too and takes port 8080:
+**Coming from Article 10?** Your `.env` has no User Service or Keycloak values yet, and MariaDB creates
+`user_db` only when its volume is empty. The easiest way is a fresh start, which deletes the local data:
+
+```bash
+cp .env.example .env
+docker compose --env-file .env -f infra/compose/compose.yaml down -v
+```
+
+To keep the product data, copy the new lines from `.env.example` into `.env`, and then create `user_db`:
+
+```bash
+docker compose --env-file .env -f infra/compose/compose.yaml up -d --wait mariadb
+docker compose --env-file .env -f infra/compose/compose.yaml exec mariadb \
+  sh /docker-entrypoint-initdb.d/10-create-user-db.sh
+```
+
+To run a service with Maven instead, start only MariaDB and Keycloak. `docker compose up` without a
+service name starts the application containers too, and takes ports 8080 and 8081:
 
 ```bash
 set -a; source .env; set +a
-docker compose --env-file .env -f infra/compose/compose.yaml up -d --wait mariadb
+docker compose --env-file .env -f infra/compose/compose.yaml up -d --wait mariadb keycloak
 ./mvnw -B -ntp -pl services/product-service spring-boot:run -Dspring-boot.run.profiles=local
 ```
+
+For User Service use `-pl services/user-service` in the last command. The product catalog works without
+Keycloak; everything that needs a login does not.
 
 The application runs Flyway at startup and checks the JPA mapping with `ddl-auto=validate`. The
 `db-migrate` profile can still apply the migrations from a shell without starting the application.
 `.env` is ignored by Git; `.env.example` holds local placeholder values. Reset the local data and stop
-both services with `docker compose --env-file .env -f infra/compose/compose.yaml down -v`; the next start
+the stack with `docker compose --env-file .env -f infra/compose/compose.yaml down -v`; the next start
 applies the migrations again. The Maven build starts its own disposable containers and does not use the
 Compose volume.
 
-Open `http://localhost:8080/swagger-ui.html` to see and try the API. In another shell, request a page of
-products, check health and send a bad page size:
+Open `http://localhost:8080/swagger-ui.html` for Product Service and
+`http://localhost:8081/swagger-ui.html` for User Service. Use `localhost`, not `127.0.0.1`: the
+Keycloak only sends you back to the exact addresses in the realm file. Click **Authorize**, leave
+`client_secret` empty, and sign in as `customer` or `admin`. Their passwords are `DEMO_CUSTOMER_PASSWORD`
+and `DEMO_ADMIN_PASSWORD` in `.env`. The Keycloak admin console is at `http://localhost:8180`, with the
+`KEYCLOAK_ADMIN_` values.
+
+To check the whole login from a shell, run `python3 infra/keycloak/check-login.py`. It signs in both demo
+users and calls both services.
+
+Request a page of products, check health and send a bad page size:
 
 ```bash
 curl 'http://localhost:8080/api/v1/products?size=3&sort=PRICE_ASC'
@@ -77,11 +110,12 @@ The last request returns an error with the code `INVALID_REQUEST`.
 The default profile starts with the six categories and no products; the `local` profile seeds twelve
 sample products once when the product table is empty. Both runtime profiles need the Compose database
 and the `.env` values; the `test` profile uses fixtures without a database. Admin routes under
-`/api/v1/admin/**` have no authentication until Article 11, so the published port stays on
-`127.0.0.1`; inside Compose the service listens on `0.0.0.0` only for the other container. See the
-[Product Service README](services/product-service/README.md) for the
-endpoints, profiles and sample data. Product Service stores its catalog in `product_db`; the schema
-and query notes are in the [Product Service README](services/product-service/README.md#database).
+`/api/v1/admin/**` need an access token with the `ADMIN` realm role; the public catalog needs no token.
+The ports stay on `127.0.0.1`; inside Compose each service listens on `0.0.0.0` only for the other
+containers. See the [Product Service README](services/product-service/README.md) for catalog endpoints
+and sample data and the [User Service README](services/user-service/README.md) for the profile and
+address API. Product Service stores its catalog in `product_db`; User Service stores profiles and
+addresses in `user_db`; Keycloak keeps users, passwords and roles in its own development database.
 
 | No. | Article | Code | Release |
 |---:|---|---|---|
@@ -132,9 +166,12 @@ processing and no cloud deployment.
   shows the ER diagrams.
 - [Decision records](docs/adr/README.md) give the reasons behind the main choices.
 - [OpenAPI contracts](contracts/openapi/README.md) and the [Product Service contract](contracts/openapi/product-service.yaml)
-  describe the API and how generated docs are compared with the reviewed file.
+  and [User Service contract](contracts/openapi/user-service.yaml) describe the APIs and how generated
+  docs are compared with the reviewed files.
 - [API error codes](docs/api/error-codes.md) and [API versioning](docs/api/versioning.md) define the
   shared error format and change rules.
+- [Permission matrix](docs/security/permission-matrix.md) and [threat model](docs/security/threat-model.md)
+  show who may call which route and what the token checks protect against.
 - [Release records](docs/articles/article-milestones.yml) list the commit, pull request and Release of
   every published tag.
 - [Testing conventions](docs/testing/README.md) say which kind of test to write and how.
