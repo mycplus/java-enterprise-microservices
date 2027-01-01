@@ -51,7 +51,7 @@ curl http://localhost:8081/actuator/health/readiness
 
 `--build` matters when you switch to another article or change the code. Without it, Compose starts the
 image it built before. The images
-take a few minutes the first time. After that, the stack is usually ready in about a minute.
+take a few minutes the first time. After that, the stack is usually ready in one to two minutes.
 
 **Coming from Article 10?** Your `.env` has no User Service or Keycloak values yet, and MariaDB creates
 `user_db` only when its volume is empty. The easiest way is a fresh start, which deletes the local data:
@@ -129,13 +129,14 @@ addresses in `user_db`; Keycloak keeps users, passwords and roles in its own dev
 | 08 | [Database per service, with a first Flyway migration](https://www.mycplus.com/software-development/microservices-database-design/) | [article-08](https://github.com/mycplus/java-enterprise-microservices/tree/article-08) | [Release](https://github.com/mycplus/java-enterprise-microservices/releases/tag/article-08) |
 | 09 | [Spring Data JPA, Hibernate and the N+1 problem](https://www.mycplus.com/programming/java/spring-data-jpa-hibernate-mariadb/) | [article-09](https://github.com/mycplus/java-enterprise-microservices/tree/article-09) | [Release](https://github.com/mycplus/java-enterprise-microservices/releases/tag/article-09) |
 | 10 | [Dockerfile, Docker Compose and health checks](https://www.mycplus.com/software-development/devops/dockerize-spring-boot-docker-compose/) | [article-10](https://github.com/mycplus/java-enterprise-microservices/tree/article-10) | [Release](https://github.com/mycplus/java-enterprise-microservices/releases/tag/article-10) |
+| 11 | [Login, roles and JWT with Keycloak](https://www.mycplus.com/programming/java/spring-boot-keycloak-oauth2-jwt/) | [article-11](https://github.com/mycplus/java-enterprise-microservices/tree/article-11) | [Release](https://github.com/mycplus/java-enterprise-microservices/releases/tag/article-11) |
 
 To look at the project as it was for an article, check out its tag:
 
 ```text
 git clone https://github.com/mycplus/java-enterprise-microservices.git
 cd java-enterprise-microservices
-git switch --detach article-10
+git switch --detach article-11
 ```
 
 ## What the application does
