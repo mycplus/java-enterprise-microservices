@@ -1,6 +1,32 @@
 name: mycplus
 
 services:
+  product-service:
+    build:
+      context: ../..
+      dockerfile: Dockerfile
+    image: mycplus/product-service:local
+    environment:
+      SPRING_PROFILES_ACTIVE: local
+      SERVER_ADDRESS: 0.0.0.0
+      PRODUCT_DB_URL: jdbc:mariadb://mariadb:3306/product_db
+      PRODUCT_DB_USER: product_app
+      PRODUCT_DB_PASSWORD: ${PRODUCT_DB_PASSWORD:?copy .env.example to .env and set PRODUCT_DB_PASSWORD}
+    ports:
+      - "127.0.0.1:8080:8080"
+    depends_on:
+      mariadb:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/actuator/health/readiness"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
+      start_interval: 2s
+    mem_limit: 512m
+    stop_grace_period: 25s
+
   mariadb:
     image: mariadb:12.3.4
     environment:
@@ -20,6 +46,7 @@ services:
       timeout: 5s
       retries: 15
       start_period: 120s
+      start_interval: 2s
 
 volumes:
   mariadb-data:

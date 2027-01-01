@@ -5,37 +5,55 @@ reservations, orders or payments.
 
 It is a Spring Boot 4 application with a REST API. Products and categories are stored in the owned
 `product_db` schema through Spring Data JPA and Hibernate, so a restart keeps them. Article 08 added the
-schema and Flyway migration; Article 09 maps it and moves the catalog out of memory.
+schema and Flyway migration; Article 09 maps it and moves the catalog out of memory; Article 10 builds
+the image and starts the service with MariaDB in Compose.
 
 **The admin routes have no login until Article 11.** For that reason `application.yml` sets
-`server.address` to `127.0.0.1`, and only your own machine can connect. Do not change it before then.
+`server.address` to `127.0.0.1` by default, and the published Compose port stays on `127.0.0.1`. Compose
+sets `SERVER_ADDRESS=0.0.0.0` inside its own network so other containers can reach the service. Do not
+change the default before Article 11.
 
 ## Run it
 
-You need JDK 25, Docker Engine 29 with Docker Compose 5 and a running `product_db` for the application.
-Run the commands from the repository root in a Linux shell. Load `.env` before starting the service;
-Flyway applies the migrations when the application starts.
+You need Docker Engine 29 with Docker Compose 5, and JDK 25 for the Maven route. Run the commands from
+the repository root in a Linux shell. Flyway applies the migrations when the application starts.
+
+To build the image and start Product Service with MariaDB:
 
 ```bash
 cp .env.example .env
+docker compose --env-file .env -f infra/compose/compose.yaml up -d --build --wait --wait-timeout 300
+curl 'http://localhost:8080/api/v1/products?size=3&sort=PRICE_ASC'
+```
+
+`--build` matters when you switch to another article or change the code. Without it, Compose starts the
+image it built before.
+
+To run the service with Maven instead, start only MariaDB. `docker compose up` without a service name
+starts Product Service too and takes port 8080. Load `.env` first for the Maven process:
+
+```bash
 set -a; source .env; set +a
-docker compose --env-file .env -f infra/compose/compose.yaml up -d --wait --wait-timeout 300
+docker compose --env-file .env -f infra/compose/compose.yaml up -d --wait mariadb
 ./mvnw -B -ntp verify
 ./mvnw -B -ntp -pl services/product-service spring-boot:run -Dspring-boot.run.profiles=local
 ```
 
-In another shell:
+In another shell, once the service is running:
 
 ```bash
 curl 'http://localhost:8080/api/v1/products?size=3&sort=PRICE_ASC'
 curl http://localhost:8080/actuator/health
+curl http://localhost:8080/actuator/health/liveness
+curl http://localhost:8080/actuator/health/readiness
 curl -i 'http://localhost:8080/api/v1/products?size=101'
 ```
 
 The first request returns Adjustable Stool, Task Chair and Writing Desk, with `totalElements` 9 and a
 `categoryName` on each product. Product ids are generated when the local sample is seeded and stay the
 same on later starts. The last request asks for too large a page and gets an error with the code
-`INVALID_REQUEST`.
+`INVALID_REQUEST`. The readiness check includes `product_db`; the liveness check does not, so a database
+outage makes the service unready without asking for a restart.
 
 Swagger UI is at `http://localhost:8080/swagger-ui.html`, only in the `local` profile.
 
@@ -64,12 +82,13 @@ runtime uses the JPA adapter. Flyway runs at application startup and applies
 `ddl-auto=validate` and checks the entity mapping against the resulting tables. The `db-migrate`
 Maven profile remains available for running the same migrations from the command line.
 
-Start the local MariaDB 12.3.4 service and apply the schema:
+Start only the local MariaDB 12.3.4 service and apply the schema. `docker compose up` without a service
+name also starts Product Service, so name `mariadb` for this command:
 
 ```bash
 cp .env.example .env
 set -a; source .env; set +a
-docker compose --env-file .env -f infra/compose/compose.yaml up -d --wait --wait-timeout 300
+docker compose --env-file .env -f infra/compose/compose.yaml up -d --wait mariadb
 ./mvnw -B -ntp -pl services/product-service -Pdb-migrate flyway:migrate
 ```
 
@@ -81,7 +100,8 @@ local placeholder values.
 V1 creates `category`, `product` and Flyway's `flyway_schema_history`, including the unique SKU,
 foreign keys, checks and indexes. V2 inserts the six base categories. The `local` profile also saves
 the twelve sample products once, when the product table is empty. Running the migration command again,
-or starting the application again, reports that the schema is up to date. Reset the local data with:
+or starting the application again, reports that the schema is up to date. Reset the local data and stop
+both services with:
 
 ```bash
 docker compose --env-file .env -f infra/compose/compose.yaml down -v
@@ -90,6 +110,22 @@ docker compose --env-file .env -f infra/compose/compose.yaml down -v
 The next start creates an empty schema, and the application applies V1 and V2 at startup. The
 automated tests start their own disposable `mariadb:12.3.4` containers and do not use `.env` or the
 Compose volume. The design is described in [data ownership](../../docs/architecture/data-ownership.md).
+
+## Container
+
+The root `Dockerfile` builds the image in two stages: JDK 25 builds the jar, Spring Boot's `tools` jar
+mode splits it into layers, and a Java 25 Alpine JRE runs it as the non-root `app` user. The build
+context is the repository root, but the Dockerfile copies only the POMs, the Maven wrapper and
+`src/main`. `.dockerignore` keeps `.env`, `.git` and `target` out as well. The image build skips the tests
+because they need Docker themselves.
+
+`infra/compose/compose.yaml` builds `product-service`, waits for the MariaDB health check, sets the
+`local` profile and connects to `mariadb:3306` with its own URL. The published port stays on
+`127.0.0.1`. The service has a memory limit of `512m`, and Compose gives it 25 seconds to stop cleanly.
+
+The readiness check includes `product_db`; the liveness check does not. When the database is down, a
+request waits at most 3 seconds for a connection. The `docker-build` CI job builds the image, runs
+`docker compose config`, starts the stack, reads the product list and stops it. It pushes nothing.
 
 ## API
 
@@ -105,6 +141,8 @@ Compose volume. The design is described in [data ownership](../../docs/architect
 | POST | `/api/v1/admin/products/{id}/unpublish` | Active to draft |
 | POST | `/api/v1/admin/products/{id}/archive` | Draft or active to archived, which is final |
 | GET | `/actuator/health` | `{"status":"UP"}` |
+| GET | `/actuator/health/liveness` | `{"status":"UP"}` when the process is alive |
+| GET | `/actuator/health/readiness` | `{"status":"UP"}` when the application and `product_db` are ready |
 
 The product list takes these query parameters:
 
@@ -201,9 +239,9 @@ contention and stock writes are covered in Article 12.
 
 ## Tests
 
-`./mvnw -B -ntp verify` runs 237 unit, slice and full-context tests plus 41 MariaDB tests, and writes a
+`./mvnw -B -ntp verify` runs 238 unit, slice and full-context tests plus 41 MariaDB tests, and writes a
 coverage report to `services/product-service/target/site/jacoco/index.html`. Docker is required for
-`verify`. `./mvnw test` runs only the 237 tests that do not start a container or need a database. Some
+`verify`. `./mvnw test` runs only the 238 tests that do not start a container or need a database. Some
 smaller commands:
 
 ```bash

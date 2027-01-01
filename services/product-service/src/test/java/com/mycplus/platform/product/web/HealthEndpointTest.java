@@ -36,10 +36,21 @@ class HealthEndpointTest {
     private String serverAddress;
 
     @Test
-    void reportsAggregateHealthWithoutProbeGroups() throws Exception {
+    void reportsAggregateHealth() throws Exception {
         mockMvc.perform(get("/actuator/health"))
                 .andExpect(status().isOk())
                 .andExpect(content().contentTypeCompatibleWith(ACTUATOR_JSON))
+                .andExpect(content().json(
+                        "{\"status\":\"UP\",\"groups\":[\"liveness\",\"readiness\"]}", JsonCompareMode.STRICT));
+    }
+
+    @Test
+    void exposesLivenessAndReadinessProbes() throws Exception {
+        mockMvc.perform(get("/actuator/health/liveness"))
+                .andExpect(status().isOk())
+                .andExpect(content().json("{\"status\":\"UP\"}", JsonCompareMode.STRICT));
+        mockMvc.perform(get("/actuator/health/readiness"))
+                .andExpect(status().isOk())
                 .andExpect(content().json("{\"status\":\"UP\"}", JsonCompareMode.STRICT));
     }
 
@@ -53,9 +64,7 @@ class HealthEndpointTest {
         List<String> hidden = List.of(
                 "/actuator",
                 "/actuator/env",
-                "/actuator/beans",
-                "/actuator/health/liveness",
-                "/actuator/health/readiness");
+                "/actuator/beans");
         for (String path : hidden) {
             mockMvc.perform(get(path)).andExpect(status().isNotFound());
         }

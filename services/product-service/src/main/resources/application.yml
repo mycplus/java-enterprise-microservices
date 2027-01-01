@@ -6,6 +6,9 @@ spring:
     username: ${PRODUCT_DB_USER:product_app}
     password: ${PRODUCT_DB_PASSWORD:}
     driver-class-name: org.mariadb.jdbc.Driver
+    hikari:
+      # Without this, every request waits 30 seconds when the database is down.
+      connection-timeout: 3000
   jpa:
     open-in-view: false
     hibernate:
@@ -16,8 +19,11 @@ spring:
           time_zone: UTC
   flyway:
     enabled: true
+  lifecycle:
+    timeout-per-shutdown-phase: 20s
 server:
   # The admin routes have no login until Article 11, so only this machine can connect.
+  # Compose overrides this with the variable SERVER_ADDRESS.
   address: 127.0.0.1
   port: 8080
 catalog:
@@ -35,7 +41,12 @@ management:
   endpoint:
     health:
       probes:
-        enabled: false
+        enabled: true
+      group:
+        liveness:
+          include: livenessState
+        readiness:
+          include: readinessState,db
       show-details: never
 springdoc:
   api-docs:
