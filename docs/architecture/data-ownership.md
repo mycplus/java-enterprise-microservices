@@ -1,8 +1,9 @@
 # Data Ownership and Schemas
 
 **Status:** Target logical model for the six business services. `product_db` is the first executable
-schema from Article 08 and is mapped by the Product Service runtime from Article 09. The other schemas
-are added with their owning services. Only `product_db` and its migrations are built now.
+schema from Article 08 and is mapped by the Product Service runtime from Article 09. Article 11 adds
+the executable `user_db` schema. Keycloak owns `keycloak_db`, which only Keycloak migrates. The other
+four business schemas are added with their owning services.
 
 Each service owns one schema and one database user. The local MariaDB server hosts several
 schemas, but that is a deployment choice: a schema has one writer, and no service reads another
@@ -16,13 +17,13 @@ service's tables. There are no cross-schema foreign keys, views, triggers or joi
 
 | Owner | Schema | Tables in the target model | Notes |
 |---|---|---|---|
-| User | `user_db` | `customer_profile`, `customer_address` | Keycloak owns credentials and roles. User stores the subject link only |
+| User | `user_db` | `customer_profile`, `customer_address` | Built in Article 11. Keycloak owns credentials and roles. User stores the subject link only |
 | Product | `product_db` | `category`, `product` | Schema built in Article 08 and mapped in Article 09; no stock or order columns |
 | Inventory | `inventory_db` | `inventory_item`, `stock_reservation`, `stock_reservation_line` | Stock and reservations; `product_id` is a reference |
 | Order | `order_db` | `orders`, `order_line`, `order_status_history` | Lines, history and snapshots; no Product or User foreign keys |
 | Payment | `payment_db` | `payment`, `refund` | Provider references only; no card data and no Order foreign key |
 | Notification | `notification_db` | `notification` | Recipient copied from the order; no Order foreign key |
-| Keycloak | `keycloak_db` | Keycloak-owned | App services never query it or hold grants on it |
+| Keycloak | `keycloak_db` | Keycloak-owned | Added in Article 11. App services never query it or hold grants on it |
 
 The API Gateway, Kafka and Redis hold no persistent business data. The Gateway routes requests;
 Kafka carries messages; Redis is a cache that can be rebuilt.
@@ -102,6 +103,21 @@ category names are allowed today.
 
 *Figure 3. A profile owns its addresses. The single default pointer gives at most one default, checked in the User transaction.*
 
+The migration is
+[`V1__create_user_schema.sql`](../../services/user-service/src/main/resources/db/migration/V1__create_user_schema.sql).
+`customer_profile` has a UUID id, a unique `keycloak_subject` in ASCII binary collation, a required
+email and a nullable `default_address_id`. `customer_address` has a UUID id, its owning
+`customer_profile_id`, the recipient and address fields, and a two-letter uppercase `country`.
+The default pointer has a foreign key to `customer_address`, but that key only proves the address
+exists. The User transaction proves the address belongs to the same profile before it changes the
+pointer. Deleting the default address clears the pointer in the same transaction.
+
+The User Service takes the subject only from the validated access token. `GET /api/v1/users/me` never
+creates a profile; `PUT` upserts one with a single MariaDB `INSERT ... ON DUPLICATE KEY UPDATE`, so two
+first requests cannot race a read-then-insert. Address reads and writes are scoped by the profile id;
+an address that belongs to another customer and an address that does not exist produce the same 404.
+Keycloak credentials, roles and sessions are never stored in `user_db`.
+
 ### Inventory
 
 ![ER diagram: inventory_item has on_hand and reserved; one reservation has many lines. product_id is an opaque reference.](diagrams/database-inventory.svg)
@@ -130,9 +146,18 @@ Article 08 applies the Product migration through the Maven profile `db-migrate` 
 Compose database and from an empty `mariadb:12.3.4` container in the integration test. Article 09 runs
 Flyway at application startup and checks the entity mapping with `ddl-auto=validate`. V1 stays
 unchanged; `V2__seed_categories.sql` inserts the six base categories. The `local` profile seeds its
-sample products once when the table is empty. The local database is reset with
-`docker compose ... down -v`; the initialization scripts run again only when the data volume is
-empty.
+sample products once when the table is empty.
+
+Article 11 adds `user_db` and its V1 migration, and adds the separate `keycloak_db` schema and users.
+The MariaDB init script creates `user_db` and `keycloak_db` with their own users. Keycloak creates and
+updates its own tables in `keycloak_db` through its startup migrations; no application service reads or
+joins them. The same init script can be run again with `docker compose exec mariadb` on a volume that
+started with Article 10, which keeps the existing product data. Keycloak 26.8.4 lists MariaDB 11.8,
+11.4, 10.11 and 10.6 as supported; the local 12.3.4 combination is tested and recorded as a local
+compatibility result, not an officially supported one.
+
+The local database is reset with `docker compose ... down -v`; the initialization scripts run again
+only when the data volume is empty.
 
 The command and the connection variables are documented in the
 [Product Service README](../../services/product-service/README.md) and the

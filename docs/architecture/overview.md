@@ -101,6 +101,16 @@ Users sign in through Keycloak with the Authorization Code flow and PKCE. The tw
 and `ADMIN`. The gateway checks each token, and every service with an API checks it again along with
 the role and the owner of the resource. Headers such as `X-User-Id` are never trusted as proof of identity.
 
+Article 11 implements that check in User Service and Product Service. The browser signs in through the
+public PKCE client `mycplus-swagger`; the access token carries the audience `mycplus-api` and the realm
+roles. Each service validates the signature against the realm keys, the public issuer, the audience
+and the timestamps, then maps `realm_access.roles` to `ROLE_CUSTOMER` and `ROLE_ADMIN`. The public
+catalog stays anonymous, admin product routes need `ADMIN`, and the customer profile and addresses
+need `CUSTOMER`. A missing or invalid token gets `401`; a valid token without the role gets `403`; a
+foreign address gets the same `404` as an unknown one. The full rules are in the
+[permission matrix](../security/permission-matrix.md) and the [threat model](../security/threat-model.md).
+Bearer tokens do not replace the owner check. The gateway, host names and TLS arrive in Article 15.
+
 Services use client credentials for the calls they make to each other. The Order Service credential can
 only look up products. Order reaches Inventory and Payment through Kafka, while customers and
 administrators reach their public routes through the gateway with their own tokens. Notification Service
@@ -112,8 +122,8 @@ would need a provider's hosted payment page and compliance work that this projec
 
 ## 7. Running it
 
-Docker Compose starts with the database in Article 08 and adds Product Service in Article 10; later
-articles add the other services. A local kind cluster follows, with Kustomize manifests, Gateway API
+The Compose stack starts with the database in Article 08, adds Product Service in Article 10, and adds
+User Service and Keycloak in Article 11. Later articles add the other services. A local kind cluster follows, with Kustomize manifests, Gateway API
 through NGINX Gateway Fabric, and secrets from Vault. Flyway creates each schema.
 
 Logs, metrics and traces are optional on a laptop. The order flow works without them.
@@ -130,7 +140,7 @@ for learning and unsuitable for production.
 | Domain types | 03 |
 | REST API, contracts and errors | 05, 06 |
 | Schemas, migrations and persistence | 08: [data ownership](data-ownership.md); 09: [JPA adapter](diagrams/jpa-adapter.svg) |
-| Sign-in, roles and service tokens | 11, 13, 15 |
+| Sign-in, roles and service tokens | 11: [permission matrix](../security/permission-matrix.md), [threat model](../security/threat-model.md); 13; 15 |
 | Stock under concurrent orders | 12 |
 | Timeouts, retries and circuit breakers | 17 |
 | Events, outbox and saga | 18, 23, 24 |

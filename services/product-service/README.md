@@ -6,38 +6,51 @@ reservations, orders or payments.
 It is a Spring Boot 4 application with a REST API. Products and categories are stored in the owned
 `product_db` schema through Spring Data JPA and Hibernate, so a restart keeps them. Article 08 added the
 schema and Flyway migration; Article 09 maps it and moves the catalog out of memory; Article 10 builds
-the image and starts the service with MariaDB in Compose.
+the image and starts the service with MariaDB in Compose; Article 11 protects the admin routes with
+Keycloak.
 
-**The admin routes have no login until Article 11.** For that reason `application.yml` sets
-`server.address` to `127.0.0.1` by default, and the published Compose port stays on `127.0.0.1`. Compose
-sets `SERVER_ADDRESS=0.0.0.0` inside its own network so other containers can reach the service. Do not
-change the default before Article 11.
+The catalog reads are anonymous. Every route under `/api/v1/admin/**` requires a valid Keycloak access
+token with the `ADMIN` realm role; a missing or invalid token gets 401 and a valid customer token gets
+403. Tokens come from the public `mycplus-swagger` client through authorization code with PKCE, using
+Swagger UI to sign in. The client has no secret and does not allow a password grant. The issuer is the
+public `http://localhost:8180/realms/mycplus`; inside Compose the service loads the signing keys from
+`http://keycloak:8080`. The rules are in the [permission matrix](../../docs/security/permission-matrix.md)
+and the [threat model](../../docs/security/threat-model.md).
+
+`application.yml` keeps `server.address` on `127.0.0.1` for a local run, and the published Compose port
+stays on `127.0.0.1`. Compose sets `SERVER_ADDRESS=0.0.0.0` inside its own network so other containers
+can reach the service. Local development uses HTTP only; host names and TLS are handled with the
+Gateway in Article 15.
 
 ## Run it
 
 You need Docker Engine 29 with Docker Compose 5, and JDK 25 for the Maven route. Run the commands from
 the repository root in a Linux shell. Flyway applies the migrations when the application starts.
 
-To build the image and start Product Service with MariaDB:
+To build the image and start the stack with MariaDB, Keycloak, Product Service and User Service:
 
 ```bash
 cp .env.example .env
-docker compose --env-file .env -f infra/compose/compose.yaml up -d --build --wait --wait-timeout 300
+docker compose --env-file .env -f infra/compose/compose.yaml up -d --build --wait --wait-timeout 1200
 curl 'http://localhost:8080/api/v1/products?size=3&sort=PRICE_ASC'
 ```
 
 `--build` matters when you switch to another article or change the code. Without it, Compose starts the
-image it built before.
+image it built before. The first start creates Keycloak's schema in MariaDB and can take several
+minutes; the [root README](../../README.md) has the details.
 
-To run the service with Maven instead, start only MariaDB. `docker compose up` without a service name
-starts Product Service too and takes port 8080. Load `.env` first for the Maven process:
+To run the service with Maven instead, start MariaDB and Keycloak. `docker compose up` without a service
+name starts the application containers too and takes ports 8080 and 8081. Load `.env` first for the
+Maven process:
 
 ```bash
 set -a; source .env; set +a
-docker compose --env-file .env -f infra/compose/compose.yaml up -d --wait mariadb
+docker compose --env-file .env -f infra/compose/compose.yaml up -d --wait mariadb keycloak
 ./mvnw -B -ntp verify
 ./mvnw -B -ntp -pl services/product-service spring-boot:run -Dspring-boot.run.profiles=local
 ```
+
+The public catalog works with only MariaDB running; admin routes and Swagger sign-in need Keycloak.
 
 In another shell, once the service is running:
 
@@ -55,7 +68,9 @@ same on later starts. The last request asks for too large a page and gets an err
 `INVALID_REQUEST`. The readiness check includes `product_db`; the liveness check does not, so a database
 outage makes the service unready without asking for a restart.
 
-Swagger UI is at `http://localhost:8080/swagger-ui.html`, only in the `local` profile.
+Swagger UI is at `http://localhost:8080/swagger-ui.html`, only in the `local` profile. Open it through
+`localhost`, click **Authorize**, and sign in as the demo `admin` user; the password is in `.env`.
+Signing in as `customer` works, but that token gets 403 on admin routes.
 
 To run the packaged jar instead:
 
@@ -70,7 +85,8 @@ java -jar services/product-service/target/product-service-0.0.1-SNAPSHOT.jar --s
 | `local` | Six categories, 12 sample products seeded once | 20 | 100 |
 | `test` | Fixtures from the test sources, no database | 3 | 5 |
 
-The `none` and `local` profiles need the Compose database and the `.env` values. The page limits are
+The `none` and `local` profiles need the Compose database, Keycloak for secured calls and the `.env`
+values. The page limits are
 the `catalog.paging` settings. The service does not start if they contradict each other, if the
 database is unreachable, or if the entities do not match the schema that Flyway applied.
 
@@ -114,18 +130,24 @@ Compose volume. The design is described in [data ownership](../../docs/architect
 ## Container
 
 The root `Dockerfile` builds the image in two stages: JDK 25 builds the jar, Spring Boot's `tools` jar
-mode splits it into layers, and a Java 25 Alpine JRE runs it as the non-root `app` user. The build
-context is the repository root, but the Dockerfile copies only the POMs, the Maven wrapper and
-`src/main`. `.dockerignore` keeps `.env`, `.git` and `target` out as well. The image build skips the tests
-because they need Docker themselves.
+mode splits it into layers, and a Java 25 Alpine JRE runs it as the non-root `app` user. The same
+Dockerfile builds Product Service and User Service: `SERVICE` and `PORT` build arguments select the
+module and its listening port. The build context is the repository root. The Dockerfile copies the
+Maven wrapper, the root POM and both module POMs, then only the selected module's `src/main`, because
+Maven reads every module POM in the parent reactor. `.dockerignore` keeps `.env`, `.git`, `target`,
+`infra`, `docs` and `contracts` out as well. The image build skips the tests because they need Docker
+themselves.
 
 `infra/compose/compose.yaml` builds `product-service`, waits for the MariaDB health check, sets the
-`local` profile and connects to `mariadb:3306` with its own URL. The published port stays on
-`127.0.0.1`. The service has a memory limit of `512m`, and Compose gives it 25 seconds to stop cleanly.
+`local` profile and connects to `mariadb:3306` with its own URL. It also passes the public issuer and
+the internal JWK-set address for Keycloak. The published port stays on `127.0.0.1`. The service has a
+memory limit of `512m`, and Compose gives it 25 seconds to stop cleanly.
 
-The readiness check includes `product_db`; the liveness check does not. When the database is down, a
-request waits at most 3 seconds for a connection. The `docker-build` CI job builds the image, runs
-`docker compose config`, starts the stack, reads the product list and stops it. It pushes nothing.
+The readiness check includes `product_db`; the liveness check does not. It does not include Keycloak:
+an identity-provider outage does not make the catalog unready. When the database is down, a request
+waits at most 3 seconds for a connection. The `docker-build` CI job builds both images, runs
+`docker compose config`, starts the whole stack, reads the product list, checks the 401 boundaries and
+Keycloak discovery, and stops it. It pushes nothing. It is a required check on `main`.
 
 ## API
 
@@ -163,6 +185,8 @@ the contract marks it optional for older clients.
 | Status | When |
 |---|---|
 | 400 | A field, parameter or category is not valid |
+| 401 | The token is missing, invalid or expired; `WWW-Authenticate` is sent |
+| 403 | The token is valid but does not have the `ADMIN` role |
 | 404 | The product in the path does not exist, or is not public |
 | 409 | The SKU belongs to another product, the status change is not allowed, or another request saved the product after this one loaded it |
 
@@ -172,8 +196,11 @@ Every error is a Problem Details body with a stable `code` and a `correlationId`
 [error codes](../../docs/api/error-codes.md) list them all.
 
 The [OpenAPI contract](../../contracts/openapi/product-service.yaml) describes the API, and a test compares it
-with the code. See the [contract notes](../../contracts/openapi/README.md) before you change a route or a
-field. The contract is version `1.1.0`. A stale update returns `PRODUCT_VERSION_CONFLICT`.
+with the code. The generated document uses the OAuth 2.0 authorization-code scheme `keycloak`; every
+admin operation requires it, and public operations carry no security requirement. See the
+[contract notes](../../contracts/openapi/README.md) before you change a route or a field. The contract
+is version `1.2.0`. Adding login to the admin routes is the approved v1 exception recorded in
+[API versioning](../../docs/api/versioning.md). A stale update returns `PRODUCT_VERSION_CONFLICT`.
 
 ## Sample catalog
 
@@ -208,13 +235,17 @@ Standing Desks. Chairs is a child of Seating.
 | CHR-LOUNGE-01 | Lounge Chair Draft | 559.00 | Chairs | DRAFT |
 | CHR-EXEC-01 | Executive Chair Archive | 799.00 | Chairs | ARCHIVED |
 
-Create a product and publish it:
+Create a product and publish it as an administrator. Sign in through Swagger UI first and copy the
+access token into `TOKEN`; the public client has no password grant:
 
 ```bash
+TOKEN='paste the access token from Swagger UI'
 curl -i -X POST http://localhost:8080/api/v1/admin/products \
+  -H "Authorization: Bearer $TOKEN" \
   -H 'Content-Type: application/json' \
   -d '{"sku":"DSK-LOCAL-99","name":"Local Test Desk","price":"549.00","categoryId":"00000000-0000-0000-0000-000000000004"}'
-curl -X POST http://localhost:8080/api/v1/admin/products/<id>/publish
+curl -X POST http://localhost:8080/api/v1/admin/products/<id>/publish \
+  -H "Authorization: Bearer $TOKEN"
 ```
 
 The created product survives a restart. The local seeder runs only when the product table is empty,
@@ -239,9 +270,9 @@ contention and stock writes are covered in Article 12.
 
 ## Tests
 
-`./mvnw -B -ntp verify` runs 238 unit, slice and full-context tests plus 41 MariaDB tests, and writes a
+`./mvnw -B -ntp verify` runs 257 unit, slice and full-context tests plus 41 MariaDB tests, and writes a
 coverage report to `services/product-service/target/site/jacoco/index.html`. Docker is required for
-`verify`. `./mvnw test` runs only the 238 tests that do not start a container or need a database. Some
+`verify`. `./mvnw test` runs only the 257 tests that do not start a container or need a database. Some
 smaller commands:
 
 ```bash
@@ -252,8 +283,8 @@ smaller commands:
 ./mvnw -B -ntp -Dtest=TopKMeasurement test
 ```
 
-The first runs the 12 failure demos, including the MariaDB shared-table and N+1 demos; `test` would
-stop at the 9 non-container demos. The second runs the normal tests and then only the JPA persistence tests. The third searches real
+The first runs the failure demos in both modules, 15 tests in all, including the MariaDB shared-table
+and N+1 demos; `test` runs the 12 non-container demos. The second runs the normal tests and then only the JPA persistence tests. The third searches real
 products. The fourth compares the API with its contract. The fifth compares a full sort with a heap
 and is not part of the normal build. The
 [testing conventions](../../docs/testing/README.md) say which kind of test to write.

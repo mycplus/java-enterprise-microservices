@@ -16,6 +16,7 @@ Linux shell.
 | 01 | Git and a text editor |
 | 03 | JDK 25; Maven comes with the wrapper |
 | 08 | Docker Engine 29 with Docker Compose 5 |
+| 11 | Docker with about 3 GB free for Keycloak, MariaDB and both services; the Keycloak image is pulled automatically |
 | 25 | kubectl and kind 0.33 |
 
 ## Making a change
@@ -45,7 +46,8 @@ success, because most of this series is about what happens when something goes w
 
 The [testing conventions](docs/testing/README.md) help you choose the kind of test.
 From Article 08 onward, run `./mvnw -B -ntp verify` with Docker available: the MariaDB migration and
-constraint tests use Testcontainers. The smaller `./mvnw test` command skips those container tests.
+constraint tests use Testcontainers. From Article 11 it also starts one Keycloak container for the real
+sign-in test. The smaller `./mvnw test` command skips those container tests.
 
 Use made-up data. Never commit passwords, tokens, private keys, card numbers or real personal data. An
 `.env.example` file may show the names of settings, without real values.
