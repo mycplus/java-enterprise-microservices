@@ -4,6 +4,7 @@ import com.mycplus.platform.user.support.InMemoryUserRepository;
 import com.mycplus.platform.user.support.SecurityTestConfiguration;
 import com.mycplus.platform.user.support.TestJwtTokens;
 import com.mycplus.platform.user.support.UserTestConfiguration;
+import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -132,6 +133,41 @@ class UserProfileSecurityTest {
                         .content(profileJson(email(subject))))
                 .andExpect(status().isForbidden());
         assertThat(repository.findProfileBySubject(subject)).isEmpty();
+    }
+
+    @Test
+    void aSessionCookieWithoutABearerTokenIsRejectedByCsrfButBearerCallsStillWork() throws Exception {
+        String subject = subject();
+        String token = TestJwtTokens.token(subject, List.of("CUSTOMER"));
+        String mail = email(subject);
+
+        mockMvc.perform(put("/api/v1/users/me")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(profileJson(mail)))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("UNAUTHENTICATED"));
+
+        mockMvc.perform(put("/api/v1/users/me")
+                        .cookie(new Cookie("JSESSIONID", "test-session"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(profileJson(mail)))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("ACCESS_DENIED"));
+        assertThat(repository.findProfileBySubject(subject)).isEmpty();
+
+        mockMvc.perform(put("/api/v1/users/me")
+                        .cookie(new Cookie("JSESSIONID", "test-session"))
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(profileJson(mail)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.email").value(mail));
+
+        mockMvc.perform(get("/api/v1/users/me")
+                        .cookie(new Cookie("JSESSIONID", "test-session"))
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.email").value(mail));
     }
 
     @ParameterizedTest(name = "{0}")

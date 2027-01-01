@@ -270,9 +270,9 @@ contention and stock writes are covered in Article 12.
 
 ## Tests
 
-`./mvnw -B -ntp verify` runs 257 unit, slice and full-context tests plus 41 MariaDB tests, and writes a
+`./mvnw -B -ntp verify` runs 259 unit, slice and full-context tests plus 41 MariaDB tests, and writes a
 coverage report to `services/product-service/target/site/jacoco/index.html`. Docker is required for
-`verify`. `./mvnw test` runs only the 257 tests that do not start a container or need a database. Some
+`verify`. `./mvnw test` runs only the 259 tests that do not start a container or need a database. Some
 smaller commands:
 
 ```bash

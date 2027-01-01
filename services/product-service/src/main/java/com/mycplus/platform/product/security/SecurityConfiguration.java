@@ -43,7 +43,7 @@ class SecurityConfiguration {
             JwtAuthenticationConverter jwtAuthenticationConverter,
             SecurityProblemHandler problems) throws Exception {
         return http
-                .csrf(AbstractHttpConfigurer::disable)
+                .csrf(csrf -> csrf.requireCsrfProtectionMatcher(SessionCookieCsrfProtection::requiresToken))
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .formLogin(AbstractHttpConfigurer::disable)
                 .httpBasic(AbstractHttpConfigurer::disable)

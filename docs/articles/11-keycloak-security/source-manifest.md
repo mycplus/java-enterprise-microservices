@@ -31,14 +31,14 @@ contracts, permission matrix, threat model, data ownership page and versioning r
 
 ## Tests
 
-`./mvnw -B -ntp verify` runs **329 tests**: Product Service 257 unit, slice and full-context tests plus
-41 MariaDB tests; User Service 24 unit and web tests plus 7 MariaDB and Keycloak tests. That is
-**51 test classes** (43 Product, 8 User) and **75 covered classes** in the JaCoCo reports. The local run
-at code identical to this head was BUILD SUCCESS in **9:59**, finished 2027-01-01 16:13:14 +03.
+`./mvnw -B -ntp verify` runs **332 tests**: Product Service 259 unit, slice and full-context tests plus
+41 MariaDB tests; User Service 25 unit and web tests plus 7 MariaDB and Keycloak tests. That is
+**52 test classes** (44 Product, 8 User) and **77 covered classes** in the JaCoCo reports. The local run
+at code identical to this head was BUILD SUCCESS in **13:15**, finished 2027-01-01 16:39:54 +03.
 
-- Product Service security tests: `ProductSecurityTest` (16 tests), `JwksUnavailableTest` (1) and
-  `SecurityDefaultsFailureDemoTest` (2 failure demos).
-- User Service: `UserProfileSecurityTest` (16), `UserAddressApiTest` (5), `UserOpenApiTest` (1),
+- Product Service security tests: `ProductSecurityTest` (17 tests), `SessionCookieCsrfProtectionTest` (1),
+  `JwksUnavailableTest` (1) and `SecurityDefaultsFailureDemoTest` (2 failure demos).
+- User Service: `UserProfileSecurityTest` (17), `UserAddressApiTest` (5), `UserOpenApiTest` (1),
   `UserLocalSwaggerUiTest` (1), `NaiveUserDirectoryFailureDemoTest` (1 failure demo), `UserPersistenceIT`
   (4), `UserProfileUpsertIT` (2) and `RealKeycloakAuthenticationIT` (1).
 - `RealKeycloakAuthenticationIT` starts Keycloak 26.8.4 with the repository realm file and test-only

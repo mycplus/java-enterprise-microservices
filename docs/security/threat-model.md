@@ -26,7 +26,9 @@ application service reads it. There is no gateway and no `/internal/**` route ye
 ## Controls that apply throughout
 
 - Both services are stateless resource servers: no HTTP session, no cookie login, no form login, HTTP Basic
-  or logout, and CSRF is disabled because bearer tokens are sent explicitly in the `Authorization` header.
+  or logout. The CSRF matcher requires a token only for unsafe requests that carry a `JSESSIONID` cookie,
+  and Spring Security exempts requests that carry a bearer token from CSRF. No login flow creates a session,
+  and bearer tokens are sent explicitly in the `Authorization` header, so another site cannot attach them.
   A missing, malformed, expired or unverifiable token is rejected before authorization.
 - Authorization is deny by default. Health is open, Swagger and OpenAPI are enabled only in the `local`
   profile, public catalog reads are GET only, and every unmatched path is denied.
@@ -37,6 +39,10 @@ application service reads it. There is no gateway and no `/internal/**` route ye
   `correlationId`. A 401 carries `WWW-Authenticate: Bearer realm="mycplus"`, with
   `error="invalid_token"` when a rejected bearer token was supplied. A 403 has no challenge. Neither body
   contains a token, claim or exception text.
+- An unsafe request carrying a `JSESSIONID` cookie without a bearer token is rejected by the CSRF filter
+  with 403 `ACCESS_DENIED` before authorization. No flow creates such a session, and an API call carrying
+  a bearer token is exempt from CSRF. A cookie-free unsafe request without a token still reaches the
+  resource-server entry point and gets 401, so the documented missing-token behavior is unchanged.
 - The `mycplus` realm has a public `mycplus-swagger` client with Authorization Code and PKCE S256, exact
   redirect URIs and web origins, no implicit flow, no direct access grants, no service account and no client
   secret. The audience mapper adds `mycplus-api` to access tokens only. Registration and password reset are

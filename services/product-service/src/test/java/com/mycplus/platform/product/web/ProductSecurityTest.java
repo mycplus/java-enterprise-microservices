@@ -5,6 +5,7 @@ import com.mycplus.platform.product.support.CatalogTestConfiguration;
 import com.mycplus.platform.product.support.SecurityTestConfiguration;
 import com.mycplus.platform.product.support.TestCatalog;
 import com.mycplus.platform.product.support.TestJwtTokens;
+import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -121,6 +122,44 @@ class ProductSecurityTest {
     void bothRolesCanUseTheAdminRoute() throws Exception {
         mockMvc.perform(get(adminProductPath())
                         .header("Authorization", "Bearer " + TestJwtTokens.bothRolesToken()))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void aSessionCookieWithoutABearerTokenIsRejectedByCsrfButBearerCallsStillWork() throws Exception {
+        mockMvc.perform(post("/api/v1/admin/products")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"sku":"DSK-CSRF-01","name":"CSRF Desk",
+                                 "price":"100.00","categoryId":"00000000-0000-0000-0000-000000000001"}
+                                """))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("UNAUTHENTICATED"));
+
+        mockMvc.perform(post("/api/v1/admin/products")
+                        .cookie(new Cookie("JSESSIONID", "test-session"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"sku":"DSK-CSRF-01","name":"CSRF Desk",
+                                 "price":"100.00","categoryId":"00000000-0000-0000-0000-000000000001"}
+                                """))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("ACCESS_DENIED"));
+
+        mockMvc.perform(post("/api/v1/admin/products")
+                        .cookie(new Cookie("JSESSIONID", "test-session"))
+                        .header("Authorization", "Bearer " + TestJwtTokens.adminToken())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"sku":"DSK-CSRF-01","name":"CSRF Desk",
+                                 "price":"100.00","categoryId":"00000000-0000-0000-0000-000000000001"}
+                                """))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.sku").value("DSK-CSRF-01"));
+
+        mockMvc.perform(get(adminProductPath())
+                        .cookie(new Cookie("JSESSIONID", "test-session"))
+                        .header("Authorization", "Bearer " + TestJwtTokens.adminToken()))
                 .andExpect(status().isOk());
     }
 

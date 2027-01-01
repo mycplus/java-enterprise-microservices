@@ -16,7 +16,6 @@ import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
-import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.test.context.ActiveProfiles;
 
@@ -74,7 +73,6 @@ class NaiveUserDirectoryFailureDemoTest {
         SecurityFilterChain naiveDirectory(HttpSecurity http) throws Exception {
             return http
                     .securityMatcher("/users/**")
-                    .csrf(AbstractHttpConfigurer::disable)
                     .authorizeHttpRequests(authorize -> authorize.anyRequest().authenticated())
                     .oauth2ResourceServer(resourceServer -> resourceServer.jwt(Customizer.withDefaults()))
                     .build();
