@@ -108,7 +108,7 @@ jobs:
   docker-build:
     name: docker-build
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 30
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -130,7 +130,7 @@ jobs:
         run: docker compose --env-file .env -f infra/compose/compose.yaml build product-service user-service
 
       - name: Start the stack
-        run: docker compose --env-file .env -f infra/compose/compose.yaml up -d --build --wait --wait-timeout 1200
+        run: docker compose --env-file .env -f infra/compose/compose.yaml up -d --build --wait --wait-timeout 300
 
       - name: Read the product list, health, Keycloak discovery and login boundaries
         run: |
@@ -167,6 +167,9 @@ jobs:
           print("keycloak issuer", discovery["issuer"])
           print("anonymous boundaries", admin["code"], user["code"])
           PY
+
+      - name: Sign in and call both services
+        run: python3 infra/keycloak/check-login.py
 
       - name: Check logs for tokens and demo addresses
         run: |
