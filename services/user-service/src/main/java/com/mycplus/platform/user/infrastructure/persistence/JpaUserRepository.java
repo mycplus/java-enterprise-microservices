@@ -47,6 +47,12 @@ public class JpaUserRepository implements UserRepository {
 
     @Override
     @Transactional
+    public Optional<CustomerProfile> lockProfileBySubject(String subject) {
+        return profiles.lockByKeycloakSubject(subject).map(JpaUserRepository::toDomain);
+    }
+
+    @Override
+    @Transactional
     public CustomerProfile upsertProfile(String subject, String email) {
         UUID candidateId = UUID.randomUUID();
         jdbc.update(UPSERT_PROFILE, candidateId.toString(), subject, email, email);
@@ -88,11 +94,6 @@ public class JpaUserRepository implements UserRepository {
     }
 
     @Override
-    public Optional<CustomerAddress> findAddressForUpdate(UUID profileId, UUID addressId) {
-        return addresses.findOwnedForUpdate(addressId, profileId).map(CustomerAddressEntity::toDomain);
-    }
-
-    @Override
     @Transactional
     public CustomerAddress createAddress(CustomerAddress address) {
         CustomerAddressEntity entity = new CustomerAddressEntity(address);
@@ -117,7 +118,7 @@ public class JpaUserRepository implements UserRepository {
         if (profile == null) {
             return false;
         }
-        CustomerAddressEntity address = addresses.findOwnedForUpdate(addressId, profileId).orElse(null);
+        CustomerAddressEntity address = addresses.findByIdAndCustomerProfileId(addressId, profileId).orElse(null);
         if (address == null) {
             return false;
         }

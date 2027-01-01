@@ -49,7 +49,7 @@ public class UserAccountService {
 
     @Transactional
     public AddressView createAddress(String subject, AddressInput input) {
-        CustomerProfile profile = requireProfile(subject);
+        CustomerProfile profile = lockProfile(subject);
         UUID addressId = UUID.randomUUID();
         CustomerAddress address = address(addressId, profile.id(), input);
         repository.createAddress(address);
@@ -62,8 +62,8 @@ public class UserAccountService {
 
     @Transactional
     public AddressView updateAddress(String subject, UUID addressId, AddressInput input) {
-        CustomerProfile profile = requireProfile(subject);
-        repository.findAddressForUpdate(profile.id(), addressId)
+        CustomerProfile profile = lockProfile(subject);
+        repository.findAddress(profile.id(), addressId)
                 .orElseThrow(() -> new AddressNotFoundException(addressId));
         CustomerAddress updated = address(addressId, profile.id(), input);
         repository.updateAddress(updated);
@@ -85,10 +85,18 @@ public class UserAccountService {
 
     @Transactional
     public void deleteAddress(String subject, UUID addressId) {
-        CustomerProfile profile = requireProfile(subject);
+        CustomerProfile profile = lockProfile(subject);
         if (!repository.deleteAddress(profile.id(), addressId)) {
             throw new AddressNotFoundException(addressId);
         }
+    }
+
+    /**
+     * Address changes for one customer run one after another. Without the lock, two requests that
+     * both set the default address deadlock in the database, and one of them fails.
+     */
+    private CustomerProfile lockProfile(String subject) {
+        return repository.lockProfileBySubject(subject).orElseThrow(ProfileNotFoundException::new);
     }
 
     private CustomerProfile requireProfile(String subject) {

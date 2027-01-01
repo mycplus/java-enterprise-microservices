@@ -68,8 +68,8 @@ public class InMemoryUserRepository implements UserRepository {
     }
 
     @Override
-    public synchronized Optional<CustomerAddress> findAddressForUpdate(UUID profileId, UUID addressId) {
-        return findAddress(profileId, addressId);
+    public synchronized Optional<CustomerProfile> lockProfileBySubject(String subject) {
+        return findProfileBySubject(subject);
     }
 
     @Override

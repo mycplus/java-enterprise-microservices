@@ -11,6 +11,9 @@ public interface UserRepository {
 
     Optional<CustomerProfile> findProfileBySubject(String subject);
 
+    /** Reads the profile and keeps its row locked until the transaction ends. */
+    Optional<CustomerProfile> lockProfileBySubject(String subject);
+
     CustomerProfile upsertProfile(String subject, String email);
 
     void setDefaultAddress(UUID profileId, UUID addressId);
@@ -20,8 +23,6 @@ public interface UserRepository {
     List<CustomerAddress> findAddresses(UUID profileId);
 
     Optional<CustomerAddress> findAddress(UUID profileId, UUID addressId);
-
-    Optional<CustomerAddress> findAddressForUpdate(UUID profileId, UUID addressId);
 
     CustomerAddress createAddress(CustomerAddress address);
 

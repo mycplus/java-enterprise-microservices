@@ -21,7 +21,14 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.mariadb.MariaDBContainer;
 
 import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.CyclicBarrier;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -128,6 +135,31 @@ class UserPersistenceIT {
 
         assertThatThrownBy(() -> service.createAddress(subject(), address("No Profile", false)))
                 .isInstanceOf(ProfileNotFoundException.class);
+    }
+
+    @Test
+    void simultaneousDefaultAddressesAllSucceed() throws Exception {
+        String subject = subject();
+        service.saveProfile(subject, "casey@example.test");
+        int requests = 4;
+        try (ExecutorService pool = Executors.newFixedThreadPool(requests)) {
+            for (int round = 0; round < 5; round++) {
+                CyclicBarrier start = new CyclicBarrier(requests);
+                List<Future<AddressView>> results = new ArrayList<>();
+                for (int i = 0; i < requests; i++) {
+                    results.add(pool.submit(() -> {
+                        start.await(10, TimeUnit.SECONDS);
+                        return service.createAddress(subject, address("Casey Customer", true));
+                    }));
+                }
+                for (Future<AddressView> result : results) {
+                    assertThat(result.get(30, TimeUnit.SECONDS).defaultAddress()).isTrue();
+                }
+            }
+        }
+        List<AddressView> saved = service.listAddresses(subject);
+        assertThat(saved).hasSize(5 * requests);
+        assertThat(saved).filteredOn(AddressView::defaultAddress).hasSize(1);
     }
 
     @Test
