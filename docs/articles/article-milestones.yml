@@ -148,3 +148,18 @@ articles:
     article_url: https://www.mycplus.com/programming/java/spring-data-jpa-hibernate-mariadb/
     source_manifest: docs/articles/09-spring-data-jpa/source-manifest.md
     corrections: []
+  - article_id: "10"
+    title: "Dockerizing a Spring Boot Application: Dockerfile, Docker Compose and Health Checks"
+    slug: dockerize-spring-boot-docker-compose
+    branch: article/10-docker-compose
+    tag: article-10
+    compare_base: article-09
+    commit_sha: af044c34162feadd61dbb3636fc7fdea6a6dd014
+    merged_at: "2027-01-01T10:54:09Z"
+    pull_request_url: https://github.com/mycplus/java-enterprise-microservices/pull/24
+    release_url: https://github.com/mycplus/java-enterprise-microservices/releases/tag/article-10
+    verified_on: "2027-01-01"
+    tests: 279 passed with ./mvnw -B -ntp verify
+    article_url: https://www.mycplus.com/software-development/devops/dockerize-spring-boot-docker-compose/
+    source_manifest: docs/articles/10-docker-compose/source-manifest.md
+    corrections: []
