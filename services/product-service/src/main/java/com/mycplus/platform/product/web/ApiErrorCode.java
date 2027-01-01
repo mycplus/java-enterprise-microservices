@@ -30,6 +30,8 @@ public enum ApiErrorCode {
             HttpStatus.CONFLICT, "product-state-conflict", "Product state conflict", Level.INFO),
     PRODUCT_VERSION_CONFLICT(
             HttpStatus.CONFLICT, "product-version-conflict", "Product version conflict", Level.INFO),
+    UNAUTHENTICATED(HttpStatus.UNAUTHORIZED, "unauthenticated", "Authentication required", Level.DEBUG),
+    ACCESS_DENIED(HttpStatus.FORBIDDEN, "access-denied", "Access denied", Level.DEBUG),
     UNSUPPORTED_MEDIA_TYPE(
             HttpStatus.UNSUPPORTED_MEDIA_TYPE,
             "unsupported-media-type",

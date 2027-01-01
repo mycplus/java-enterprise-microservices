@@ -1,11 +1,13 @@
 openapi: 3.1.0
 info:
   title: Product Service API
-  version: 1.1.0
+  version: 1.2.0
   description: >-
-    Read the public product catalog and manage products as an administrator. Admin routes have
-    no authentication until Article 11; use them locally only. Wrong methods and unknown paths
-    also return application/problem+json; see docs/api/error-codes.md.
+    Read the public product catalog and manage products as an administrator. Since Article 11,
+    admin routes require an OAuth 2.0 access token with the ADMIN realm role from the public
+    mycplus-swagger client. Public reads stay anonymous, but an invalid or expired bearer token
+    is rejected with 401 on any route. This is the approved v1 exception recorded in
+    docs/api/versioning.md. Errors use application/problem+json; see docs/api/error-codes.md.
 servers:
   - url: http://localhost:8080
     description: Local service
@@ -15,7 +17,7 @@ tags:
   - name: Categories
     description: Public category tree.
   - name: Admin products
-    description: Local-only product management. No login until Article 11.
+    description: Product management for callers with the ADMIN realm role.
 paths:
   "/api/v1/products":
     get:
@@ -69,6 +71,8 @@ paths:
             maximum: 100
         - $ref: "#/components/parameters/CorrelationId"
       responses:
+        "401":
+          $ref: "#/components/responses/Unauthorized"
         "200":
           description: A page of active products.
           headers:
@@ -99,6 +103,8 @@ paths:
             format: uuid
         - $ref: "#/components/parameters/CorrelationId"
       responses:
+        "401":
+          $ref: "#/components/responses/Unauthorized"
         "200":
           description: The active product.
           headers:
@@ -125,6 +131,8 @@ paths:
       parameters:
         - $ref: "#/components/parameters/CorrelationId"
       responses:
+        "401":
+          $ref: "#/components/responses/Unauthorized"
         "200":
           description: The category roots and their children.
           headers:
@@ -146,6 +154,10 @@ paths:
         - Admin products
       summary: Get one product as an administrator
       operationId: getAdminProduct
+      security:
+        - keycloak:
+            - openid
+            - profile
       parameters:
         - name: id
           in: path
@@ -155,6 +167,10 @@ paths:
             format: uuid
         - $ref: "#/components/parameters/CorrelationId"
       responses:
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
         "200":
           description: The product in any publication status.
           headers:
@@ -177,6 +193,10 @@ paths:
         - Admin products
       summary: Replace a product's editable fields
       operationId: updateProduct
+      security:
+        - keycloak:
+            - openid
+            - profile
       parameters:
         - name: id
           in: path
@@ -192,6 +212,10 @@ paths:
             schema:
               $ref: "#/components/schemas/ProductRequest"
       responses:
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
         "200":
           description: The updated product.
           headers:
@@ -219,6 +243,10 @@ paths:
         - Admin products
       summary: Create a draft product
       operationId: createProduct
+      security:
+        - keycloak:
+            - openid
+            - profile
       parameters:
         - $ref: "#/components/parameters/CorrelationId"
       requestBody:
@@ -228,6 +256,10 @@ paths:
             schema:
               $ref: "#/components/schemas/ProductRequest"
       responses:
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
         "201":
           description: The product was created as a draft.
           headers:
@@ -255,6 +287,10 @@ paths:
         - Admin products
       summary: Publish a draft product
       operationId: publishProduct
+      security:
+        - keycloak:
+            - openid
+            - profile
       parameters:
         - name: id
           in: path
@@ -264,6 +300,10 @@ paths:
             format: uuid
         - $ref: "#/components/parameters/CorrelationId"
       responses:
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
         "200":
           description: The published product.
           headers:
@@ -289,6 +329,10 @@ paths:
         - Admin products
       summary: Unpublish an active product
       operationId: unpublishProduct
+      security:
+        - keycloak:
+            - openid
+            - profile
       parameters:
         - name: id
           in: path
@@ -298,6 +342,10 @@ paths:
             format: uuid
         - $ref: "#/components/parameters/CorrelationId"
       responses:
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
         "200":
           description: The unpublished product.
           headers:
@@ -323,6 +371,10 @@ paths:
         - Admin products
       summary: Archive a product
       operationId: archiveProduct
+      security:
+        - keycloak:
+            - openid
+            - profile
       parameters:
         - name: id
           in: path
@@ -332,6 +384,10 @@ paths:
             format: uuid
         - $ref: "#/components/parameters/CorrelationId"
       responses:
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
         "200":
           description: The archived product.
           headers:
@@ -352,6 +408,19 @@ paths:
         "500":
           $ref: "#/components/responses/InternalError"
 components:
+  securitySchemes:
+    keycloak:
+      type: oauth2
+      description: >-
+        Keycloak public client mycplus-swagger. Authorization code with PKCE; the access token
+        carries the mycplus-api audience and realm roles.
+      flows:
+        authorizationCode:
+          authorizationUrl: http://localhost:8180/realms/mycplus/protocol/openid-connect/auth
+          tokenUrl: http://localhost:8180/realms/mycplus/protocol/openid-connect/token
+          scopes:
+            openid: OpenID Connect
+            profile: Basic profile
   parameters:
     CorrelationId:
       name: X-Correlation-ID
@@ -376,6 +445,29 @@ components:
   responses:
     BadRequest:
       description: The request is invalid. The code field identifies the failure.
+      headers:
+        X-Correlation-ID:
+          $ref: "#/components/headers/CorrelationId"
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/ProblemDetails"
+    Unauthorized:
+      description: Authentication is missing or the bearer token is invalid or expired.
+      headers:
+        WWW-Authenticate:
+          description: Bearer challenge.
+          required: true
+          schema:
+            type: string
+        X-Correlation-ID:
+          $ref: "#/components/headers/CorrelationId"
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/ProblemDetails"
+    Forbidden:
+      description: The token is valid but does not grant access to this operation.
       headers:
         X-Correlation-ID:
           $ref: "#/components/headers/CorrelationId"
@@ -573,6 +665,8 @@ components:
             - SKU_CONFLICT
             - PRODUCT_STATE_CONFLICT
             - PRODUCT_VERSION_CONFLICT
+            - UNAUTHENTICATED
+            - ACCESS_DENIED
             - UNSUPPORTED_MEDIA_TYPE
             - REQUEST_REJECTED
             - INTERNAL_ERROR

@@ -21,11 +21,21 @@ spring:
     enabled: true
   lifecycle:
     timeout-per-shutdown-phase: 20s
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          # The browser and the services see Keycloak under different addresses.
+          issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8180/realms/mycplus}
+          jwk-set-uri: ${KEYCLOAK_JWK_SET_URI:http://localhost:8180/realms/mycplus/protocol/openid-connect/certs}
 server:
-  # The admin routes have no login until Article 11, so only this machine can connect.
-  # Compose overrides this with the variable SERVER_ADDRESS.
+  # Local runs bind to this machine; Compose overrides this with SERVER_ADDRESS.
   address: 127.0.0.1
   port: 8080
+mycplus:
+  security:
+    jwt:
+      audience: ${KEYCLOAK_AUDIENCE:mycplus-api}
 catalog:
   paging:
     default-page: 0

@@ -17,6 +17,7 @@ import com.mycplus.platform.product.domain.Product;
 import com.mycplus.platform.product.domain.PublicationStatus;
 import com.mycplus.platform.product.domain.Sku;
 import com.mycplus.platform.product.infrastructure.InMemoryCatalogRepository;
+import com.mycplus.platform.product.support.PermissiveSecurityTestConfiguration;
 import com.mycplus.platform.product.support.QueryCatalogFixture;
 import jakarta.persistence.EntityManagerFactory;
 import org.hibernate.SessionFactory;
@@ -31,6 +32,7 @@ import org.springframework.boot.builder.SpringApplicationBuilder;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.ConfigurableApplicationContext;
+import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
@@ -70,6 +72,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  */
 @SpringBootTest
 @AutoConfigureMockMvc
+@Import(PermissiveSecurityTestConfiguration.class)
 @ActiveProfiles("it")
 @Testcontainers(disabledWithoutDocker = false)
 class CatalogPersistenceIT {

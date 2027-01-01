@@ -5,6 +5,7 @@ import com.mycplus.article06.support.ExplodingController;
 import com.mycplus.article06.support.ValidatedErrorProbeController;
 import com.mycplus.platform.product.CatalogFixtures;
 import com.mycplus.platform.product.support.CatalogTestConfiguration;
+import com.mycplus.platform.product.support.PermissiveSecurityTestConfiguration;
 import com.mycplus.platform.product.support.TestCatalog;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -37,7 +38,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
-@Import({CatalogTestConfiguration.class, ExplodingController.class, ValidatedErrorProbeController.class})
+@Import({
+        CatalogTestConfiguration.class,
+        ExplodingController.class,
+        ValidatedErrorProbeController.class,
+        PermissiveSecurityTestConfiguration.class})
 class ApiErrorContractTest {
 
     private static final String INVALID_BODY_DETAIL =
