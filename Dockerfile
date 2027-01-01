@@ -1,6 +1,6 @@
 # The first image has the JDK and builds the jar. Nothing of it reaches the final image
 # except the four directories copied below.
-FROM eclipse-temurin:25.0.5.1_2-jdk-noble AS build
+FROM eclipse-temurin:26.0.2.1_1-jdk-noble AS build
 WORKDIR /workspace
 
 # Dependencies change rarely. Load them before the source, so that a code change can reuse them.
@@ -15,7 +15,7 @@ RUN ./mvnw -B -ntp -pl services/product-service -DskipTests package
 RUN cp services/product-service/target/product-service-*.jar application.jar \
     && java -Djarmode=tools -jar application.jar extract --layers --destination layers
 
-FROM eclipse-temurin:25.0.5.1_2-jre-alpine-3.24
+FROM eclipse-temurin:27-jre-alpine-3.24
 RUN addgroup -S -g 10001 app && adduser -S -u 10001 -G app app
 WORKDIR /app
 
