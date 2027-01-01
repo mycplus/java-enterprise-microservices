@@ -13,7 +13,15 @@ because a tag cannot contain its own commit.
 
 ## Files shown in the article
 
-@@FILES
+| Subject | File | Lines |
+|---|---|---|
+| Keycloak | `infra/compose/compose.yaml` | 66 to 81 |
+| The application that may ask for a login | `infra/keycloak/mycplus-realm.json` | 28 to 43 |
+| Which tokens are accepted | `services/product-service/src/main/resources/application.yml` | 24 to 34 |
+| Who may call what | `services/product-service/src/main/java/com/mycplus/platform/product/security/SecurityConfiguration.java` | 30 to 39 |
+| The profile of the caller | `services/user-service/src/main/java/com/mycplus/platform/user/web/UserController.java` | 36 to 40 |
+
+It also links to `JpaUserRepository` and to the `SecurityTestConfiguration` of Product Service.
 
 ## Tests
 
