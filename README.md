@@ -41,16 +41,17 @@ in Compose:
 
 ```bash
 cp .env.example .env
-set -a; source .env; set +a
-docker compose --env-file .env -f infra/compose/compose.yaml up -d --wait --wait-timeout 300
+docker compose --env-file .env -f infra/compose/compose.yaml up -d --build --wait --wait-timeout 300
 curl 'http://localhost:8080/api/v1/products?size=3&sort=PRICE_ASC'
 ```
+
+`--build` matters when you switch to another article or change the code. Without it, Compose starts the
+image it built before.
 
 To run Product Service with Maven instead, start only the database. `docker compose up` without a
 service name starts Product Service too and takes port 8080:
 
 ```bash
-cp .env.example .env
 set -a; source .env; set +a
 docker compose --env-file .env -f infra/compose/compose.yaml up -d --wait mariadb
 ./mvnw -B -ntp -pl services/product-service spring-boot:run -Dspring-boot.run.profiles=local

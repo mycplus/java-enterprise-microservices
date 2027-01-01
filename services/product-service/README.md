@@ -22,15 +22,17 @@ To build the image and start Product Service with MariaDB:
 
 ```bash
 cp .env.example .env
-docker compose --env-file .env -f infra/compose/compose.yaml up -d --wait --wait-timeout 300
+docker compose --env-file .env -f infra/compose/compose.yaml up -d --build --wait --wait-timeout 300
 curl 'http://localhost:8080/api/v1/products?size=3&sort=PRICE_ASC'
 ```
+
+`--build` matters when you switch to another article or change the code. Without it, Compose starts the
+image it built before.
 
 To run the service with Maven instead, start only MariaDB. `docker compose up` without a service name
 starts Product Service too and takes port 8080. Load `.env` first for the Maven process:
 
 ```bash
-cp .env.example .env
 set -a; source .env; set +a
 docker compose --env-file .env -f infra/compose/compose.yaml up -d --wait mariadb
 ./mvnw -B -ntp verify
@@ -113,16 +115,17 @@ Compose volume. The design is described in [data ownership](../../docs/architect
 
 The root `Dockerfile` builds the image in two stages: JDK 25 builds the jar, Spring Boot's `tools` jar
 mode splits it into layers, and a Java 25 Alpine JRE runs it as the non-root `app` user. The build
-context is the repository root, and `.dockerignore` keeps `.env`, `.git` and `target` out. The image
-build skips the tests because they need Docker themselves.
+context is the repository root, but the Dockerfile copies only the POMs, the Maven wrapper and
+`src/main`. `.dockerignore` keeps `.env`, `.git` and `target` out as well. The image build skips the tests
+because they need Docker themselves.
 
 `infra/compose/compose.yaml` builds `product-service`, waits for the MariaDB health check, sets the
 `local` profile and connects to `mariadb:3306` with its own URL. The published port stays on
 `127.0.0.1`. The service has a memory limit of `512m`, and Compose gives it 25 seconds to stop cleanly.
 
-The readiness check includes `product_db`; the liveness check does not. The `docker-build` CI job
-builds the image, runs `docker compose config`, starts the stack, reads the product list and stops it.
-It pushes nothing and is not yet a required check.
+The readiness check includes `product_db`; the liveness check does not. When the database is down, a
+request waits at most 3 seconds for a connection. The `docker-build` CI job builds the image, runs
+`docker compose config`, starts the stack, reads the product list and stops it. It pushes nothing.
 
 ## API
 
