@@ -10,6 +10,7 @@ import org.slf4j.spi.LoggingEventBuilder;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.authentication.AuthenticationServiceException;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.security.web.access.AccessDeniedHandler;
@@ -23,7 +24,7 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * Writes 401 and 403 in the same Problem Details format as the MVC error handler.
+ * Writes 401, 403 and the login 503 in the same Problem Details format as the MVC error handler.
  *
  * <p>These failures happen in the security filter chain, before a controller advice can run.
  * The body contains no token, claim, exception message or header value.
@@ -32,6 +33,7 @@ import java.util.UUID;
 public final class SecurityProblemHandler implements AuthenticationEntryPoint, AccessDeniedHandler {
 
     static final String UNAUTHENTICATED_DETAIL = "A valid bearer token is required.";
+    static final String LOGIN_UNAVAILABLE_DETAIL = "The token cannot be checked right now. Try again later.";
     static final String ACCESS_DENIED_DETAIL = "You do not have permission to perform this operation.";
 
     private static final Logger log = LoggerFactory.getLogger(SecurityProblemHandler.class);
@@ -46,6 +48,10 @@ public final class SecurityProblemHandler implements AuthenticationEntryPoint, A
     public void commence(
             HttpServletRequest request, HttpServletResponse response, AuthenticationException authException)
             throws IOException {
+        if (authException instanceof AuthenticationServiceException) {
+            write(request, response, ApiErrorCode.LOGIN_UNAVAILABLE, LOGIN_UNAVAILABLE_DETAIL);
+            return;
+        }
         String challenge = hasBearerToken(request)
                 ? "Bearer realm=\"mycplus\", error=\"invalid_token\""
                 : "Bearer realm=\"mycplus\"";

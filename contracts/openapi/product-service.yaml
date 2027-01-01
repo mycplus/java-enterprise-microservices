@@ -88,6 +88,8 @@ paths:
           $ref: "#/components/responses/NotAcceptable"
         "500":
           $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/LoginUnavailable"
   "/api/v1/products/{id}":
     get:
       tags:
@@ -122,6 +124,8 @@ paths:
           $ref: "#/components/responses/NotAcceptable"
         "500":
           $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/LoginUnavailable"
   "/api/v1/categories":
     get:
       tags:
@@ -148,6 +152,8 @@ paths:
           $ref: "#/components/responses/NotAcceptable"
         "500":
           $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/LoginUnavailable"
   "/api/v1/admin/products/{id}":
     get:
       tags:
@@ -188,6 +194,8 @@ paths:
           $ref: "#/components/responses/NotAcceptable"
         "500":
           $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/LoginUnavailable"
     put:
       tags:
         - Admin products
@@ -237,6 +245,8 @@ paths:
           $ref: "#/components/responses/UnsupportedMediaType"
         "500":
           $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/LoginUnavailable"
   "/api/v1/admin/products":
     post:
       tags:
@@ -281,6 +291,8 @@ paths:
           $ref: "#/components/responses/UnsupportedMediaType"
         "500":
           $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/LoginUnavailable"
   "/api/v1/admin/products/{id}/publish":
     post:
       tags:
@@ -323,6 +335,8 @@ paths:
           $ref: "#/components/responses/Conflict"
         "500":
           $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/LoginUnavailable"
   "/api/v1/admin/products/{id}/unpublish":
     post:
       tags:
@@ -365,6 +379,8 @@ paths:
           $ref: "#/components/responses/Conflict"
         "500":
           $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/LoginUnavailable"
   "/api/v1/admin/products/{id}/archive":
     post:
       tags:
@@ -407,6 +423,8 @@ paths:
           $ref: "#/components/responses/Conflict"
         "500":
           $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/LoginUnavailable"
 components:
   securitySchemes:
     keycloak:
@@ -513,6 +531,15 @@ components:
             $ref: "#/components/schemas/ProblemDetails"
     InternalError:
       description: An unexpected server error occurred. No internal details are returned.
+      headers:
+        X-Correlation-ID:
+          $ref: "#/components/headers/CorrelationId"
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/ProblemDetails"
+    LoginUnavailable:
+      description: "The signing keys could not be loaded, so the token cannot be checked. Try again later."
       headers:
         X-Correlation-ID:
           $ref: "#/components/headers/CorrelationId"
@@ -667,6 +694,7 @@ components:
             - PRODUCT_VERSION_CONFLICT
             - UNAUTHENTICATED
             - ACCESS_DENIED
+            - LOGIN_UNAVAILABLE
             - UNSUPPORTED_MEDIA_TYPE
             - REQUEST_REJECTED
             - INTERNAL_ERROR

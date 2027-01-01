@@ -55,13 +55,13 @@ class OpenApiConfiguration {
     private static final List<String> RESPONSE_SCHEMAS = List.of("ProfileResponse", "AddressResponse");
 
     private static final Map<String, List<String>> OPERATION_ERRORS = Map.ofEntries(
-            Map.entry("getMyProfile", List.of("401", "403", "404", "406", "500")),
-            Map.entry("saveMyProfile", List.of("400", "401", "403", "406", "415", "500")),
-            Map.entry("listMyAddresses", List.of("401", "403", "404", "406", "500")),
-            Map.entry("createMyAddress", List.of("400", "401", "403", "404", "406", "415", "500")),
-            Map.entry("getMyAddress", List.of("400", "401", "403", "404", "406", "500")),
-            Map.entry("updateMyAddress", List.of("400", "401", "403", "404", "406", "415", "500")),
-            Map.entry("deleteMyAddress", List.of("400", "401", "403", "404", "406", "500")));
+            Map.entry("getMyProfile", List.of("401", "403", "404", "406", "500", "503")),
+            Map.entry("saveMyProfile", List.of("400", "401", "403", "406", "415", "500", "503")),
+            Map.entry("listMyAddresses", List.of("401", "403", "404", "406", "500", "503")),
+            Map.entry("createMyAddress", List.of("400", "401", "403", "404", "406", "415", "500", "503")),
+            Map.entry("getMyAddress", List.of("400", "401", "403", "404", "406", "500", "503")),
+            Map.entry("updateMyAddress", List.of("400", "401", "403", "404", "406", "415", "500", "503")),
+            Map.entry("deleteMyAddress", List.of("400", "401", "403", "404", "406", "500", "503")));
 
     @Bean
     OpenApiCustomizer userServiceOpenApi() {
@@ -127,6 +127,7 @@ class OpenApiConfiguration {
             case "406" -> "NotAcceptable";
             case "415" -> "UnsupportedMediaType";
             case "500" -> "InternalError";
+            case "503" -> "LoginUnavailable";
             default -> throw new IllegalArgumentException("No shared response for status " + status);
         };
     }
@@ -182,6 +183,8 @@ class OpenApiConfiguration {
                 "No acceptable response representation is available."));
         openApi.getComponents().addResponses("InternalError", problemResponse(
                 "An unexpected server error occurred. No internal details are returned."));
+        openApi.getComponents().addResponses("LoginUnavailable", problemResponse(
+                "The signing keys could not be loaded, so the token cannot be checked. Try again later."));
     }
 
     private static ApiResponse problemResponse(String description) {

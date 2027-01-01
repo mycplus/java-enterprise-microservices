@@ -53,6 +53,8 @@ paths:
           $ref: "#/components/responses/NotAcceptable"
         "500":
           $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/LoginUnavailable"
       security:
       - keycloak:
         - openid
@@ -102,6 +104,8 @@ paths:
           $ref: "#/components/responses/UnsupportedMediaType"
         "500":
           $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/LoginUnavailable"
       security:
       - keycloak:
         - openid
@@ -152,6 +156,8 @@ paths:
           $ref: "#/components/responses/NotAcceptable"
         "500":
           $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/LoginUnavailable"
       security:
       - keycloak:
         - openid
@@ -209,6 +215,8 @@ paths:
           $ref: "#/components/responses/UnsupportedMediaType"
         "500":
           $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/LoginUnavailable"
       security:
       - keycloak:
         - openid
@@ -254,6 +262,8 @@ paths:
           $ref: "#/components/responses/NotAcceptable"
         "500":
           $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/LoginUnavailable"
       security:
       - keycloak:
         - openid
@@ -298,6 +308,8 @@ paths:
           $ref: "#/components/responses/NotAcceptable"
         "500":
           $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/LoginUnavailable"
       security:
       - keycloak:
         - openid
@@ -355,6 +367,8 @@ paths:
           $ref: "#/components/responses/UnsupportedMediaType"
         "500":
           $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/LoginUnavailable"
       security:
       - keycloak:
         - openid
@@ -487,6 +501,7 @@ components:
           - ROUTE_NOT_FOUND
           - METHOD_NOT_ALLOWED
           - NOT_ACCEPTABLE
+          - LOGIN_UNAVAILABLE
           - UNSUPPORTED_MEDIA_TYPE
           - REQUEST_REJECTED
           - INTERNAL_ERROR
@@ -604,6 +619,19 @@ components:
             $ref: "#/components/schemas/ProblemDetails"
     InternalError:
       description: An unexpected server error occurred. No internal details are returned.
+      headers:
+        X-Correlation-ID:
+          description: "Correlation identifier, also present as correlationId in an\
+            \ error body."
+          required: true
+          schema:
+            type: string
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/ProblemDetails"
+    LoginUnavailable:
+      description: "The signing keys could not be loaded, so the token cannot be checked. Try again later."
       headers:
         X-Correlation-ID:
           description: "Correlation identifier, also present as correlationId in an\

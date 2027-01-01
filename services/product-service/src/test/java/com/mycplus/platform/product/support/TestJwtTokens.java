@@ -1,5 +1,8 @@
 package com.mycplus.platform.product.support;
 
+import com.nimbusds.jose.JOSEException;
+import com.nimbusds.jose.jwk.JWKSet;
+import com.nimbusds.jose.jwk.RSAKey;
 import org.springframework.security.oauth2.jose.jws.SignatureAlgorithm;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.jwt.JwtClaimsSet;
@@ -38,6 +41,15 @@ public final class TestJwtTokens {
 
     public static RSAPublicKey publicKey() {
         return (RSAPublicKey) KEY_PAIR.getPublic();
+    }
+
+    public static String publicKeySet() {
+        try {
+            return new JWKSet(new RSAKey.Builder(publicKey()).keyIDFromThumbprint().build()).toString();
+        }
+        catch (JOSEException ex) {
+            throw new IllegalStateException(ex);
+        }
     }
 
     public static String customerToken() {

@@ -5,7 +5,6 @@ import com.mycplus.platform.product.support.CatalogTestConfiguration;
 import com.mycplus.platform.product.support.SecurityTestConfiguration;
 import com.mycplus.platform.product.support.TestCatalog;
 import com.mycplus.platform.product.support.TestJwtTokens;
-import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -125,44 +124,6 @@ class ProductSecurityTest {
                 .andExpect(status().isOk());
     }
 
-    @Test
-    void aSessionCookieWithoutABearerTokenIsRejectedByCsrfButBearerCallsStillWork() throws Exception {
-        mockMvc.perform(post("/api/v1/admin/products")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                                {"sku":"DSK-CSRF-01","name":"CSRF Desk",
-                                 "price":"100.00","categoryId":"00000000-0000-0000-0000-000000000001"}
-                                """))
-                .andExpect(status().isUnauthorized())
-                .andExpect(jsonPath("$.code").value("UNAUTHENTICATED"));
-
-        mockMvc.perform(post("/api/v1/admin/products")
-                        .cookie(new Cookie("JSESSIONID", "test-session"))
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                                {"sku":"DSK-CSRF-01","name":"CSRF Desk",
-                                 "price":"100.00","categoryId":"00000000-0000-0000-0000-000000000001"}
-                                """))
-                .andExpect(status().isForbidden())
-                .andExpect(jsonPath("$.code").value("ACCESS_DENIED"));
-
-        mockMvc.perform(post("/api/v1/admin/products")
-                        .cookie(new Cookie("JSESSIONID", "test-session"))
-                        .header("Authorization", "Bearer " + TestJwtTokens.adminToken())
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                                {"sku":"DSK-CSRF-01","name":"CSRF Desk",
-                                 "price":"100.00","categoryId":"00000000-0000-0000-0000-000000000001"}
-                                """))
-                .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.sku").value("DSK-CSRF-01"));
-
-        mockMvc.perform(get(adminProductPath())
-                        .cookie(new Cookie("JSESSIONID", "test-session"))
-                        .header("Authorization", "Bearer " + TestJwtTokens.adminToken()))
-                .andExpect(status().isOk());
-    }
-
     @ParameterizedTest(name = "{0}")
     @MethodSource("invalidTokens")
     void invalidTokensAreRejectedWith401(String name, String token) throws Exception {
@@ -187,6 +148,19 @@ class ProductSecurityTest {
                 Arguments.of("wrong key", TestJwtTokens.wrongKeyToken()),
                 Arguments.of("alg none", TestJwtTokens.algNoneToken()),
                 Arguments.of("expired more than 60 seconds ago", TestJwtTokens.expiredToken()));
+    }
+
+    @Test
+    void writeWithoutATokenIs401AndStartsNoSession() throws Exception {
+        for (String path : List.of("/api/v1/admin/products", "/api/v1/nope")) {
+            mockMvc.perform(post(path).contentType(MediaType.APPLICATION_JSON).content("{}"))
+                    .andExpect(status().isUnauthorized())
+                    .andExpect(jsonPath("$.code").value("UNAUTHENTICATED"))
+                    .andExpect(result -> assertThat(result.getRequest().getSession(false)).isNull());
+        }
+        mockMvc.perform(post("/outside-the-api"))
+                .andExpect(status().isForbidden())
+                .andExpect(result -> assertThat(result.getRequest().getSession(false)).isNull());
     }
 
     @Test

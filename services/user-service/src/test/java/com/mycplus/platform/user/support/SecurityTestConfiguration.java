@@ -1,41 +1,39 @@
 package com.mycplus.platform.user.support;
 
-import com.mycplus.platform.user.security.TokenFailureMappingJwtDecoder;
+import com.sun.net.httpserver.HttpServer;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Primary;
-import org.springframework.security.oauth2.core.DelegatingOAuth2TokenValidator;
-import org.springframework.security.oauth2.core.OAuth2Error;
-import org.springframework.security.oauth2.core.OAuth2TokenValidator;
-import org.springframework.security.oauth2.core.OAuth2TokenValidatorResult;
-import org.springframework.security.oauth2.jwt.Jwt;
-import org.springframework.security.oauth2.jwt.JwtClaimValidator;
-import org.springframework.security.oauth2.jwt.JwtDecoder;
-import org.springframework.security.oauth2.jwt.JwtValidators;
-import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
-import org.springframework.util.StringUtils;
+import org.springframework.test.context.DynamicPropertyRegistrar;
 
-import java.util.List;
+import java.io.IOException;
+import java.net.InetAddress;
+import java.net.InetSocketAddress;
+import java.nio.charset.StandardCharsets;
 
 /**
- * Replaces only the signing-key source for fast tests. The validators and failure wrapper are the
- * production ones; the real Keycloak test uses the production JWK-set decoder.
+ * Serves the public test key over HTTP, the way Keycloak does. The service loads it with its own
+ * configuration, so these tests run the same token checks as production.
  */
 @TestConfiguration(proxyBeanMethods = false)
 public class SecurityTestConfiguration {
 
+    @Bean(destroyMethod = "")
+    HttpServer keyServer() throws IOException {
+        byte[] keys = TestJwtTokens.publicKeySet().getBytes(StandardCharsets.UTF_8);
+        HttpServer server = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
+        server.createContext("/certs", exchange -> {
+            exchange.getResponseHeaders().set("Content-Type", "application/json");
+            exchange.sendResponseHeaders(200, keys.length);
+            exchange.getResponseBody().write(keys);
+            exchange.close();
+        });
+        server.start();
+        return server;
+    }
+
     @Bean
-    @Primary
-    JwtDecoder testJwtDecoder() {
-        NimbusJwtDecoder decoder = NimbusJwtDecoder.withPublicKey(TestJwtTokens.publicKey()).build();
-        OAuth2TokenValidator<Jwt> defaults = JwtValidators.createDefaultWithIssuer(TestJwtTokens.ISSUER);
-        OAuth2TokenValidator<Jwt> audience = new JwtClaimValidator<>(
-                "aud", (List<String> audiences) -> audiences != null && audiences.contains(TestJwtTokens.AUDIENCE));
-        OAuth2TokenValidator<Jwt> subject = jwt -> StringUtils.hasText(jwt.getSubject())
-                ? OAuth2TokenValidatorResult.success()
-                : OAuth2TokenValidatorResult.failure(
-                        new OAuth2Error("invalid_token", "The subject claim is missing", null));
-        decoder.setJwtValidator(new DelegatingOAuth2TokenValidator<>(defaults, audience, subject));
-        return new TokenFailureMappingJwtDecoder(decoder);
+    DynamicPropertyRegistrar keyAddress(HttpServer keyServer) {
+        return registry -> registry.add("spring.security.oauth2.resourceserver.jwt.jwk-set-uri",
+                () -> "http://127.0.0.1:" + keyServer.getAddress().getPort() + "/certs");
     }
 }

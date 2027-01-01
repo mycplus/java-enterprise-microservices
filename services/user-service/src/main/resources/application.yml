@@ -28,14 +28,14 @@ spring:
           # The browser and the services see Keycloak under different addresses.
           issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8180/realms/mycplus}
           jwk-set-uri: ${KEYCLOAK_JWK_SET_URI:http://localhost:8180/realms/mycplus/protocol/openid-connect/certs}
+          audiences: mycplus-api
+          # Keycloak puts the realm roles inside another object: "realm_access": {"roles": ["ADMIN"]}.
+          authorities-claim-expressions: "[realm_access][roles]"
+          authority-prefix: ROLE_
 server:
   # Local runs bind to this machine; Compose overrides this with SERVER_ADDRESS.
   address: 127.0.0.1
   port: 8081
-mycplus:
-  security:
-    jwt:
-      audience: ${KEYCLOAK_AUDIENCE:mycplus-api}
 management:
   endpoints:
     web:

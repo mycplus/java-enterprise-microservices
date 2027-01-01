@@ -22,6 +22,7 @@ public enum ApiErrorCode {
     ROUTE_NOT_FOUND(HttpStatus.NOT_FOUND, "route-not-found", "Route not found", Level.DEBUG),
     METHOD_NOT_ALLOWED(HttpStatus.METHOD_NOT_ALLOWED, "method-not-allowed", "Method not allowed", Level.DEBUG),
     NOT_ACCEPTABLE(HttpStatus.NOT_ACCEPTABLE, "not-acceptable", "Not acceptable", Level.DEBUG),
+    LOGIN_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE, "login-unavailable", "Login unavailable", Level.WARN),
     UNSUPPORTED_MEDIA_TYPE(
             HttpStatus.UNSUPPORTED_MEDIA_TYPE,
             "unsupported-media-type",

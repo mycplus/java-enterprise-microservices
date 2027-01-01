@@ -19,8 +19,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * The production JWK-set decoder is used here, pointed at a closed local port. The application
- * still starts; a token that needs an uncached key fails closed with 401, not 500.
+ * The keys come from a closed port here, as if Keycloak were down. The service still starts. It
+ * can't check the token, so it must neither accept it nor call it invalid.
  */
 @SpringBootTest(properties =
         "spring.security.oauth2.resourceserver.jwt.jwk-set-uri=http://127.0.0.1:1/realms/mycplus/protocol/openid-connect/certs")
@@ -36,15 +36,14 @@ class JwksUnavailableTest {
     private TestCatalog catalog;
 
     @Test
-    void uncachedKeyWithUnreachableKeycloakIs401AndAppStillStarts() throws Exception {
+    void keycloakDownGives503AndTheCatalogStillWorks() throws Exception {
         mockMvc.perform(get("/api/v1/admin/products/" + catalog.cornerDesk().id())
                         .header("Authorization", "Bearer " + TestJwtTokens.adminToken()))
-                .andExpect(status().isUnauthorized())
+                .andExpect(status().isServiceUnavailable())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
-                .andExpect(header().string("WWW-Authenticate",
-                        "Bearer realm=\"mycplus\", error=\"invalid_token\""))
-                .andExpect(jsonPath("$.code").value("UNAUTHENTICATED"))
-                .andExpect(jsonPath("$.detail").value("A valid bearer token is required."));
+                .andExpect(header().doesNotExist("WWW-Authenticate"))
+                .andExpect(jsonPath("$.code").value("LOGIN_UNAVAILABLE"))
+                .andExpect(jsonPath("$.detail").value("The token cannot be checked right now. Try again later."));
         mockMvc.perform(get("/api/v1/products"))
                 .andExpect(status().isOk());
     }

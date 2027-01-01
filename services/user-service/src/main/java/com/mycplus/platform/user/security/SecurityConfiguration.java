@@ -1,124 +1,85 @@
 package com.mycplus.platform.user.security;
 
 import jakarta.servlet.DispatcherType;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.security.config.Customizer;
+import org.springframework.security.config.ObjectPostProcessor;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
-import org.springframework.security.core.GrantedAuthority;
-import org.springframework.security.core.authority.SimpleGrantedAuthority;
-import org.springframework.security.oauth2.jose.jws.SignatureAlgorithm;
 import org.springframework.security.oauth2.core.OAuth2Error;
+import org.springframework.security.oauth2.core.OAuth2TokenValidator;
 import org.springframework.security.oauth2.core.OAuth2TokenValidatorResult;
 import org.springframework.security.oauth2.jwt.Jwt;
-import org.springframework.security.oauth2.jwt.JwtClaimValidator;
-import org.springframework.security.oauth2.jwt.JwtDecoder;
-import org.springframework.security.oauth2.jwt.JwtValidators;
-import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
-import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
-import org.springframework.security.oauth2.core.DelegatingOAuth2TokenValidator;
-import org.springframework.security.oauth2.core.OAuth2TokenValidator;
+import org.springframework.security.oauth2.server.resource.web.authentication.BearerTokenAuthenticationFilter;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
 import org.springframework.util.StringUtils;
 
-import java.util.Collection;
-import java.util.List;
-import java.util.Map;
-
 /**
- * User Service authorization: own profile and addresses for CUSTOMER, open health.
+ * Who may call the User Service: a CUSTOMER works with their own profile and addresses.
  *
- * <p>The JWT decoder is built from the JWK-set address so startup never calls Keycloak. The
- * public issuer is still checked against the token. The small amount of security code is
- * repeated from Product Service; the repository has no shared module and the route rules differ.
+ * <p>application.yml says which tokens are accepted and where the roles are. This class says who
+ * may call what. It repeats some of Product Service on purpose: the
+ * services share no code, and their rules will grow apart.
  */
 @Configuration(proxyBeanMethods = false)
 @ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.SERVLET)
 class SecurityConfiguration {
 
     @Bean
-    SecurityFilterChain apiSecurity(
-            HttpSecurity http,
-            JwtAuthenticationConverter jwtAuthenticationConverter,
-            SecurityProblemHandler problems) throws Exception {
+    SecurityFilterChain apiSecurity(HttpSecurity http, SecurityProblemHandler problems) throws Exception {
         return http
-                .csrf(csrf -> csrf.requireCsrfProtectionMatcher(SessionCookieCsrfProtection::requiresToken))
+                .authorizeHttpRequests(authorize -> authorize
+                        .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
+                        .requestMatchers("/actuator/health", "/actuator/health/**").permitAll()
+                        // springdoc serves these only in the local profile.
+                        .requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs",
+                                "/v3/api-docs.yaml", "/v3/api-docs/**", "/webjars/**").permitAll()
+                        .requestMatchers("/api/v1/users/me", "/api/v1/users/me/**").hasRole("CUSTOMER")
+                        .anyRequest().denyAll())
+                .oauth2ResourceServer(server -> server
+                        .jwt(Customizer.withDefaults())
+                        .authenticationEntryPoint(problems)
+                        .accessDeniedHandler(problems)
+                        .withObjectPostProcessor(handleFailuresWith(problems)))
+                .exceptionHandling(errors -> errors
+                        .authenticationEntryPoint(problems)
+                        .accessDeniedHandler(problems))
+                // A browser never adds the Authorization header by itself, so the API needs no CSRF token.
+                // Everything else keeps the check, with its token in a cookie so that no session is started.
+                .csrf(csrf -> csrf.ignoringRequestMatchers("/api/**")
+                        .csrfTokenRepository(new CookieCsrfTokenRepository()))
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .formLogin(AbstractHttpConfigurer::disable)
                 .httpBasic(AbstractHttpConfigurer::disable)
                 .logout(AbstractHttpConfigurer::disable)
-                .authorizeHttpRequests(authorize -> authorize
-                        .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
-                        .requestMatchers("/actuator/health", "/actuator/health/**").permitAll()
-                        // Springdoc itself exposes the UI and documents only in the local profile.
-                        .requestMatchers(
-                                "/swagger-ui.html",
-                                "/swagger-ui/**",
-                                "/v3/api-docs",
-                                "/v3/api-docs.yaml",
-                                "/v3/api-docs/**",
-                                "/webjars/**")
-                        .permitAll()
-                        .requestMatchers("/api/v1/users/me", "/api/v1/users/me/**").hasRole("CUSTOMER")
-                        .anyRequest().denyAll())
-                .oauth2ResourceServer(resourceServer -> resourceServer
-                        .jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter))
-                        .authenticationEntryPoint(problems)
-                        .accessDeniedHandler(problems))
-                .exceptionHandling(errors -> errors
-                        .authenticationEntryPoint(problems)
-                        .accessDeniedHandler(problems))
                 .build();
-    }
-
-    @Bean
-    JwtDecoder jwtDecoder(
-            @Value("${spring.security.oauth2.resourceserver.jwt.issuer-uri}") String issuer,
-            @Value("${spring.security.oauth2.resourceserver.jwt.jwk-set-uri}") String jwkSetUri,
-            @Value("${mycplus.security.jwt.audience}") String audience) {
-        NimbusJwtDecoder decoder = NimbusJwtDecoder.withJwkSetUri(jwkSetUri)
-                .jwsAlgorithm(SignatureAlgorithm.RS256)
-                .build();
-        OAuth2TokenValidator<Jwt> defaultValidator = JwtValidators.createDefaultWithIssuer(issuer);
-        OAuth2TokenValidator<Jwt> audienceValidator = new JwtClaimValidator<>(
-                "aud", (List<String> audiences) -> audiences != null && audiences.contains(audience));
-        OAuth2TokenValidator<Jwt> subjectValidator = jwt -> StringUtils.hasText(jwt.getSubject())
-                ? OAuth2TokenValidatorResult.success()
-                : OAuth2TokenValidatorResult.failure(
-                        new OAuth2Error("invalid_token", "The subject claim is missing", null));
-        decoder.setJwtValidator(new DelegatingOAuth2TokenValidator<>(
-                defaultValidator, audienceValidator, subjectValidator));
-        return new TokenFailureMappingJwtDecoder(decoder);
     }
 
     /**
-     * Keycloak puts realm roles in {@code realm_access.roles}. Spring Security's default
-     * converter reads {@code scope} and {@code scp}, so the mapping has to be explicit.
+     * When the signing keys cannot be loaded, the bearer filter throws instead of calling the
+     * entry point, and the caller sees a 500. Sending that case to the same handler makes it a 503.
      */
-    @Bean
-    JwtAuthenticationConverter jwtAuthenticationConverter() {
-        JwtAuthenticationConverter converter = new JwtAuthenticationConverter();
-        converter.setJwtGrantedAuthoritiesConverter(SecurityConfiguration::realmAuthorities);
-        return converter;
+    private static ObjectPostProcessor<BearerTokenAuthenticationFilter> handleFailuresWith(
+            SecurityProblemHandler problems) {
+        return new ObjectPostProcessor<>() {
+            @Override
+            public <O extends BearerTokenAuthenticationFilter> O postProcess(O filter) {
+                filter.setAuthenticationFailureHandler(problems::commence);
+                return filter;
+            }
+        };
     }
 
-    private static Collection<GrantedAuthority> realmAuthorities(Jwt jwt) {
-        Object realmAccess = jwt.getClaim("realm_access");
-        if (!(realmAccess instanceof Map<?, ?> realm)) {
-            return List.of();
-        }
-        Object roles = realm.get("roles");
-        if (!(roles instanceof Collection<?> values)) {
-            return List.of();
-        }
-        return values.stream()
-                .filter(String.class::isInstance)
-                .map(String.class::cast)
-                .filter(role -> role.equals("CUSTOMER") || role.equals("ADMIN"))
-                .map(role -> (GrantedAuthority) new SimpleGrantedAuthority("ROLE_" + role))
-                .toList();
+    /** Spring Boot adds this to its own checks. The profile is found by the subject, so it must be there. */
+    @Bean
+    OAuth2TokenValidator<Jwt> subjectIsPresent() {
+        return jwt -> StringUtils.hasText(jwt.getSubject())
+                ? OAuth2TokenValidatorResult.success()
+                : OAuth2TokenValidatorResult.failure(
+                        new OAuth2Error("invalid_token", "The token has no subject", null));
     }
 }

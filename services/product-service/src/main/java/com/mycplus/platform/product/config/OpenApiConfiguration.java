@@ -67,15 +67,15 @@ class OpenApiConfiguration {
     private static final String KEYCLOAK_SCHEME = "keycloak";
 
     private static final Map<String, List<String>> OPERATION_ERRORS = Map.ofEntries(
-            Map.entry("listProducts", List.of("400", "401", "406", "500")),
-            Map.entry("getProduct", List.of("400", "401", "404", "406", "500")),
-            Map.entry("listCategories", List.of("401", "406", "500")),
-            Map.entry("getAdminProduct", List.of("400", "401", "403", "404", "406", "500")),
-            Map.entry("createProduct", List.of("400", "401", "403", "406", "409", "415", "500")),
-            Map.entry("updateProduct", List.of("400", "401", "403", "404", "406", "409", "415", "500")),
-            Map.entry("publishProduct", List.of("400", "401", "403", "404", "406", "409", "500")),
-            Map.entry("unpublishProduct", List.of("400", "401", "403", "404", "406", "409", "500")),
-            Map.entry("archiveProduct", List.of("400", "401", "403", "404", "406", "409", "500")));
+            Map.entry("listProducts", List.of("400", "401", "406", "500", "503")),
+            Map.entry("getProduct", List.of("400", "401", "404", "406", "500", "503")),
+            Map.entry("listCategories", List.of("401", "406", "500", "503")),
+            Map.entry("getAdminProduct", List.of("400", "401", "403", "404", "406", "500", "503")),
+            Map.entry("createProduct", List.of("400", "401", "403", "406", "409", "415", "500", "503")),
+            Map.entry("updateProduct", List.of("400", "401", "403", "404", "406", "409", "415", "500", "503")),
+            Map.entry("publishProduct", List.of("400", "401", "403", "404", "406", "409", "500", "503")),
+            Map.entry("unpublishProduct", List.of("400", "401", "403", "404", "406", "409", "500", "503")),
+            Map.entry("archiveProduct", List.of("400", "401", "403", "404", "406", "409", "500", "503")));
 
     @Bean
     OpenApiCustomizer productServiceOpenApi() {
@@ -144,6 +144,7 @@ class OpenApiConfiguration {
             case "409" -> "Conflict";
             case "415" -> "UnsupportedMediaType";
             case "500" -> "InternalError";
+            case "503" -> "LoginUnavailable";
             default -> throw new IllegalArgumentException("No shared response for status " + status);
         };
     }
@@ -210,6 +211,8 @@ class OpenApiConfiguration {
                 "No acceptable response representation is available."));
         openApi.getComponents().addResponses("InternalError", problemResponse(
                 "An unexpected server error occurred. No internal details are returned."));
+        openApi.getComponents().addResponses("LoginUnavailable", problemResponse(
+                "The signing keys could not be loaded, so the token cannot be checked. Try again later."));
     }
 
     private static ApiResponse problemResponse(String description) {
