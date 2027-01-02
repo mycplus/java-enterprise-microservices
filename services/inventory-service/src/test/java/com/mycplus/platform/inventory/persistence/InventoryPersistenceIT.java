@@ -443,7 +443,7 @@ class InventoryPersistenceIT {
 
     @Test
     void reservationsAndReleasesAtTheSameTimeKeepTheInvariant() throws Exception {
-        for (int round = 0; round < 5; round++) {
+        for (int round = 0; round < 10; round++) {
             UUID product = UUID.randomUUID();
             service.createItem(product, 10, "Delivery");
             UUID releasedOrder = UUID.randomUUID();
