@@ -63,6 +63,37 @@ services:
     mem_limit: 512m
     stop_grace_period: 25s
 
+  inventory-service:
+    build:
+      context: ../..
+      dockerfile: Dockerfile
+      args:
+        SERVICE: inventory-service
+        PORT: 8082
+    image: mycplus/inventory-service:local
+    environment:
+      SPRING_PROFILES_ACTIVE: local
+      SERVER_ADDRESS: 0.0.0.0
+      INVENTORY_DB_URL: jdbc:mariadb://mariadb:3306/inventory_db
+      INVENTORY_DB_USER: inventory_app
+      INVENTORY_DB_PASSWORD: ${INVENTORY_DB_PASSWORD:?copy .env.example to .env and set INVENTORY_DB_PASSWORD}
+      KEYCLOAK_ISSUER_URI: http://localhost:8180/realms/mycplus
+      KEYCLOAK_JWK_SET_URI: http://keycloak:8080/realms/mycplus/protocol/openid-connect/certs
+    ports:
+      - "127.0.0.1:8082:8082"
+    depends_on:
+      mariadb:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8082/actuator/health/readiness"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
+      start_interval: 2s
+    mem_limit: 512m
+    stop_grace_period: 25s
+
   keycloak:
     image: quay.io/keycloak/keycloak:26.8.4
     command: ["start-dev", "--import-realm"]
@@ -103,12 +134,15 @@ services:
       MARIADB_PASSWORD: ${PRODUCT_DB_PASSWORD:?copy .env.example to .env and set PRODUCT_DB_PASSWORD}
       # Read by the script that creates user_db, not by the MariaDB entrypoint.
       USER_DB_PASSWORD: ${USER_DB_PASSWORD:?copy .env.example to .env and set USER_DB_PASSWORD}
+      # Read by the script that creates inventory_db, not by the MariaDB entrypoint.
+      INVENTORY_DB_PASSWORD: ${INVENTORY_DB_PASSWORD:?copy .env.example to .env and set INVENTORY_DB_PASSWORD}
       TZ: UTC
     ports:
       - "127.0.0.1:${PRODUCT_DB_PORT:-3306}:3306"
     volumes:
       - mariadb-data:/var/lib/mysql
       - ../mariadb/init/10-create-user-db.sh:/docker-entrypoint-initdb.d/10-create-user-db.sh:ro
+      - ../mariadb/init/11-create-inventory-db.sh:/docker-entrypoint-initdb.d/11-create-inventory-db.sh:ro
     healthcheck:
       test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
       interval: 10s
