@@ -18,7 +18,9 @@ mvnw text eol=lf
 # Windows scripts keep CRLF so cmd.exe can run them.
 *.cmd text eol=crlf
 *.bat text eol=crlf
-mvnw.cmd text eol=crlf
+# Dependabot stores this file with CRLF. Converting it makes Git report a change in every fresh clone, and then
+# nobody can switch to the tag of an article.
+mvnw.cmd -text
 
 # Binary assets and archives are never line-ending converted.
 *.png binary
