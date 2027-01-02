@@ -2,14 +2,17 @@
 
 *Securing Spring Boot Microservices with Keycloak: OAuth 2.0, JWT and Role-Based Access*
 
-The article will link to the tag `article-11`. The commit and Release are added here after publication,
-because a tag cannot contain its own commit.
+The [published article](https://www.mycplus.com/programming/java/spring-boot-keycloak-oauth2-jwt/) links to the tag `article-11`.
 
 | Item | Value |
 |---|---|
+| Tag | [`article-11`](https://github.com/mycplus/java-enterprise-microservices/tree/article-11), annotated, object `b24e7738918b22313a3eaf9c6357624ac0ae13b7` |
+| Commit | `86cce60129596076a1ae77423bfd6d8e36183c49` |
+| Tree | `f655a60be470ddd4705cb4440697f4a8190d399e` |
+| Merged | [Pull request 28](https://github.com/mycplus/java-enterprise-microservices/pull/28), 2027-01-01 23:13:34 UTC |
+| Release | [article-11](https://github.com/mycplus/java-enterprise-microservices/releases/tag/article-11) |
 | Branch | `article/11-keycloak-security` |
-| Pull request | [Pull request 28](https://github.com/mycplus/java-enterprise-microservices/pull/28) |
-| Planned article URL | https://www.mycplus.com/programming/java/spring-boot-keycloak-oauth2-jwt/ |
+| Changes | [Since `article-10`](https://github.com/mycplus/java-enterprise-microservices/compare/article-10...article-11) |
 
 ## Files shown in the article
 
