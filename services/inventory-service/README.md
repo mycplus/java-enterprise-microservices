@@ -89,7 +89,8 @@ the shared Problem Details format; the inventory codes are in
 movement table has no HTTP route yet.
 
 The `version` column exists for the optimistic comparison in the tests. The production guarded
-statements neither read nor change it. No production path reads it.
+statements neither read nor change it. The JPA read paths load the column, but no production path
+writes it.
 
 ## Reservations
 
@@ -122,8 +123,9 @@ The rules:
 - `expires_at` is stored in UTC as given. Nothing expires or confirms a reservation yet; the job comes
   in Article 19.
 - A deadlock (error 1213) rolls back the whole reservation transaction. The production path retries the
-  whole transaction up to three times; the unique `order_id` index can still produce one under heavy
-  concurrent inserts, and sorted row order removes the lock-order deadlock between products.
+  whole transaction up to three attempts (two retries); the unique `order_id` index can still produce
+  one under heavy concurrent inserts, and sorted row order removes the lock-order deadlock between
+  products.
 
 ## Choosing the update
 

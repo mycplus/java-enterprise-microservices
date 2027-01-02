@@ -277,6 +277,7 @@ class StockRaceFailureDemoIT {
         service.createItem(first, 100, "Delivery");
         service.createItem(second, 100, "Delivery");
         Instant expiresAt = Instant.now().plus(15, ChronoUnit.MINUTES);
+        int completed = 0;
 
         for (int round = 1; round <= ROUNDS; round++) {
             UUID orderOne = UUID.randomUUID();
@@ -295,12 +296,38 @@ class StockRaceFailureDemoIT {
             ReservationView one = service.findReservation(orderOne).orElseThrow();
             assertThat(one.lines()).containsExactly(
                     new ReservationLine(first, 1), new ReservationLine(second, 1));
+            completed += 2;
         }
         Integer held = jdbc.queryForObject(
                 "SELECT COUNT(*) FROM stock_reservation WHERE status = 'HELD'", Integer.class);
         assertThat(held).isEqualTo(ROUNDS * 2);
-        System.out.println("FAILURE-DEMO sorted rows: rounds=" + ROUNDS + " deadlocks=0"
-                + " orders=20 reservedFirst=20 reservedSecond=20");
+        System.out.println("FAILURE-DEMO production sorted path: rounds=" + ROUNDS
+                + " bothOrdersSucceeded=" + completed + " failures=0");
+    }
+
+    @Test
+    void rowsTakenInTheSameProductOrderDoNotDeadlock() throws Exception {
+        int deadlocks = 0;
+        int committed = 0;
+        for (int round = 1; round <= ROUNDS; round++) {
+            UUID first = UUID.randomUUID();
+            UUID second = UUID.randomUUID();
+            jdbc.update("""
+                    INSERT INTO inventory_item (product_id, on_hand, reserved, version)
+                    VALUES (?, 10, 0, 0), (?, 10, 0, 0)
+                    """, first.toString(), second.toString());
+            List<DeadlockAttempt> attempts = sortedDeadlockFreeRace(first, second);
+            assertThat(attempts).allSatisfy(attempt -> {
+                assertThat(attempt.errorCode()).isNull();
+                assertThat(attempt.outcome()).isEqualTo("committed");
+            });
+            deadlocks += (int) attempts.stream().filter(attempt -> attempt.errorCode() != null).count();
+            committed += (int) attempts.stream().filter(attempt -> attempt.outcome().equals("committed")).count();
+        }
+        assertThat(deadlocks).isZero();
+        assertThat(committed).isEqualTo(ROUNDS * 2);
+        System.out.println("FAILURE-DEMO sorted raw rows: rounds=" + ROUNDS
+                + " deadlocks=" + deadlocks + " bothCommitted=" + committed);
     }
 
     private NaiveRound naiveRace(String table, UUID product, boolean snapshotOff) throws Exception {
@@ -447,6 +474,37 @@ class StockRaceFailureDemoIT {
                 }
             });
             return List.of(one.get(30, TimeUnit.SECONDS), two.get(30, TimeUnit.SECONDS));
+        }
+        finally {
+            pool.shutdownNow();
+        }
+    }
+
+    private List<DeadlockAttempt> sortedDeadlockFreeRace(UUID first, UUID second) throws Exception {
+        CyclicBarrier start = new CyclicBarrier(2);
+        ExecutorService pool = Executors.newFixedThreadPool(2);
+        try {
+            List<Future<DeadlockAttempt>> futures = new ArrayList<>();
+            for (int index = 0; index < 2; index++) {
+                futures.add(pool.submit(() -> {
+                    try (Connection connection = connection()) {
+                        connection.setAutoCommit(false);
+                        start.await(10, TimeUnit.SECONDS);
+                        reserveRow(connection, first);
+                        reserveRow(connection, second);
+                        connection.commit();
+                        return new DeadlockAttempt("committed", null, null, null);
+                    }
+                    catch (SQLException ex) {
+                        return new DeadlockAttempt("failed", ex.getErrorCode(), ex.getSQLState(), ex.getMessage());
+                    }
+                }));
+            }
+            List<DeadlockAttempt> attempts = new ArrayList<>();
+            for (Future<DeadlockAttempt> future : futures) {
+                attempts.add(future.get(30, TimeUnit.SECONDS));
+            }
+            return attempts;
         }
         finally {
             pool.shutdownNow();

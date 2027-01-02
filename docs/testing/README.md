@@ -110,7 +110,7 @@ have fewer cores than this workspace.
 The two test-only versions change stock rows only; the comparison records their accepted orders after
 the race so that the held-lines invariant can be checked the same way for all three. The production
 guarded path stores its reservation in the transaction and retries the whole transaction up to three
-times if InnoDB reports a deadlock (1213).
+attempts (two retries) if InnoDB reports a deadlock (1213).
 
 `RealKeycloakAuthenticationIT` is the only test that starts Keycloak. It imports the checked-in realm with
 test passwords and adds a client of its own, because `mycplus-swagger` refuses password login. Inventory
@@ -147,7 +147,8 @@ through the `ProductWithCategory` read model. The JPA `version` column is not pa
 API; a stale update becomes `PRODUCT_VERSION_CONFLICT`, and the tests inspect the column in SQL.
 Inventory takes `occurred_at` from its `Clock` and `expires_at` from the caller; both are stored in UTC
 and read back explicitly as UTC. Its `version` column exists for the optimistic comparison; the
-production guarded statements do not touch it, and no production path reads it.
+production guarded statements do not touch it; the JPA read paths load the column, and nothing in
+production writes it.
 
 ## Coverage
 
