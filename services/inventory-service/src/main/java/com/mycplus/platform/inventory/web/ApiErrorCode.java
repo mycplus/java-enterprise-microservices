@@ -25,8 +25,8 @@ public enum ApiErrorCode {
     NOT_ACCEPTABLE(HttpStatus.NOT_ACCEPTABLE, "not-acceptable", "Not acceptable", Level.DEBUG),
     INVENTORY_ITEM_EXISTS(
             HttpStatus.CONFLICT, "inventory-item-exists", "Inventory item already exists", Level.INFO),
-    STOCK_BELOW_RESERVED(
-            HttpStatus.CONFLICT, "stock-below-reserved", "Stock below reserved", Level.INFO),
+    STOCK_OUT_OF_RANGE(
+            HttpStatus.CONFLICT, "stock-out-of-range", "Stock out of range", Level.INFO),
     LOGIN_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE, "login-unavailable", "Login unavailable", Level.WARN),
     UNSUPPORTED_MEDIA_TYPE(
             HttpStatus.UNSUPPORTED_MEDIA_TYPE,

@@ -176,10 +176,10 @@ class InventoryApiTest {
                         .content(adjustmentJson(-2, "Recount")))
                 .andExpect(status().isConflict())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
-                .andExpect(jsonPath("$.code").value("STOCK_BELOW_RESERVED"))
-                .andExpect(jsonPath("$.type").value("urn:mycplus:problem:stock-below-reserved"))
-                .andExpect(jsonPath("$.title").value("Stock below reserved"))
-                .andExpect(jsonPath("$.detail").value("The adjustment would leave on hand below reserved stock."));
+                .andExpect(jsonPath("$.code").value("STOCK_OUT_OF_RANGE"))
+                .andExpect(jsonPath("$.type").value("urn:mycplus:problem:stock-out-of-range"))
+                .andExpect(jsonPath("$.title").value("Stock out of range"))
+                .andExpect(jsonPath("$.detail").value("The adjustment would leave on hand below reserved stock or above 1000000."));
 
         mockMvc.perform(post("/api/v1/admin/inventory/{productId}/adjustments", productId)
                         .header("Authorization", admin)

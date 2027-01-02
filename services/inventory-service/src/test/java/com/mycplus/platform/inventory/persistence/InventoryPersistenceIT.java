@@ -5,17 +5,20 @@ import com.mycplus.platform.inventory.application.InventoryItemExistsException;
 import com.mycplus.platform.inventory.application.InventoryItemNotFoundException;
 import com.mycplus.platform.inventory.application.InventoryService;
 import com.mycplus.platform.inventory.application.ReservationNotFoundException;
-import com.mycplus.platform.inventory.application.StockBelowReservedException;
+import com.mycplus.platform.inventory.application.StockOutOfRangeException;
 import com.mycplus.platform.inventory.domain.InventoryItem;
 import com.mycplus.platform.inventory.domain.ReservationLine;
 import com.mycplus.platform.inventory.domain.ReservationStatus;
 import com.mycplus.platform.inventory.domain.ReservationView;
+import com.mycplus.platform.inventory.infrastructure.persistence.InventoryItemEntity;
+import com.mycplus.platform.inventory.infrastructure.persistence.InventoryItemJpaRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
@@ -73,6 +76,9 @@ class InventoryPersistenceIT {
 
     @Autowired
     private InventoryService service;
+
+    @Autowired
+    private InventoryItemJpaRepository items;
 
     @Autowired
     private JdbcTemplate jdbc;
@@ -216,7 +222,7 @@ class InventoryPersistenceIT {
         assertThat(held.status()).isEqualTo(ReservationStatus.HELD);
 
         assertThatThrownBy(() -> service.adjust(reservedProduct, -2, "Too much"))
-                .isInstanceOf(StockBelowReservedException.class);
+                .isInstanceOf(StockOutOfRangeException.class);
         InventoryItem unchanged = service.getItem(reservedProduct);
         assertThat(unchanged.onHand()).isEqualTo(3);
         assertThat(unchanged.reserved()).isEqualTo(2);
@@ -226,7 +232,7 @@ class InventoryPersistenceIT {
         assertThat(atLimit.onHand()).isEqualTo(2);
         assertThat(atLimit.available()).isZero();
         assertThatThrownBy(() -> service.adjust(reservedProduct, -1, "One more"))
-                .isInstanceOf(StockBelowReservedException.class);
+                .isInstanceOf(StockOutOfRangeException.class);
         assertThat(service.getItem(reservedProduct).onHand()).isEqualTo(2);
 
         UUID unknown = UUID.randomUUID();
@@ -466,6 +472,35 @@ class InventoryPersistenceIT {
             assertThat(service.findReservation(releasedOrder).orElseThrow().status())
                     .isEqualTo(ReservationStatus.RELEASED);
         }
+    }
+
+    @Test
+    void anEntityLoadedBeforeAReservationCannotOverwriteIt() {
+        UUID productId = UUID.randomUUID();
+        service.createItem(productId, 5, "Delivery");
+        InventoryItemEntity loadedEarlier = items.findById(productId).orElseThrow();
+        UUID orderId = UUID.randomUUID();
+        service.reserve(orderId, List.of(new ReservationLine(productId, 3)), Instant.now());
+
+        loadedEarlier.setReserved(1);
+        assertThatThrownBy(() -> items.saveAndFlush(loadedEarlier))
+                .isInstanceOf(OptimisticLockingFailureException.class);
+        assertThat(service.getItem(productId).reserved()).isEqualTo(3);
+
+        InventoryItemEntity loadedBeforeRelease = items.findById(productId).orElseThrow();
+        service.release(orderId);
+        assertThatThrownBy(() -> items.saveAndFlush(loadedBeforeRelease))
+                .isInstanceOf(OptimisticLockingFailureException.class);
+    }
+
+    @Test
+    void stockStopsAtTheDocumentedMaximum() {
+        UUID productId = UUID.randomUUID();
+        service.createItem(productId, InventoryService.MAX_ON_HAND - 1, "Delivery");
+        assertThat(service.adjust(productId, 1, "One more").onHand()).isEqualTo(InventoryService.MAX_ON_HAND);
+        assertThatThrownBy(() -> service.adjust(productId, 1, "Too many"))
+                .isInstanceOf(StockOutOfRangeException.class);
+        assertThat(movements(productId)).hasSize(2);
     }
 
     @Test

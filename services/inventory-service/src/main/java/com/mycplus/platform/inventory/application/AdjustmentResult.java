@@ -12,7 +12,7 @@ public record AdjustmentResult(AdjustmentOutcome outcome, InventoryItem item) {
         return new AdjustmentResult(AdjustmentOutcome.NOT_FOUND, null);
     }
 
-    public static AdjustmentResult belowReserved() {
-        return new AdjustmentResult(AdjustmentOutcome.BELOW_RESERVED, null);
+    public static AdjustmentResult outOfRange() {
+        return new AdjustmentResult(AdjustmentOutcome.OUT_OF_RANGE, null);
     }
 }

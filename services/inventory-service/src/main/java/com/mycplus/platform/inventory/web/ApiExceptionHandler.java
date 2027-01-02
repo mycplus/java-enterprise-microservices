@@ -2,7 +2,7 @@ package com.mycplus.platform.inventory.web;
 
 import com.mycplus.platform.inventory.application.InventoryItemExistsException;
 import com.mycplus.platform.inventory.application.InventoryItemNotFoundException;
-import com.mycplus.platform.inventory.application.StockBelowReservedException;
+import com.mycplus.platform.inventory.application.StockOutOfRangeException;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.ConstraintViolationException;
@@ -70,8 +70,8 @@ class ApiExceptionHandler extends ResponseEntityExceptionHandler {
 
     private static final String ITEM_NOT_FOUND_DETAIL = "No stock record exists for this product.";
     private static final String ITEM_EXISTS_DETAIL = "Stock already exists for this product.";
-    private static final String BELOW_RESERVED_DETAIL =
-            "The adjustment would leave on hand below reserved stock.";
+    private static final String OUT_OF_RANGE_DETAIL =
+            "The adjustment would leave on hand below reserved stock or above 1000000.";
 
     @ExceptionHandler(InventoryItemNotFoundException.class)
     ResponseEntity<Object> handleItemNotFound(InventoryItemNotFoundException ex, WebRequest request) {
@@ -83,9 +83,9 @@ class ApiExceptionHandler extends ResponseEntityExceptionHandler {
         return respond(ApiErrorCode.INVENTORY_ITEM_EXISTS, ITEM_EXISTS_DETAIL, new HttpHeaders(), request, ex);
     }
 
-    @ExceptionHandler(StockBelowReservedException.class)
-    ResponseEntity<Object> handleStockBelowReserved(StockBelowReservedException ex, WebRequest request) {
-        return respond(ApiErrorCode.STOCK_BELOW_RESERVED, BELOW_RESERVED_DETAIL, new HttpHeaders(), request, ex);
+    @ExceptionHandler(StockOutOfRangeException.class)
+    ResponseEntity<Object> handleStockOutOfRange(StockOutOfRangeException ex, WebRequest request) {
+        return respond(ApiErrorCode.STOCK_OUT_OF_RANGE, OUT_OF_RANGE_DETAIL, new HttpHeaders(), request, ex);
     }
 
     @ExceptionHandler(InvalidRequestException.class)

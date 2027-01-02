@@ -70,7 +70,7 @@ public class InventoryService {
         return switch (result.outcome()) {
             case ADJUSTED -> result.item();
             case NOT_FOUND -> throw new InventoryItemNotFoundException(productId);
-            case BELOW_RESERVED -> throw new StockBelowReservedException(productId);
+            case OUT_OF_RANGE -> throw new StockOutOfRangeException(productId);
         };
     }
 

@@ -404,7 +404,7 @@ components:
           - METHOD_NOT_ALLOWED
           - NOT_ACCEPTABLE
           - INVENTORY_ITEM_EXISTS
-          - STOCK_BELOW_RESERVED
+          - STOCK_OUT_OF_RANGE
           - LOGIN_UNAVAILABLE
           - UNSUPPORTED_MEDIA_TYPE
           - REQUEST_REJECTED
@@ -497,7 +497,7 @@ components:
             $ref: "#/components/schemas/ProblemDetails"
     Conflict:
       description: "Stock already exists for the product, or the adjustment would\
-        \ leave on hand below reserved stock."
+        \ leave on hand below reserved stock or above 1000000."
       headers:
         X-Correlation-ID:
           description: "Correlation identifier, also present as correlationId in an\

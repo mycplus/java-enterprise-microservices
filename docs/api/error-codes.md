@@ -41,7 +41,7 @@ without the query string. A client should decide by `code`, and by the status wh
 | `PRODUCT_VERSION_CONFLICT` | 409 | INFO | Another request changed the product after this one loaded it |
 | `INVENTORY_ITEM_NOT_FOUND` | 404 | DEBUG | No stock row exists for this product |
 | `INVENTORY_ITEM_EXISTS` | 409 | INFO | Stock is already set up for this product |
-| `STOCK_BELOW_RESERVED` | 409 | INFO | The adjustment would leave `on_hand` below `reserved` |
+| `STOCK_OUT_OF_RANGE` | 409 | INFO | The adjustment would leave `on_hand` below `reserved` or above 1,000,000 |
 | `UNAUTHENTICATED` | 401 | DEBUG | Authentication is missing, or the bearer token is invalid or expired |
 | `ACCESS_DENIED` | 403 | DEBUG | The token is valid but its role does not allow this operation |
 | `UNSUPPORTED_MEDIA_TYPE` | 415 | DEBUG | The body is not `application/json`. `Accept` names the type that works |
@@ -74,22 +74,6 @@ User Service keeps the same error shape and adds these codes:
 The two 404 codes do not disclose who owns a row. An address that belongs to another customer and an
 address that never existed produce the same status, code, title and detail pattern:
 `address <addressId> was not found`.
-
-## Inventory Service codes
-
-Inventory Service uses the common codes above and the three inventory-specific ones. Its fixed details
-are:
-
-| Code | Detail |
-|---|---|
-| `INVENTORY_ITEM_NOT_FOUND` | `No stock record exists for this product.` |
-| `INVENTORY_ITEM_EXISTS` | `Stock already exists for this product.` |
-| `STOCK_BELOW_RESERVED` | `The adjustment would leave on hand below reserved stock.` |
-
-`VALIDATION_FAILED` covers a bad `onHand`, `delta` or reason; `INVALID_REQUEST` covers a bad UUID, a
-threshold outside `0` to `1000000`, or JSON that cannot be read. Reservations and releases are
-application methods, so `InsufficientStockException` and `ReservationNotFoundException` are not HTTP
-error codes. There is no HTTP route that reserves or releases stock.
 
 ## What an error may say
 

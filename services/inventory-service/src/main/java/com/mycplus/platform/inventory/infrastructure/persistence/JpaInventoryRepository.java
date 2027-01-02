@@ -4,6 +4,7 @@ import com.mycplus.platform.inventory.application.AdjustmentResult;
 import com.mycplus.platform.inventory.application.InsufficientStockException;
 import com.mycplus.platform.inventory.application.InventoryItemExistsException;
 import com.mycplus.platform.inventory.application.InventoryRepository;
+import com.mycplus.platform.inventory.application.InventoryService;
 import com.mycplus.platform.inventory.application.ReservationNotFoundException;
 import com.mycplus.platform.inventory.domain.InventoryItem;
 import com.mycplus.platform.inventory.domain.ReservationLine;
@@ -27,9 +28,9 @@ import java.util.UUID;
 
 /**
  * The MariaDB store. Writes that can race are single guarded statements run in an explicit
- * transaction before any read of the same row; the test-only optimistic and pessimistic versions
- * live in the test sources. {@code version} is mapped for those versions: the guarded statements
- * here neither read nor change it.
+ * transaction before any read of the same row. The test-only optimistic and pessimistic versions
+ * live in the test sources. Every guarded statement raises {@code version}, so that saving an entity
+ * loaded earlier fails instead of overwriting the new counts.
  */
 @Repository
 @Profile("!test")
@@ -46,8 +47,8 @@ public class JpaInventoryRepository implements InventoryRepository {
             VALUES (?, ?, ?, ?, ?, ?)
             """;
     private static final String GUARDED_ADJUST = """
-            UPDATE inventory_item SET on_hand = on_hand + ?
-            WHERE product_id = ? AND on_hand + ? >= reserved AND on_hand + ? >= 0
+            UPDATE inventory_item SET on_hand = on_hand + ?, version = version + 1
+            WHERE product_id = ? AND on_hand + ? >= reserved AND on_hand + ? <= ?
             """;
     private static final String READ_ITEM = """
             SELECT product_id, on_hand, reserved, version FROM inventory_item WHERE product_id = ?
@@ -58,7 +59,7 @@ public class JpaInventoryRepository implements InventoryRepository {
             VALUES (?, ?, 'HELD', ?)
             """;
     private static final String GUARDED_RESERVE = """
-            UPDATE inventory_item SET reserved = reserved + ?
+            UPDATE inventory_item SET reserved = reserved + ?, version = version + 1
             WHERE product_id = ? AND on_hand - reserved >= ?
             """;
     private static final String INSERT_LINE = """
@@ -76,7 +77,7 @@ public class JpaInventoryRepository implements InventoryRepository {
             WHERE order_id = ? AND status = 'HELD'
             """;
     private static final String GUARDED_RELEASE = """
-            UPDATE inventory_item SET reserved = reserved - ?
+            UPDATE inventory_item SET reserved = reserved - ?, version = version + 1
             WHERE product_id = ? AND reserved >= ?
             """;
 
@@ -120,11 +121,12 @@ public class JpaInventoryRepository implements InventoryRepository {
     @Override
     public AdjustmentResult adjust(UUID productId, int delta, String reason, Instant occurredAt) {
         return transactions.execute(status -> {
-            int changed = jdbc.update(GUARDED_ADJUST, delta, productId.toString(), delta, delta);
+            int changed = jdbc.update(GUARDED_ADJUST, delta, productId.toString(), delta, delta,
+                    InventoryService.MAX_ON_HAND);
             if (changed == 0) {
                 Integer existing = jdbc.queryForObject(ITEM_EXISTS, Integer.class, productId.toString());
                 return existing != null && existing > 0
-                        ? AdjustmentResult.belowReserved()
+                        ? AdjustmentResult.outOfRange()
                         : AdjustmentResult.notFound();
             }
             InventoryItem item = readItem(productId)

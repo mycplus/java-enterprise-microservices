@@ -4,6 +4,7 @@ import com.mycplus.platform.inventory.application.AdjustmentResult;
 import com.mycplus.platform.inventory.application.InsufficientStockException;
 import com.mycplus.platform.inventory.application.InventoryItemExistsException;
 import com.mycplus.platform.inventory.application.InventoryRepository;
+import com.mycplus.platform.inventory.application.InventoryService;
 import com.mycplus.platform.inventory.application.ReservationNotFoundException;
 import com.mycplus.platform.inventory.domain.InventoryItem;
 import com.mycplus.platform.inventory.domain.ReservationLine;
@@ -54,8 +55,8 @@ public class InMemoryInventoryRepository implements InventoryRepository {
             return AdjustmentResult.notFound();
         }
         int newOnHand = item.onHand() + delta;
-        if (newOnHand < item.reserved() || newOnHand < 0) {
-            return AdjustmentResult.belowReserved();
+        if (newOnHand < item.reserved() || newOnHand > InventoryService.MAX_ON_HAND) {
+            return AdjustmentResult.outOfRange();
         }
         InventoryItem adjusted = new InventoryItem(productId, newOnHand, item.reserved(), item.version());
         items.put(productId, adjusted);

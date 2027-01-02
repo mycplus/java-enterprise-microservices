@@ -196,6 +196,21 @@ class StockRaceFailureDemoIT {
     }
 
     @Test
+    void savingACalculatedTotalOversellsAndTheCheckConstraintSeesNothing() throws Exception {
+        for (int round = 1; round <= ROUNDS; round++) {
+            UUID product = UUID.randomUUID();
+            jdbc.update("INSERT INTO naive_checked (product_id, on_hand, reserved) VALUES (?, 1, 0)",
+                    product.toString());
+            NaiveRound result = naiveRace("naive_checked", product, true, true);
+
+            assertThat(result.accepted()).isEqualTo(2);
+            assertThat(result.reserved()).isEqualTo(1);
+        }
+        System.out.println("FAILURE-DEMO calculated total, snapshot off: rounds=" + ROUNDS
+                + " acceptedOrders=2 finalReserved=1 onHand=1");
+    }
+
+    @Test
     void jdbcTemplateMaps1020ToUncategorizedSqlExceptionNotAnOptimisticLockFailure() {
         int rounds = 0;
         for (int round = 1; round <= ROUNDS; round++) {
@@ -331,6 +346,12 @@ class StockRaceFailureDemoIT {
     }
 
     private NaiveRound naiveRace(String table, UUID product, boolean snapshotOff) throws Exception {
+        return naiveRace(table, product, snapshotOff, false);
+    }
+
+    /** With {@code writeTotal}, the update stores the number calculated in Java, as saving an entity does. */
+    private NaiveRound naiveRace(
+            String table, UUID product, boolean snapshotOff, boolean writeTotal) throws Exception {
         CyclicBarrier bothRead = new CyclicBarrier(2);
         CountDownLatch t2Committed = new CountDownLatch(1);
         ExecutorService pool = Executors.newFixedThreadPool(2);
@@ -351,7 +372,8 @@ class StockRaceFailureDemoIT {
                             insertReservation(connection, product);
                         }
                         try (PreparedStatement update = connection.prepareStatement(
-                                "UPDATE " + table + " SET reserved = reserved + 1 WHERE product_id = ?")) {
+                                "UPDATE " + table + " SET reserved = " + (writeTotal ? stock[1] + 1 : "reserved + 1")
+                                        + " WHERE product_id = ?")) {
                             update.setString(1, product.toString());
                             update.executeUpdate();
                         }
@@ -381,7 +403,8 @@ class StockRaceFailureDemoIT {
                             insertReservation(connection, product);
                         }
                         try (PreparedStatement update = connection.prepareStatement(
-                                "UPDATE " + table + " SET reserved = reserved + 1 WHERE product_id = ?")) {
+                                "UPDATE " + table + " SET reserved = " + (writeTotal ? stock[1] + 1 : "reserved + 1")
+                                        + " WHERE product_id = ?")) {
                             update.setString(1, product.toString());
                             update.executeUpdate();
                         }
