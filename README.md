@@ -167,13 +167,14 @@ addresses in `user_db`; Inventory Service keeps stock, reservations and stock mo
 | 09 | [Spring Data JPA, Hibernate and the N+1 problem](https://www.mycplus.com/programming/java/spring-data-jpa-hibernate-mariadb/) | [article-09](https://github.com/mycplus/java-enterprise-microservices/tree/article-09) | [Release](https://github.com/mycplus/java-enterprise-microservices/releases/tag/article-09) |
 | 10 | [Dockerfile, Docker Compose and health checks](https://www.mycplus.com/software-development/devops/dockerize-spring-boot-docker-compose/) | [article-10](https://github.com/mycplus/java-enterprise-microservices/tree/article-10) | [Release](https://github.com/mycplus/java-enterprise-microservices/releases/tag/article-10) |
 | 11 | [Login, roles and JWT with Keycloak](https://www.mycplus.com/programming/java/spring-boot-keycloak-oauth2-jwt/) | [article-11](https://github.com/mycplus/java-enterprise-microservices/tree/article-11) | [Release](https://github.com/mycplus/java-enterprise-microservices/releases/tag/article-11) |
+| 12 | [Stock that is never sold twice](https://www.mycplus.com/programming/java/prevent-overselling-spring-boot-locking/) | [article-12-v1.1](https://github.com/mycplus/java-enterprise-microservices/tree/article-12-v1.1) | [Release](https://github.com/mycplus/java-enterprise-microservices/releases/tag/article-12-v1.1) |
 
 To look at the project as it was for an article, check out its tag:
 
 ```text
 git clone https://github.com/mycplus/java-enterprise-microservices.git
 cd java-enterprise-microservices
-git switch --detach article-11
+git switch --detach article-12-v1.1
 ```
 
 ## What the application does

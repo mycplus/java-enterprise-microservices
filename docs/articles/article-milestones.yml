@@ -178,3 +178,23 @@ articles:
     article_url: https://www.mycplus.com/programming/java/spring-boot-keycloak-oauth2-jwt/
     source_manifest: docs/articles/11-keycloak-security/source-manifest.md
     corrections: []
+  - article_id: "12"
+    title: "Preventing Overselling in Spring Boot: Optimistic, Pessimistic and Conditional Updates"
+    slug: prevent-overselling-spring-boot-locking
+    branch: article/12-inventory-concurrency
+    tag: article-12
+    compare_base: article-11
+    commit_sha: 57609d95f6a4b9f22fea1f05f922e3baf327bc2e
+    merged_at: "2027-01-02T19:47:30Z"
+    pull_request_url: https://github.com/mycplus/java-enterprise-microservices/pull/30
+    release_url: https://github.com/mycplus/java-enterprise-microservices/releases/tag/article-12
+    verified_on: "2027-01-02"
+    tests: 390 passed with ./mvnw -B -ntp verify
+    article_url: https://www.mycplus.com/programming/java/prevent-overselling-spring-boot-locking/
+    source_manifest: docs/articles/12-inventory-concurrency/source-manifest.md
+    corrections:
+      - tag: article-12-v1.1
+        commit_sha: 428cb526df72969a75649cd57f1637518ee4e5f9
+        pull_request_url: https://github.com/mycplus/java-enterprise-microservices/pull/32
+        release_url: https://github.com/mycplus/java-enterprise-microservices/releases/tag/article-12-v1.1
+        reason: git switch to another tag failed after a fresh clone
