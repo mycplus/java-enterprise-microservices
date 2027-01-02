@@ -87,6 +87,16 @@ docker compose --env-file .env -f infra/compose/compose.yaml exec mariadb \
 
 Both scripts are safe to run again. Flyway creates the tables when the service starts.
 
+The Keycloak realm also gained the 8082 redirect in Article 12. A Keycloak started by Article 11
+keeps the old realm in its development volume, so reset only that volume. It holds demo logins, not
+your product or user data:
+
+```bash
+docker compose --env-file .env -f infra/compose/compose.yaml rm -sf keycloak
+docker volume rm mycplus_keycloak-data
+docker compose --env-file .env -f infra/compose/compose.yaml up -d --build --wait
+```
+
 To run a service with Maven instead, start only MariaDB and Keycloak. `docker compose up` without a
 service name starts the application containers too, and takes ports 8080, 8081 and 8082:
 
