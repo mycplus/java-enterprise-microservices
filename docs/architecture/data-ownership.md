@@ -127,20 +127,8 @@ Keycloak credentials, roles and sessions are never stored in `user_db`.
 The migrations are
 [`V1__create_inventory_schema.sql`](../../services/inventory-service/src/main/resources/db/migration/V1__create_inventory_schema.sql)
 and [`V2__seed_inventory_item.sql`](../../services/inventory-service/src/main/resources/db/migration/V2__seed_inventory_item.sql).
-`inventory_item` has a UUID `product_id`, `on_hand`, `reserved` and `version`, with
-`on_hand >= reserved >= 0` and `reserved >= 0` as check constraints. `stock_reservation` has a UUID id,
-a unique `order_id`, a status of `HELD` or `RELEASED`, and `expires_at`. One reservation has many
-`stock_reservation_line` rows, each with a quantity greater than zero; the only foreign key in the
-schema is from a line to its reservation. `stock_movement` records every setup and adjustment with the
-signed `delta`, `on_hand_after`, the required reason and `occurred_at`. It was added to the target
-model in Article 12 because BR-15 asks for a record of every adjustment and the earlier tables had no
-place for it. `product_id` on movements and reservation lines is a plain reference: Product is another
-schema, and the audit trail is not a child of the current stock row.
-
-The `version` column is there for the optimistic comparison in the article's tests. The production
-guarded updates do not read or change it. The seed gives product `00000000-0000-0000-0000-000000000001`
-five units and an `Initial stock` movement, so the local stack has something to show at the lowest
-default low-stock threshold.
+`stock_movement` records every change to `on_hand` with its reason (BR-15). Every update raises `version`, so that an
+entity loaded earlier cannot be saved over it.
 
 ### Order
 

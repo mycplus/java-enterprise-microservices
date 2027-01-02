@@ -27,10 +27,8 @@ adds health checks and a memory limit, and checks the image in CI.
 Article 11 adds the login. Keycloak signs people in, and the admin routes of Product Service now need the
 `ADMIN` role. User Service is new: customers keep their profile and addresses there, in its own `user_db`.
 The product catalog stays open to everyone. Docker Compose runs all of it.
-Article 12 adds Inventory Service on port 8082 with its own `inventory_db`. It keeps stock, records every
-adjustment with a reason, and reserves stock for an order all or nothing. The stock race is proved first
-with a test, then fixed with one guarded update; optimistic and pessimistic versions are measured against
-the same race. Reservations are application methods for now, because Order Service arrives in Article 13.
+Article 12 adds Inventory Service. It keeps stock and reserves it for orders, without selling the last unit twice.
+Order Service will call it from Article 13.
 
 The [series page](https://www.mycplus.com/programming/java/java-enterprise-microservices-tutorial/) lists all
 28 articles, published and planned.
@@ -128,26 +126,12 @@ and `DEMO_ADMIN_PASSWORD` in `.env`. The Keycloak admin console is at `http://lo
 To check the whole login from a shell, run `python3 infra/keycloak/check-login.py`. It signs in both demo
 users and calls all three services, including a stock adjustment that needs the `ADMIN` role.
 
-With the stack running, the seeded desk (product `00000000-0000-0000-0000-000000000001`) has five units.
-The public route says only whether stock is available:
-
-```bash
-curl http://localhost:8082/api/v1/inventory/00000000-0000-0000-0000-000000000001/availability
-```
-
-For exact counts, sign in as `admin` at `http://localhost:8082/swagger-ui.html` and use
-`POST /api/v1/admin/inventory`, `POST /api/v1/admin/inventory/{productId}/adjustments` or
-`GET /api/v1/admin/inventory/low-stock`. Every adjustment needs a reason and writes a `stock_movement`
-row. Reservations have no HTTP route yet, so the race runs as a test:
+Inventory Service has five desks in stock (product `00000000-0000-0000-0000-000000000001`). To see two orders race for
+the last unit, run the demo. It starts its own MariaDB:
 
 ```bash
 ./mvnw -B -ntp -pl services/inventory-service -Dit.test=StockRaceFailureDemoIT verify
 ```
-
-It starts its own MariaDB container, runs each race ten times and prints what happened: error 1020 with
-the project's default settings, two orders for one unit when snapshot isolation is off, and the row-order
-deadlock. `ReservationLockingIT` runs the same race through the guarded update and the test-only
-optimistic and pessimistic versions.
 
 Request a page of products, check health and send a bad page size:
 

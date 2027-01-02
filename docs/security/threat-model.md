@@ -23,7 +23,7 @@ covers Keycloak, Product Service, User Service and Inventory Service on a local 
 | A customer reads stock counts | The public availability route answers only `available`, never a count; exact counts and changes need `ADMIN` | Anyone can learn whether a product has stock. That is the point of the route |
 | Two orders buy the same last unit | One guarded `UPDATE` per line with `on_hand - reserved >= ?`; a check constraint keeps `on_hand >= reserved >= 0`; reservations are all or none | Reservations have no expiry job yet (Article 19) and no HTTP route or service token yet (Article 13) |
 | An administrator changes stock without a reason | The reason is required and every setup or adjustment writes a `stock_movement` row | The movement does not record which administrator made the change |
-| An adjustment lowers stock below what orders hold | The guarded update refuses it with `409 STOCK_BELOW_RESERVED`; the check constraint is the last guard | A future confirmation step that consumes reserved units needs the same care |
+| An adjustment lowers stock below what orders hold | The guarded update refuses it with `409 STOCK_OUT_OF_RANGE`; the check constraint is the last guard | A future confirmation step that consumes reserved units needs the same care |
 | Identity headers such as `X-User-Id` are forged | No code reads them | The gateway in Article 15 must not change that |
 | A stolen access token | Five-minute lifetime; tokens are never logged | It cannot be withdrawn. A disabled user keeps access until the token expires |
 | A stolen authorization code | PKCE, exact redirect addresses, no implicit or password login | Plain HTTP. TLS comes with the gateway in Article 15 |
