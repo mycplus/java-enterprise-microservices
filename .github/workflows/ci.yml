@@ -20,6 +20,12 @@ jobs:
         with:
           persist-credentials: false
 
+      # A file stored with the wrong line endings looks changed in every clone, and git switch then stops.
+      - name: Check stored line endings
+        run: |
+          git add --renormalize .
+          git diff --cached --exit-code --stat
+
       - name: Set up Temurin JDK 25
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
