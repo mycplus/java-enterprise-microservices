@@ -35,6 +35,8 @@
     <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
     <springdoc.version>3.3.1</springdoc.version>
     <jacoco.version>0.8.16</jacoco.version>
+    <!-- JaCoCo fills this in. It must exist when JaCoCo is skipped. -->
+    <argLine/>
   </properties>
 
   <dependencyManagement>
@@ -83,12 +85,31 @@
         </executions>
       </plugin>
       <plugin>
+        <!-- Sets ${org.mockito:mockito-core:jar} to the path of the Mockito jar. -->
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-dependency-plugin</artifactId>
+        <executions>
+          <execution>
+            <goals>
+              <goal>properties</goal>
+            </goals>
+          </execution>
+        </executions>
+      </plugin>
+      <plugin>
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-surefire-plugin</artifactId>
+        <configuration>
+          <!-- Java must start with Mockito. Attaching it later fails on some computers, WSL among them. -->
+          <argLine>@{argLine} "-javaagent:${org.mockito:mockito-core:jar}" -Xshare:off</argLine>
+        </configuration>
       </plugin>
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-failsafe-plugin</artifactId>
+        <configuration>
+          <argLine>@{argLine} "-javaagent:${org.mockito:mockito-core:jar}" -Xshare:off</argLine>
+        </configuration>
         <executions>
           <execution>
             <goals>
