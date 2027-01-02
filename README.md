@@ -27,6 +27,10 @@ adds health checks and a memory limit, and checks the image in CI.
 Article 11 adds the login. Keycloak signs people in, and the admin routes of Product Service now need the
 `ADMIN` role. User Service is new: customers keep their profile and addresses there, in its own `user_db`.
 The product catalog stays open to everyone. Docker Compose runs all of it.
+Article 12 adds Inventory Service on port 8082 with its own `inventory_db`. It keeps stock, records every
+adjustment with a reason, and reserves stock for an order all or nothing. The stock race is proved first
+with a test, then fixed with one guarded update; optimistic and pessimistic versions are measured against
+the same race. Reservations are application methods for now, because Order Service arrives in Article 13.
 
 The [series page](https://www.mycplus.com/programming/java/java-enterprise-microservices-tutorial/) lists all
 28 articles, published and planned.
@@ -40,28 +44,32 @@ root:
 
 From Article 08 onward, the build starts disposable `mariadb:12.3.4` containers for the schema tests,
 the shared-table failure demo and the JPA persistence tests. From Article 11 it also starts one
-disposable Keycloak container for the real login test. To start the stack in Compose:
+disposable Keycloak container for the real login test. Article 12 adds MariaDB containers for the
+inventory schema, the stock race failure demos and the locking comparison. To start the stack in Compose:
 
 ```bash
 cp .env.example .env
 docker compose --env-file .env -f infra/compose/compose.yaml up -d --build --wait --wait-timeout 300
 curl 'http://localhost:8080/api/v1/products?size=3&sort=PRICE_ASC'
 curl http://localhost:8081/actuator/health/readiness
+curl http://localhost:8082/actuator/health/readiness
 ```
 
 `--build` matters when you switch to another article or change the code. Without it, Compose starts the
 image it built before. The images
 take a few minutes the first time. After that, the stack is usually ready in one to two minutes.
 
-**Coming from Article 10?** Your `.env` has no User Service or Keycloak values yet, and MariaDB creates
-`user_db` only when its volume is empty. The easiest way is a fresh start, which deletes the local data:
+**Coming from an earlier article?** Your `.env` may lack the values a new service needs, and MariaDB
+creates `user_db` and `inventory_db` only when its volume is empty. The easiest way is a fresh start,
+which deletes the local data:
 
 ```bash
 cp .env.example .env
 docker compose --env-file .env -f infra/compose/compose.yaml down -v
 ```
 
-To keep the product data, copy the new lines from `.env.example` into `.env`, and then create `user_db`:
+To keep your data, copy the missing lines from `.env.example` into `.env`, then create the new schema.
+From Article 10, that is `user_db`:
 
 ```bash
 docker compose --env-file .env -f infra/compose/compose.yaml up -d --wait mariadb
@@ -69,8 +77,18 @@ docker compose --env-file .env -f infra/compose/compose.yaml exec mariadb \
   sh /docker-entrypoint-initdb.d/10-create-user-db.sh
 ```
 
+From Article 11, the existing volume only needs `inventory_db`:
+
+```bash
+docker compose --env-file .env -f infra/compose/compose.yaml up -d --wait mariadb
+docker compose --env-file .env -f infra/compose/compose.yaml exec mariadb \
+  sh /docker-entrypoint-initdb.d/11-create-inventory-db.sh
+```
+
+Both scripts are safe to run again. Flyway creates the tables when the service starts.
+
 To run a service with Maven instead, start only MariaDB and Keycloak. `docker compose up` without a
-service name starts the application containers too, and takes ports 8080 and 8081:
+service name starts the application containers too, and takes ports 8080, 8081 and 8082:
 
 ```bash
 set -a; source .env; set +a
@@ -78,8 +96,9 @@ docker compose --env-file .env -f infra/compose/compose.yaml up -d --wait mariad
 ./mvnw -B -ntp -pl services/product-service spring-boot:run -Dspring-boot.run.profiles=local
 ```
 
-For User Service use `-pl services/user-service` in the last command. The product catalog works without
-Keycloak; everything that needs a login does not.
+For User Service use `-pl services/user-service` in the last command, and for Inventory Service
+`-pl services/inventory-service`. The product catalog and the inventory availability route work
+without Keycloak; everything that needs a login does not.
 
 The application runs Flyway at startup and checks the JPA mapping with `ddl-auto=validate`. The
 `db-migrate` profile can still apply the migrations from a shell without starting the application.
@@ -89,14 +108,36 @@ applies the migrations again. The Maven build starts its own disposable containe
 Compose volume.
 
 Open `http://localhost:8080/swagger-ui.html` for Product Service and
-`http://localhost:8081/swagger-ui.html` for User Service. Use `localhost`, not `127.0.0.1`: the
+`http://localhost:8081/swagger-ui.html` for User Service, and `http://localhost:8082/swagger-ui.html`
+for Inventory Service. Use `localhost`, not `127.0.0.1`: the
 Keycloak only sends you back to the exact addresses in the realm file. Click **Authorize**, leave
 `client_secret` empty, and sign in as `customer` or `admin`. Their passwords are `DEMO_CUSTOMER_PASSWORD`
 and `DEMO_ADMIN_PASSWORD` in `.env`. The Keycloak admin console is at `http://localhost:8180`, with the
 `KEYCLOAK_ADMIN_` values.
 
 To check the whole login from a shell, run `python3 infra/keycloak/check-login.py`. It signs in both demo
-users and calls both services.
+users and calls all three services, including a stock adjustment that needs the `ADMIN` role.
+
+With the stack running, the seeded desk (product `00000000-0000-0000-0000-000000000001`) has five units.
+The public route says only whether stock is available:
+
+```bash
+curl http://localhost:8082/api/v1/inventory/00000000-0000-0000-0000-000000000001/availability
+```
+
+For exact counts, sign in as `admin` at `http://localhost:8082/swagger-ui.html` and use
+`POST /api/v1/admin/inventory`, `POST /api/v1/admin/inventory/{productId}/adjustments` or
+`GET /api/v1/admin/inventory/low-stock`. Every adjustment needs a reason and writes a `stock_movement`
+row. Reservations have no HTTP route yet, so the race runs as a test:
+
+```bash
+./mvnw -B -ntp -pl services/inventory-service -Dit.test=StockRaceFailureDemoIT verify
+```
+
+It starts its own MariaDB container, runs each race ten times and prints what happened: error 1020 with
+the project's default settings, two orders for one unit when snapshot isolation is off, and the row-order
+deadlock. `ReservationLockingIT` runs the same race through the guarded update and the test-only
+optimistic and pessimistic versions.
 
 Request a page of products, check health and send a bad page size:
 
@@ -113,9 +154,11 @@ and the `.env` values; the `test` profile uses fixtures without a database. Admi
 `/api/v1/admin/**` need an access token with the `ADMIN` realm role; the public catalog needs no token.
 The ports stay on `127.0.0.1`; inside Compose each service listens on `0.0.0.0` only for the other
 containers. See the [Product Service README](services/product-service/README.md) for catalog endpoints
-and sample data and the [User Service README](services/user-service/README.md) for the profile and
-address API. Product Service stores its catalog in `product_db`; User Service stores profiles and
-addresses in `user_db`; Keycloak keeps users, passwords and roles in its own development database.
+and sample data, the [User Service README](services/user-service/README.md) for the profile and address
+API, and the [Inventory Service README](services/inventory-service/README.md) for stock, adjustments and
+reservations. Product Service stores its catalog in `product_db`; User Service stores profiles and
+addresses in `user_db`; Inventory Service keeps stock, reservations and stock movements in
+`inventory_db`. Keycloak keeps users, passwords and roles in its own development database.
 
 | No. | Article | Code | Release |
 |---:|---|---|---|
@@ -166,9 +209,9 @@ processing and no cloud deployment.
 - [Data ownership and schemas](docs/architecture/data-ownership.md) maps each table to one service and
   shows the ER diagrams.
 - [Decision records](docs/adr/README.md) give the reasons behind the main choices.
-- [OpenAPI contracts](contracts/openapi/README.md) and the [Product Service contract](contracts/openapi/product-service.yaml)
-  and [User Service contract](contracts/openapi/user-service.yaml) describe the APIs and how generated
-  docs are compared with the reviewed files.
+- [OpenAPI contracts](contracts/openapi/README.md), the [Product Service contract](contracts/openapi/product-service.yaml),
+  the [User Service contract](contracts/openapi/user-service.yaml) and the [Inventory Service contract](contracts/openapi/inventory-service.yaml)
+  describe the APIs and how generated docs are compared with the reviewed files.
 - [API error codes](docs/api/error-codes.md) and [API versioning](docs/api/versioning.md) define the
   shared error format and change rules.
 - [Permission matrix](docs/security/permission-matrix.md) and [threat model](docs/security/threat-model.md)

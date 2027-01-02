@@ -115,7 +115,7 @@ V1 creates `category`, `product` and Flyway's `flyway_schema_history`, including
 foreign keys, checks and indexes. V2 inserts the six base categories. The `local` profile also saves
 the twelve sample products once, when the product table is empty. Running the migration command again,
 or starting the application again, reports that the schema is up to date. Reset the local data and stop
-both services with:
+the stack with:
 
 ```bash
 docker compose --env-file .env -f infra/compose/compose.yaml down -v

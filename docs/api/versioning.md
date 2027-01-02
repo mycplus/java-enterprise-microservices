@@ -34,6 +34,13 @@ User Service has its own contract, [`user-service.yaml`](../../contracts/openapi
 at version `1.0.0`. It requires `CUSTOMER` for its `/api/v1/users/me/**` operations and derives the
 profile from the token subject.
 
+Inventory Service has its own contract, [`inventory-service.yaml`](../../contracts/openapi/inventory-service.yaml),
+at version `1.0.0`. `GET /api/v1/inventory/{productId}/availability` is anonymous and returns only
+whether stock is available. The `/api/v1/admin/inventory/**` operations require `ADMIN`; exact counts
+and the audit trail are admin-only. Reservations and releases have no HTTP route in this article, so
+they are not part of the contract. The same Problem Details format, error `code` values, correlation
+header and `LOGIN_UNAVAILABLE` response apply.
+
 ## Additive changes that stay in v1
 
 - A new endpoint under `/api/v1`.

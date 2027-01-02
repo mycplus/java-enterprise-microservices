@@ -1,6 +1,6 @@
 # API Error Codes
 
-Product Service and User Service answer every error with
+Product Service, User Service and Inventory Service answer every error with
 [Problem Details (RFC 9457)](https://www.rfc-editor.org/rfc/rfc9457.html) and the content type
 `application/problem+json`.
 
@@ -39,6 +39,9 @@ without the query string. A client should decide by `code`, and by the status wh
 | `SKU_CONFLICT` | 409 | INFO | Another product has this SKU |
 | `PRODUCT_STATE_CONFLICT` | 409 | INFO | The product's status does not allow the change |
 | `PRODUCT_VERSION_CONFLICT` | 409 | INFO | Another request changed the product after this one loaded it |
+| `INVENTORY_ITEM_NOT_FOUND` | 404 | DEBUG | No stock row exists for this product |
+| `INVENTORY_ITEM_EXISTS` | 409 | INFO | Stock is already set up for this product |
+| `STOCK_BELOW_RESERVED` | 409 | INFO | The adjustment would leave `on_hand` below `reserved` |
 | `UNAUTHENTICATED` | 401 | DEBUG | Authentication is missing, or the bearer token is invalid or expired |
 | `ACCESS_DENIED` | 403 | DEBUG | The token is valid but its role does not allow this operation |
 | `UNSUPPORTED_MEDIA_TYPE` | 415 | DEBUG | The body is not `application/json`. `Accept` names the type that works |
@@ -72,6 +75,22 @@ The two 404 codes do not disclose who owns a row. An address that belongs to ano
 address that never existed produce the same status, code, title and detail pattern:
 `address <addressId> was not found`.
 
+## Inventory Service codes
+
+Inventory Service uses the common codes above and the three inventory-specific ones. Its fixed details
+are:
+
+| Code | Detail |
+|---|---|
+| `INVENTORY_ITEM_NOT_FOUND` | `No stock record exists for this product.` |
+| `INVENTORY_ITEM_EXISTS` | `Stock already exists for this product.` |
+| `STOCK_BELOW_RESERVED` | `The adjustment would leave on hand below reserved stock.` |
+
+`VALIDATION_FAILED` covers a bad `onHand`, `delta` or reason; `INVALID_REQUEST` covers a bad UUID, a
+threshold outside `0` to `1000000`, or JSON that cannot be read. Reservations and releases are
+application methods, so `InsufficientStockException` and `ReservationNotFoundException` are not HTTP
+error codes. There is no HTTP route that reserves or releases stock.
+
 ## What an error may say
 
 - An error never repeats a value the client sent, except an id and the path.
@@ -88,7 +107,7 @@ header, in the error body and in the log.
 
 ## Authentication and authorization errors
 
-Requests rejected by Spring Security never reach a controller. Both services use an
+Requests rejected by Spring Security never reach a controller. All three services use an
 `AuthenticationEntryPoint` and an `AccessDeniedHandler` that write the same Problem Details body,
 with `type`, `title`, `status`, `detail`, `instance`, `code` and `correlationId`, and the
 `X-Correlation-ID` response header. The body contains no token, claim, header value or exception

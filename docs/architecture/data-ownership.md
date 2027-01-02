@@ -2,8 +2,8 @@
 
 **Status:** Target logical model for the six business services. `product_db` is the first executable
 schema from Article 08 and is mapped by the Product Service runtime from Article 09. Article 11 adds
-`user_db`. The other
-four business schemas are added with their owning services.
+`user_db`; Article 12 adds `inventory_db`. The other
+three business schemas are added with their owning services.
 
 Each service owns one schema and one database user. The local MariaDB server hosts several
 schemas, but that is a deployment choice: a schema has one writer, and no service reads another
@@ -19,7 +19,7 @@ service's tables. There are no cross-schema foreign keys, views, triggers or joi
 |---|---|---|---|
 | User | `user_db` | `customer_profile`, `customer_address` | Built in Article 11. Keycloak owns credentials and roles. User stores the subject link only |
 | Product | `product_db` | `category`, `product` | Schema built in Article 08 and mapped in Article 09; no stock or order columns |
-| Inventory | `inventory_db` | `inventory_item`, `stock_reservation`, `stock_reservation_line` | Stock and reservations; `product_id` is a reference |
+| Inventory | `inventory_db` | `inventory_item`, `stock_reservation`, `stock_reservation_line`, `stock_movement` | Built in Article 12. Stock, reservations and the adjustment audit; `product_id` is a reference |
 | Order | `order_db` | `orders`, `order_line`, `order_status_history` | Lines, history and snapshots; no Product or User foreign keys |
 | Payment | `payment_db` | `payment`, `refund` | Provider references only; no card data and no Order foreign key |
 | Notification | `notification_db` | `notification` | Recipient copied from the order; no Order foreign key |
@@ -57,8 +57,8 @@ User Service and keeps its own copy of the contact and address values.
 ## ER diagrams
 
 Each diagram shows only relationships inside its own schema. Reference lines between services are
-deliberately absent. User, Inventory, Order and Payment show the target tables for their owning
-articles; Product is the schema executed by Article 08.
+deliberately absent. Product, User and Inventory are the schemas executed by their articles; Order and
+Payment show the target tables for their owning articles.
 
 ### Product
 
@@ -120,9 +120,27 @@ Keycloak credentials, roles and sessions are never stored in `user_db`.
 
 ### Inventory
 
-![ER diagram: inventory_item has on_hand and reserved; one reservation has many lines. product_id is an opaque reference.](diagrams/database-inventory.svg)
+![ER diagram: inventory_item has on_hand, reserved and version; one reservation has many lines; stock_movement records each adjustment. product_id is an opaque reference.](diagrams/database-inventory.svg)
 
-*Figure 4. Inventory owns stock and reservations. It stores product_id as a reference, with no Product price or name.*
+*Figure 4. Inventory owns stock, reservations and adjustment history. It stores product_id as a reference, with no Product price or name.*
+
+The migrations are
+[`V1__create_inventory_schema.sql`](../../services/inventory-service/src/main/resources/db/migration/V1__create_inventory_schema.sql)
+and [`V2__seed_inventory_item.sql`](../../services/inventory-service/src/main/resources/db/migration/V2__seed_inventory_item.sql).
+`inventory_item` has a UUID `product_id`, `on_hand`, `reserved` and `version`, with
+`on_hand >= reserved >= 0` and `reserved >= 0` as check constraints. `stock_reservation` has a UUID id,
+a unique `order_id`, a status of `HELD` or `RELEASED`, and `expires_at`. One reservation has many
+`stock_reservation_line` rows, each with a quantity greater than zero; the only foreign key in the
+schema is from a line to its reservation. `stock_movement` records every setup and adjustment with the
+signed `delta`, `on_hand_after`, the required reason and `occurred_at`. It was added to the target
+model in Article 12 because BR-15 asks for a record of every adjustment and the earlier tables had no
+place for it. `product_id` on movements and reservation lines is a plain reference: Product is another
+schema, and the audit trail is not a child of the current stock row.
+
+The `version` column is there for the optimistic comparison in the article's tests. The production
+guarded updates do not read or change it. The seed gives product `00000000-0000-0000-0000-000000000001`
+five units and an `Initial stock` movement, so the local stack has something to show at the lowest
+default low-stock threshold.
 
 ### Order
 
@@ -150,6 +168,10 @@ sample products once when the table is empty.
 
 Article 11 adds `user_db` and its V1 migration. `infra/mariadb/init/10-create-user-db.sh` creates the schema
 and its user when the MariaDB volume is empty, and can be run by hand on an older volume.
+
+Article 12 adds `inventory_db` with V1 and V2. `infra/mariadb/init/11-create-inventory-db.sh` creates the
+schema and its user when the volume is empty, and can be run by hand on an older volume. The seed is a
+migration, so it is applied once to a new schema and is not part of the `local` profile.
 
 Keycloak does not use this MariaDB. Keycloak 26.8 supports MariaDB 11.8 and older long-term releases, not
 12.3, and creating its tables there took over ten minutes on a slow disk. In the local stack it keeps its
