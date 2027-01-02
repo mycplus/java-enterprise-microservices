@@ -90,7 +90,7 @@ The complete field rules and responses are in the
 ## Errors and contract
 
 Every error is a Problem Details body with a stable `code` and a `correlationId`, in the same shape as
-Product Service. [API error codes](../../docs/api/error-codes.md) lists both services' codes.
+Product Service. [API error codes](../../docs/api/error-codes.md) lists all services' codes.
 
 - 401 `UNAUTHENTICATED` for a missing, malformed, expired, wrong-issuer, wrong-audience, wrong-key or
   `alg:none` token, and for a token without a subject. The response carries `WWW-Authenticate`.

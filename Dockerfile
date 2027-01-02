@@ -1,5 +1,5 @@
 # The first image has the JDK and builds one service's jar. The second image runs it.
-# Build with --build-arg SERVICE=product-service or SERVICE=user-service (and PORT).
+# Build with --build-arg SERVICE=product-service, user-service or inventory-service (and PORT).
 FROM eclipse-temurin:25.0.5.1_2-jdk-noble AS build
 ARG SERVICE=product-service
 WORKDIR /workspace
@@ -10,6 +10,7 @@ COPY .mvn/ .mvn/
 COPY mvnw pom.xml ./
 COPY services/product-service/pom.xml services/product-service/
 COPY services/user-service/pom.xml services/user-service/
+COPY services/inventory-service/pom.xml services/inventory-service/
 RUN ./mvnw -B -ntp -pl services/${SERVICE} -am dependency:go-offline
 
 # The tests need Docker themselves, so they run before the image is built, not in here.

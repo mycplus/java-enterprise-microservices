@@ -1,14 +1,15 @@
 # Permission Matrix
 
-Who may call which route, and what the answer is when they may not. The rules live in the two
-`SecurityConfiguration` classes; `ProductSecurityTest`, `UserProfileSecurityTest` and `UserAddressApiTest`
-check them.
+Who may call which route, and what the answer is when they may not. The rules live in the three
+`SecurityConfiguration` classes; `ProductSecurityTest`, `UserProfileSecurityTest`, `UserAddressApiTest`
+and `InventorySecurityTest` check them.
 
 ## Routes
 
 | Route | No token | `CUSTOMER` | `ADMIN` |
 |---|---|---|---|
 | `GET /api/v1/products/**`, `GET /api/v1/categories/**` | Yes | Yes | Yes |
+| `GET /api/v1/inventory/*/availability` | Yes | Yes | Yes |
 | `/api/v1/admin/**`, any method | 401 | 403 | Yes |
 | `/api/v1/users/me/**`, any method | 401 | Own data only | 403 |
 | `/actuator/health/**` | Yes | Yes | Yes |
@@ -16,8 +17,8 @@ check them.
 | Anything else | 401 | 403 | 403 |
 
 - `ADMIN` does not include `CUSTOMER`. Someone who needs both gets both roles in Keycloak.
-- A token that is sent is always checked. An expired token gets 401 even on the public product list, so a
-  client that only reads the catalog should send no token.
+- A token that is sent is always checked. An expired token gets 401 even on the public product list or
+  the inventory availability route, so a client that only reads should send no token.
 - "Anything else" includes misspelled paths and closed Actuator endpoints. Under a prefix that has a rule, a
   path without a controller is a normal 404 `ROUTE_NOT_FOUND`.
 - A write outside `/api/` without a token gets 403, because Spring Security's CSRF check answers first. No
@@ -43,6 +44,10 @@ looks up addresses by profile and address id together. An address of another cus
 never existed give the same 404 `ADDRESS_NOT_FOUND`.
 
 Admin product routes are not limited by owner: any `ADMIN` may change any product.
+
+Inventory has one public route, which returns only `productId` and `available`. Exact counts and every
+stock change stay under `/api/v1/admin/inventory/**`; any `ADMIN` may change any stock row. Reserving
+and releasing stock are application methods with no HTTP route yet, so no role can call them over HTTP.
 
 ## Reading a refusal
 

@@ -105,9 +105,11 @@ class RealKeycloakAuthenticationIT {
         Map<String, Object> swaggerClient = clients.getFirst();
         assertThat(swaggerClient.get("publicClient")).isEqualTo(true);
         assertThat(swaggerClient.get("directAccessGrantsEnabled")).isEqualTo(false);
-        assertThat((List<String>) swaggerClient.get("redirectUris")).containsExactly(
+        // Keycloak stores the redirect URIs as a set and returns them in its own order.
+        assertThat((List<String>) swaggerClient.get("redirectUris")).containsExactlyInAnyOrder(
                 "http://localhost:8080/swagger-ui/oauth2-redirect.html",
-                "http://localhost:8081/swagger-ui/oauth2-redirect.html");
+                "http://localhost:8081/swagger-ui/oauth2-redirect.html",
+                "http://localhost:8082/swagger-ui/oauth2-redirect.html");
         assertThat(((Map<String, Object>) swaggerClient.get("attributes"))
                 .get("pkce.code.challenge.method")).isEqualTo("S256");
 

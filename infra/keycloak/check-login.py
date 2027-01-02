@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Sign in to the running Compose stack the way Swagger UI does, then call both services.
+"""Sign in to the running Compose stack the way Swagger UI does, then call all three services.
 
 Uses only the Python standard library. Reads the demo passwords from .env in the current folder.
 """
@@ -13,11 +13,14 @@ import secrets
 import urllib.error
 import urllib.parse
 import urllib.request
+import uuid
 
 REALM = "http://localhost:8180/realms/mycplus/protocol/openid-connect"
 REDIRECT = "http://localhost:8080/swagger-ui/oauth2-redirect.html"
 PRODUCTS = "http://localhost:8080/api/v1/admin/products"
 ME = "http://localhost:8081/api/v1/users/me"
+INVENTORY = "http://localhost:8082/api/v1/admin/inventory"
+AVAILABILITY = "http://localhost:8082/api/v1/inventory/{}/availability"
 
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -83,3 +86,19 @@ expect("create product, customer", call("POST", PRODUCTS, customer, {"sku": ""})
 expect("create product, admin", call("POST", PRODUCTS, admin, {"sku": ""}), 400)
 expect("own profile, customer", call("PUT", ME, customer, {"email": "customer@example.test"}), 200)
 expect("own profile, admin", call("GET", ME, admin), 403)
+
+# A fresh product id keeps this script repeatable against the same database.
+product_id = str(uuid.uuid4())
+stock = {"productId": product_id, "onHand": 2, "reason": "check-login setup"}
+expect("set up stock, no token", call("POST", INVENTORY, body=stock), 401)
+expect("set up stock, customer", call("POST", INVENTORY, customer, stock), 403)
+expect("set up stock, admin", call("POST", INVENTORY, admin, stock), 201)
+expect("availability, public", call("GET", AVAILABILITY.format(product_id)), 200)
+expect("availability unknown, public", call("GET", AVAILABILITY.format(uuid.uuid4())), 200)
+expect("read stock, admin", call("GET", f"{INVENTORY}/{product_id}", admin), 200)
+expect("read stock, customer", call("GET", f"{INVENTORY}/{product_id}", customer), 403)
+expect("adjust stock, admin", call("POST", f"{INVENTORY}/{product_id}/adjustments", admin,
+                                   {"delta": -1, "reason": "check-login count"}), 200)
+expect("adjust below zero, admin", call("POST", f"{INVENTORY}/{product_id}/adjustments", admin,
+                                        {"delta": -2, "reason": "check-login too many"}), 409)
+expect("low stock, admin", call("GET", f"{INVENTORY}/low-stock?threshold=2", admin), 200)

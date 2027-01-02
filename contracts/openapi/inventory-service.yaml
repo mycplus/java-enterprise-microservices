@@ -1,0 +1,576 @@
+openapi: 3.1.0
+info:
+  title: Inventory Service API
+  description: Read public stock availability and manage stock as an administrator.
+    Admin routes require an OAuth 2.0 access token with the ADMIN realm role. Public
+    availability is advisory and says only whether a product has stock. An invalid
+    or expired bearer token is rejected with 401 on any route. Reservations and releases
+    are application methods; there is no HTTP route for them yet. Errors use application/problem+json;
+    see docs/api/error-codes.md.
+  version: 1.0.0
+servers:
+- url: http://localhost
+  description: Generated server url
+tags:
+- name: Availability
+  description: Public advisory stock availability.
+- name: Admin inventory
+  description: Stock management for callers with the ADMIN realm role.
+paths:
+  /api/v1/admin/inventory:
+    post:
+      tags:
+      - Admin inventory
+      summary: Set up stock for a product
+      operationId: createInventoryItem
+      parameters:
+      - name: X-Correlation-ID
+        in: header
+        description: Optional caller-supplied correlation identifier; otherwise generated.
+        required: false
+        schema:
+          type: string
+          pattern: "^[A-Za-z0-9._:-]{1,64}$"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StockRequest"
+        required: true
+      responses:
+        "201":
+          description: Created
+          headers:
+            X-Correlation-ID:
+              description: "Correlation identifier, also present as correlationId\
+                \ in an error body."
+              required: true
+              schema:
+                type: string
+            Location:
+              description: Path of the created inventory item.
+              required: true
+              schema:
+                type: string
+                format: uri
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InventoryItemResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "406":
+          $ref: "#/components/responses/NotAcceptable"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "415":
+          $ref: "#/components/responses/UnsupportedMediaType"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/LoginUnavailable"
+      security:
+      - keycloak:
+        - openid
+        - profile
+  /api/v1/admin/inventory/{productId}/adjustments:
+    post:
+      tags:
+      - Admin inventory
+      summary: Adjust stock and record the reason
+      operationId: adjustInventoryStock
+      parameters:
+      - name: productId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: X-Correlation-ID
+        in: header
+        description: Optional caller-supplied correlation identifier; otherwise generated.
+        required: false
+        schema:
+          type: string
+          pattern: "^[A-Za-z0-9._:-]{1,64}$"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StockAdjustmentRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          headers:
+            X-Correlation-ID:
+              description: "Correlation identifier, also present as correlationId\
+                \ in an error body."
+              required: true
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InventoryItemResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "406":
+          $ref: "#/components/responses/NotAcceptable"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "415":
+          $ref: "#/components/responses/UnsupportedMediaType"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/LoginUnavailable"
+      security:
+      - keycloak:
+        - openid
+        - profile
+  /api/v1/inventory/{productId}/availability:
+    get:
+      tags:
+      - Availability
+      summary: Read whether a product has available stock
+      operationId: getAvailability
+      parameters:
+      - name: productId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: X-Correlation-ID
+        in: header
+        description: Optional caller-supplied correlation identifier; otherwise generated.
+        required: false
+        schema:
+          type: string
+          pattern: "^[A-Za-z0-9._:-]{1,64}$"
+      responses:
+        "200":
+          description: OK
+          headers:
+            X-Correlation-ID:
+              description: "Correlation identifier, also present as correlationId\
+                \ in an error body."
+              required: true
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AvailabilityResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "406":
+          $ref: "#/components/responses/NotAcceptable"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/LoginUnavailable"
+  /api/v1/admin/inventory/{productId}:
+    get:
+      tags:
+      - Admin inventory
+      summary: Read one product's exact stock counts
+      operationId: getInventoryItem
+      parameters:
+      - name: productId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: X-Correlation-ID
+        in: header
+        description: Optional caller-supplied correlation identifier; otherwise generated.
+        required: false
+        schema:
+          type: string
+          pattern: "^[A-Za-z0-9._:-]{1,64}$"
+      responses:
+        "200":
+          description: OK
+          headers:
+            X-Correlation-ID:
+              description: "Correlation identifier, also present as correlationId\
+                \ in an error body."
+              required: true
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InventoryItemResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "406":
+          $ref: "#/components/responses/NotAcceptable"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/LoginUnavailable"
+      security:
+      - keycloak:
+        - openid
+        - profile
+  /api/v1/admin/inventory/low-stock:
+    get:
+      tags:
+      - Admin inventory
+      summary: List products at or below the low-stock threshold
+      operationId: listLowStock
+      parameters:
+      - name: threshold
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 5
+      - name: X-Correlation-ID
+        in: header
+        description: Optional caller-supplied correlation identifier; otherwise generated.
+        required: false
+        schema:
+          type: string
+          pattern: "^[A-Za-z0-9._:-]{1,64}$"
+      responses:
+        "200":
+          description: OK
+          headers:
+            X-Correlation-ID:
+              description: "Correlation identifier, also present as correlationId\
+                \ in an error body."
+              required: true
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/InventoryItemResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "406":
+          $ref: "#/components/responses/NotAcceptable"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/LoginUnavailable"
+      security:
+      - keycloak:
+        - openid
+        - profile
+components:
+  schemas:
+    StockRequest:
+      type: object
+      properties:
+        productId:
+          type: string
+          format: uuid
+          example: 00000000-0000-0000-0000-000000000002
+        onHand:
+          type: integer
+          format: int32
+          example: 10
+          maximum: 1000000
+          minimum: 0
+        reason:
+          type: string
+          example: Initial stock
+          maxLength: 255
+          minLength: 0
+          pattern: "^[^\\p{Cntrl}]+$"
+      required:
+      - onHand
+      - productId
+      - reason
+    InventoryItemResponse:
+      type: object
+      properties:
+        productId:
+          type: string
+          format: uuid
+          example: 00000000-0000-0000-0000-000000000001
+        onHand:
+          type: integer
+          format: int32
+          example: 5
+        reserved:
+          type: integer
+          format: int32
+          example: 1
+        available:
+          type: integer
+          format: int32
+          example: 4
+      required:
+      - available
+      - onHand
+      - productId
+      - reserved
+    StockAdjustmentRequest:
+      type: object
+      properties:
+        delta:
+          type: integer
+          format: int32
+          example: -2
+          maximum: 1000000
+          minimum: -1000000
+        reason:
+          type: string
+          example: Damaged in the warehouse
+          maxLength: 255
+          minLength: 0
+          pattern: "^[^\\p{Cntrl}]+$"
+      required:
+      - delta
+      - reason
+    AvailabilityResponse:
+      type: object
+      properties:
+        productId:
+          type: string
+          format: uuid
+          example: 00000000-0000-0000-0000-000000000001
+        available:
+          type: boolean
+          example: true
+      required:
+      - available
+      - productId
+    ProblemDetails:
+      type: object
+      description: RFC 9457 Problem Details with stable code and correlationId extensions.
+      properties:
+        type:
+          type: string
+          format: uri
+          description: "Stable problem type URI: urn:mycplus:problem:<code-slug>."
+        title:
+          type: string
+          description: "Short, stable summary for the problem type."
+        status:
+          type: integer
+          format: int32
+          description: HTTP status code.
+        detail:
+          type: string
+          description: Safe explanation for this occurrence; never an unexpected exception
+            message.
+        instance:
+          type: string
+          format: uri
+          description: Request path for this occurrence.
+        code:
+          type: string
+          description: Stable machine-readable error code.
+          enum:
+          - VALIDATION_FAILED
+          - INVALID_REQUEST
+          - UNAUTHENTICATED
+          - ACCESS_DENIED
+          - INVENTORY_ITEM_NOT_FOUND
+          - ROUTE_NOT_FOUND
+          - METHOD_NOT_ALLOWED
+          - NOT_ACCEPTABLE
+          - INVENTORY_ITEM_EXISTS
+          - STOCK_OUT_OF_RANGE
+          - LOGIN_UNAVAILABLE
+          - UNSUPPORTED_MEDIA_TYPE
+          - REQUEST_REJECTED
+          - INTERNAL_ERROR
+        correlationId:
+          type: string
+          description: Same value as the X-Correlation-ID response header.
+        errors:
+          type: array
+          description: "Field validation failures, sorted by field and then message.\
+            \ Present only for validation-failed responses."
+          items:
+            type: object
+            description: One field validation failure. Rejected values are never returned.
+            properties:
+              field:
+                type: string
+                description: Field path; global errors use _global.
+              message:
+                type: string
+                description: Human-readable validation message.
+            required:
+            - field
+            - message
+      required:
+      - code
+      - correlationId
+      - detail
+      - instance
+      - status
+      - title
+      - type
+  responses:
+    BadRequest:
+      description: The request is invalid. The code field identifies the failure.
+      headers:
+        X-Correlation-ID:
+          description: "Correlation identifier, also present as correlationId in an\
+            \ error body."
+          required: true
+          schema:
+            type: string
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/ProblemDetails"
+    Unauthorized:
+      description: Authentication is missing or the bearer token is invalid or expired.
+      headers:
+        X-Correlation-ID:
+          description: "Correlation identifier, also present as correlationId in an\
+            \ error body."
+          required: true
+          schema:
+            type: string
+        WWW-Authenticate:
+          description: Bearer challenge.
+          required: true
+          schema:
+            type: string
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/ProblemDetails"
+    Forbidden:
+      description: The token is valid but does not grant access to this operation.
+      headers:
+        X-Correlation-ID:
+          description: "Correlation identifier, also present as correlationId in an\
+            \ error body."
+          required: true
+          schema:
+            type: string
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/ProblemDetails"
+    NotFound:
+      description: The inventory item does not exist.
+      headers:
+        X-Correlation-ID:
+          description: "Correlation identifier, also present as correlationId in an\
+            \ error body."
+          required: true
+          schema:
+            type: string
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/ProblemDetails"
+    Conflict:
+      description: "Stock already exists for the product, or the adjustment would\
+        \ leave on hand below reserved stock or above 1000000."
+      headers:
+        X-Correlation-ID:
+          description: "Correlation identifier, also present as correlationId in an\
+            \ error body."
+          required: true
+          schema:
+            type: string
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/ProblemDetails"
+    UnsupportedMediaType:
+      description: The request Content-Type is not supported.
+      headers:
+        X-Correlation-ID:
+          description: "Correlation identifier, also present as correlationId in an\
+            \ error body."
+          required: true
+          schema:
+            type: string
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/ProblemDetails"
+    NotAcceptable:
+      description: No acceptable response representation is available.
+      headers:
+        X-Correlation-ID:
+          description: "Correlation identifier, also present as correlationId in an\
+            \ error body."
+          required: true
+          schema:
+            type: string
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/ProblemDetails"
+    InternalError:
+      description: An unexpected server error occurred. No internal details are returned.
+      headers:
+        X-Correlation-ID:
+          description: "Correlation identifier, also present as correlationId in an\
+            \ error body."
+          required: true
+          schema:
+            type: string
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/ProblemDetails"
+    LoginUnavailable:
+      description: "The signing keys could not be loaded, so the token cannot be checked.\
+        \ Try again later."
+      headers:
+        X-Correlation-ID:
+          description: "Correlation identifier, also present as correlationId in an\
+            \ error body."
+          required: true
+          schema:
+            type: string
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/ProblemDetails"
+  securitySchemes:
+    keycloak:
+      type: oauth2
+      description: Keycloak public client mycplus-swagger. Authorization code with
+        PKCE; the access token carries the mycplus-api audience and realm roles.
+      flows:
+        authorizationCode:
+          authorizationUrl: http://localhost:8180/realms/mycplus/protocol/openid-connect/auth
+          tokenUrl: http://localhost:8180/realms/mycplus/protocol/openid-connect/token
+          scopes:
+            openid: OpenID Connect
+            profile: Basic profile

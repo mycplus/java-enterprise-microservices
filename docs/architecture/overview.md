@@ -101,12 +101,12 @@ Users sign in through Keycloak with the Authorization Code flow and PKCE. The tw
 and `ADMIN`. The gateway checks each token, and every service with an API checks it again along with
 the role and the owner of the resource. Headers such as `X-User-Id` are never trusted as proof of identity.
 
-Article 11 implements that check in User Service and Product Service. The browser signs in through the
+Articles 11 and 12 implement that check in User Service, Product Service and Inventory Service. The browser signs in through the
 public PKCE client `mycplus-swagger`; the access token carries the audience `mycplus-api` and the realm
 roles. Each service validates the signature against the realm keys, the public issuer, the audience
 and the timestamps, then maps `realm_access.roles` to `ROLE_CUSTOMER` and `ROLE_ADMIN`. The public
-catalog stays anonymous, admin product routes need `ADMIN`, and the customer profile and addresses
-need `CUSTOMER`. A missing or invalid token gets `401`; a valid token without the role gets `403`; a
+catalog and inventory availability stay anonymous, admin product and stock routes need `ADMIN`, and the
+customer profile and addresses need `CUSTOMER`. A missing or invalid token gets `401`; a valid token without the role gets `403`; a
 foreign address gets the same `404` as an unknown one. The full rules are in the
 [permission matrix](../security/permission-matrix.md) and the [threat model](../security/threat-model.md).
 Bearer tokens do not replace the owner check. The gateway, host names and TLS arrive in Article 15.
@@ -123,7 +123,8 @@ would need a provider's hosted payment page and compliance work that this projec
 ## 7. Running it
 
 The Compose stack starts with the database in Article 08, adds Product Service in Article 10, and adds
-User Service and Keycloak in Article 11. Later articles add the other services. A local kind cluster follows, with Kustomize manifests, Gateway API
+User Service and Keycloak in Article 11. Article 12 adds Inventory Service and its schema. Later
+articles add the other services. A local kind cluster follows, with Kustomize manifests, Gateway API
 through NGINX Gateway Fabric, and secrets from Vault. Flyway creates each schema.
 
 Logs, metrics and traces are optional on a laptop. The order flow works without them.

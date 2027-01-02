@@ -34,6 +34,9 @@ User Service has its own contract, [`user-service.yaml`](../../contracts/openapi
 at version `1.0.0`. It requires `CUSTOMER` for its `/api/v1/users/me/**` operations and derives the
 profile from the token subject.
 
+Inventory Service has its own contract, [`inventory-service.yaml`](../../contracts/openapi/inventory-service.yaml),
+at version `1.0.0`. Reservations have no HTTP route yet, so they are not in it.
+
 ## Additive changes that stay in v1
 
 - A new endpoint under `/api/v1`.

@@ -126,8 +126,8 @@ jobs:
       - name: Check Compose configuration
         run: docker compose --env-file .env -f infra/compose/compose.yaml config --quiet
 
-      - name: Build both service images
-        run: docker compose --env-file .env -f infra/compose/compose.yaml build product-service user-service
+      - name: Build all three service images
+        run: docker compose --env-file .env -f infra/compose/compose.yaml build product-service user-service inventory-service
 
       - name: Start the stack
         run: docker compose --env-file .env -f infra/compose/compose.yaml up -d --build --wait --wait-timeout 300
@@ -138,15 +138,23 @@ jobs:
           curl -fsS http://127.0.0.1:8080/actuator/health/liveness
           curl -fsS http://127.0.0.1:8080/actuator/health/readiness
           curl -fsS http://127.0.0.1:8081/actuator/health/readiness
+          curl -fsS http://127.0.0.1:8082/actuator/health/readiness
           curl -fsS http://127.0.0.1:8180/realms/mycplus/.well-known/openid-configuration -o /tmp/keycloak.json
           admin_status=$(curl -sS -D /tmp/admin.headers -o /tmp/admin.json -w '%{http_code}' \
             http://127.0.0.1:8080/api/v1/admin/products)
           user_status=$(curl -sS -D /tmp/user.headers -o /tmp/user.json -w '%{http_code}' \
             http://127.0.0.1:8081/api/v1/users/me)
+          inventory_status=$(curl -sS -D /tmp/inventory.headers -o /tmp/inventory.json -w '%{http_code}' \
+            http://127.0.0.1:8082/api/v1/admin/inventory)
+          availability_status=$(curl -sS -o /tmp/availability.json -w '%{http_code}' \
+            http://127.0.0.1:8082/api/v1/inventory/00000000-0000-0000-0000-000000000001/availability)
           test "$admin_status" = "401"
           test "$user_status" = "401"
+          test "$inventory_status" = "401"
+          test "$availability_status" = "200"
           grep -qi '^www-authenticate: Bearer realm="mycplus"' /tmp/admin.headers
           grep -qi '^www-authenticate: Bearer realm="mycplus"' /tmp/user.headers
+          grep -qi '^www-authenticate: Bearer realm="mycplus"' /tmp/inventory.headers
           python3 - <<'PY'
           import json
           data = json.load(open("/tmp/products.json"))
@@ -157,18 +165,26 @@ jobs:
           assert discovery["issuer"] == "http://localhost:8180/realms/mycplus", discovery["issuer"]
           admin = json.load(open("/tmp/admin.json"))
           user = json.load(open("/tmp/user.json"))
-          for document, path in ((admin, "/api/v1/admin/products"), (user, "/api/v1/users/me")):
+          inventory = json.load(open("/tmp/inventory.json"))
+          availability = json.load(open("/tmp/availability.json"))
+          for document, path in ((admin, "/api/v1/admin/products"), (user, "/api/v1/users/me"),
+                                 (inventory, "/api/v1/admin/inventory")):
               assert document["status"] == 401, document
               assert document["code"] == "UNAUTHENTICATED", document
               assert document["type"] == "urn:mycplus:problem:unauthenticated", document
               assert document["instance"] == path, document
               assert document["correlationId"], document
+          assert availability == {
+              "productId": "00000000-0000-0000-0000-000000000001",
+              "available": True,
+          }, availability
           print("products", data["totalElements"], "returned", len(data["content"]))
           print("keycloak issuer", discovery["issuer"])
-          print("anonymous boundaries", admin["code"], user["code"])
+          print("anonymous boundaries", admin["code"], user["code"], inventory["code"])
+          print("public availability", availability["available"])
           PY
 
-      - name: Sign in and call both services
+      - name: Sign in and call all three services
         run: python3 infra/keycloak/check-login.py
 
       - name: Check logs for tokens and demo addresses

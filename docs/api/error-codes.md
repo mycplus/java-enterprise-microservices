@@ -1,6 +1,6 @@
 # API Error Codes
 
-Product Service and User Service answer every error with
+Product Service, User Service and Inventory Service answer every error with
 [Problem Details (RFC 9457)](https://www.rfc-editor.org/rfc/rfc9457.html) and the content type
 `application/problem+json`.
 
@@ -39,6 +39,9 @@ without the query string. A client should decide by `code`, and by the status wh
 | `SKU_CONFLICT` | 409 | INFO | Another product has this SKU |
 | `PRODUCT_STATE_CONFLICT` | 409 | INFO | The product's status does not allow the change |
 | `PRODUCT_VERSION_CONFLICT` | 409 | INFO | Another request changed the product after this one loaded it |
+| `INVENTORY_ITEM_NOT_FOUND` | 404 | DEBUG | No stock row exists for this product |
+| `INVENTORY_ITEM_EXISTS` | 409 | INFO | Stock is already set up for this product |
+| `STOCK_OUT_OF_RANGE` | 409 | INFO | The adjustment would leave `on_hand` below `reserved` or above 1,000,000 |
 | `UNAUTHENTICATED` | 401 | DEBUG | Authentication is missing, or the bearer token is invalid or expired |
 | `ACCESS_DENIED` | 403 | DEBUG | The token is valid but its role does not allow this operation |
 | `UNSUPPORTED_MEDIA_TYPE` | 415 | DEBUG | The body is not `application/json`. `Accept` names the type that works |
@@ -88,7 +91,7 @@ header, in the error body and in the log.
 
 ## Authentication and authorization errors
 
-Requests rejected by Spring Security never reach a controller. Both services use an
+Requests rejected by Spring Security never reach a controller. All three services use an
 `AuthenticationEntryPoint` and an `AccessDeniedHandler` that write the same Problem Details body,
 with `type`, `title`, `status`, `detail`, `instance`, `code` and `correlationId`, and the
 `X-Correlation-ID` response header. The body contains no token, claim, header value or exception

@@ -2,8 +2,8 @@
 
 **Status:** Target logical model for the six business services. `product_db` is the first executable
 schema from Article 08 and is mapped by the Product Service runtime from Article 09. Article 11 adds
-`user_db`. The other
-four business schemas are added with their owning services.
+`user_db`; Article 12 adds `inventory_db`. The other
+three business schemas are added with their owning services.
 
 Each service owns one schema and one database user. The local MariaDB server hosts several
 schemas, but that is a deployment choice: a schema has one writer, and no service reads another
@@ -19,7 +19,7 @@ service's tables. There are no cross-schema foreign keys, views, triggers or joi
 |---|---|---|---|
 | User | `user_db` | `customer_profile`, `customer_address` | Built in Article 11. Keycloak owns credentials and roles. User stores the subject link only |
 | Product | `product_db` | `category`, `product` | Schema built in Article 08 and mapped in Article 09; no stock or order columns |
-| Inventory | `inventory_db` | `inventory_item`, `stock_reservation`, `stock_reservation_line` | Stock and reservations; `product_id` is a reference |
+| Inventory | `inventory_db` | `inventory_item`, `stock_reservation`, `stock_reservation_line`, `stock_movement` | Built in Article 12. Stock, reservations and the adjustment audit; `product_id` is a reference |
 | Order | `order_db` | `orders`, `order_line`, `order_status_history` | Lines, history and snapshots; no Product or User foreign keys |
 | Payment | `payment_db` | `payment`, `refund` | Provider references only; no card data and no Order foreign key |
 | Notification | `notification_db` | `notification` | Recipient copied from the order; no Order foreign key |
@@ -57,8 +57,8 @@ User Service and keeps its own copy of the contact and address values.
 ## ER diagrams
 
 Each diagram shows only relationships inside its own schema. Reference lines between services are
-deliberately absent. User, Inventory, Order and Payment show the target tables for their owning
-articles; Product is the schema executed by Article 08.
+deliberately absent. Product, User and Inventory are the schemas executed by their articles; Order and
+Payment show the target tables for their owning articles.
 
 ### Product
 
@@ -120,9 +120,15 @@ Keycloak credentials, roles and sessions are never stored in `user_db`.
 
 ### Inventory
 
-![ER diagram: inventory_item has on_hand and reserved; one reservation has many lines. product_id is an opaque reference.](diagrams/database-inventory.svg)
+![ER diagram: inventory_item has on_hand, reserved and version; one reservation has many lines; stock_movement records each adjustment. product_id is an opaque reference.](diagrams/database-inventory.svg)
 
-*Figure 4. Inventory owns stock and reservations. It stores product_id as a reference, with no Product price or name.*
+*Figure 4. Inventory owns stock, reservations and adjustment history. It stores product_id as a reference, with no Product price or name.*
+
+The migrations are
+[`V1__create_inventory_schema.sql`](../../services/inventory-service/src/main/resources/db/migration/V1__create_inventory_schema.sql)
+and [`V2__seed_inventory_item.sql`](../../services/inventory-service/src/main/resources/db/migration/V2__seed_inventory_item.sql).
+`stock_movement` records every change to `on_hand` with its reason (BR-15). Every update raises `version`, so that an
+entity loaded earlier cannot be saved over it.
 
 ### Order
 
@@ -150,6 +156,10 @@ sample products once when the table is empty.
 
 Article 11 adds `user_db` and its V1 migration. `infra/mariadb/init/10-create-user-db.sh` creates the schema
 and its user when the MariaDB volume is empty, and can be run by hand on an older volume.
+
+Article 12 adds `inventory_db` with V1 and V2. `infra/mariadb/init/11-create-inventory-db.sh` creates the
+schema and its user when the volume is empty, and can be run by hand on an older volume. The seed is a
+migration, so it is applied once to a new schema and is not part of the `local` profile.
 
 Keycloak does not use this MariaDB. Keycloak 26.8 supports MariaDB 11.8 and older long-term releases, not
 12.3, and creating its tables there took over ten minutes on a slow disk. In the local stack it keeps its
